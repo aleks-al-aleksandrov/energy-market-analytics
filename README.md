@@ -60,6 +60,10 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   the rule behind it.
 - **Grid fee** on charging in the battery simulation (default 0, since Bulgarian storage tariffs depend on the connection contract).
 - **"How to read this"** page for non-technical users, written around tomorrow's real forecast.
+- **Grid & carbon** page: pick any hour of the last two weeks and see the regional price map with the net flow on each border, Bulgaria's
+  generation mix, its production-based carbon intensity (IPCC life-cycle factors) and its renewable and carbon-free shares, plus whether the
+  cleanest hours are also the cheapest (`src/grid.py`). The idea of an hour-by-hour grid view comes from public grid maps such as
+  Electricity Maps; the page, data and method here are this project's own.
 - **Security**: sign-in lock-out shared by every session (a page reload no longer resets it), doubling locks, a pause after a burst of
   failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; screen-capture deterrents (see
   [Screen-capture deterrents](#screen-capture-deterrents)), an optional switch to hide CSV downloads, three vulnerable pins bumped

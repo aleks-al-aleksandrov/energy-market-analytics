@@ -1297,3 +1297,93 @@ for _k, _v in {
 
 BG['Signed out after {} minutes without activity.'] = 'Излязохте автоматично след {0} минути без активност.'
 BG['Signed out: sessions last at most {} hours.'] = 'Излязохте автоматично: сесиите траят най-много {0} часа.'
+
+
+# --- Grid & carbon page ---------------------------------------------------------------------------------------------------------
+for _k, _v in {
+    'Grid & carbon': 'Мрежа и въглерод',
+    'Grid': 'Мрежа',
+    'Pick any hour of the last two weeks: the regional prices, what Bulgaria was burning or harvesting, how clean it was, and where the power flowed. Carbon intensity is computed from the generation mix with published life-cycle factors.':
+        'Изберете всеки час от последните две седмици: цените в региона, какво е произвеждала България, колко чисто е било и накъде е текла енергията. Въглеродният интензитет се изчислява от производствения микс с публикувани коефициенти за целия жизнен цикъл.',
+    'Hourly': 'Почасово',
+    'Production-based carbon': 'Въглерод по производство',
+    'Flows per neighbour': 'Потоци по съседи',
+    'ENTSO-E data': 'Данни от ENTSO-E',
+    'On {} at {} power cost <b>€{}/MWh</b> and each kWh made in Bulgaria emitted about <b>{} g CO₂</b>; <b>{}%</b> came from carbon-free sources. Over the last year the average was {} g.':
+        'На {0} в {1} токът струваше <b>€{2}/MWh</b>, а всеки kWh, произведен в България, е отделил около <b>{3} g CO₂</b>; <b>{4}%</b> е дошъл от безвъглеродни източници. Средното за последната година е {5} g.',
+    'Pick a moment': 'Изберете момент',
+    'Day': 'Ден',
+    'Hour (local)': 'Час (местно време)',
+    'The moment': 'Моментът',
+    'Two weeks': 'Две седмици',
+    'Clean vs cheap': 'Чисто срещу евтино',
+    'How it is computed': 'Как се изчислява',
+    '{} local time': '{0} местно време',
+    'Price': 'Цена',
+    'EUR/MWh, day-ahead': 'EUR/MWh, ден напред',
+    'Carbon intensity': 'Въглероден интензитет',
+    'g CO₂eq per kWh generated': 'g CO₂екв. на произведен kWh',
+    '{}% vs 1-year avg': '{0}% спрямо средното за година',
+    'Carbon-free': 'Безвъглеродни',
+    'nuclear, hydro, wind, solar': 'ядрена, водна, вятърна, слънчева',
+    'Renewable': 'Възобновяеми',
+    'hydro, wind, solar, biomass': 'водна, вятърна, слънчева, биомаса',
+    'Net position': 'Нетна позиция',
+    'import': 'внос',
+    'export': 'износ',
+    'Prices and flows at this hour': 'Цени и потоци в този час',
+    'Shade = day-ahead price · arrows = net physical flow, width ∝ MW (no price data for RS, MK, TR)':
+        'Оттенък = цена ден напред · стрелки = нетен физически поток, ширина ∝ MW (няма данни за цени на RS, MK, TR)',
+    'Arrow direction shows where power went. Bulgaria, Romania, Greece and Hungary are coupled in SDAC; Serbia, North Macedonia and Turkey are not, so their prices are not in the data.':
+        'Посоката на стрелката показва накъде е текла енергията. България, Румъния, Гърция и Унгария са обвързани в SDAC; Сърбия, Северна Македония и Турция не са, затова цените им не са в данните.',
+    'Import into Bulgaria': 'Внос в България',
+    'Export from Bulgaria': 'Износ от България',
+    'Map of Bulgaria and its neighbours shaded by price, with arrows for the net flow on each border.':
+        'Карта на България и съседите ѝ, оцветена по цена, със стрелки за нетния поток на всяка граница.',
+    'What Bulgaria generated': 'Какво е произвела България',
+    'MW per source at this hour · storage not counted': 'MW по източник в този час · съхранението не се брои',
+    'ENTSO-E actual generation per production type.': 'Реално производство по вид от ENTSO-E.',
+    'Nuclear': 'Ядрена',
+    'Lignite': 'Лигнитни въглища',
+    'Hard coal': 'Черни въглища',
+    'Gas': 'Газ',
+    'Hydro (run-of-river)': 'ВЕЦ (течащи води)',
+    'Hydro (reservoir)': 'ВЕЦ (язовирни)',
+    'Wind': 'Вятър',
+    'Solar': 'Слънце',
+    'Biomass': 'Биомаса',
+    'Waste': 'Отпадъци',
+    'The mix, the carbon intensity and the price around the chosen hour · the vertical line marks it':
+        'Миксът, въглеродният интензитет и цената около избрания час · вертикалната линия го отбелязва',
+    'Generation mix': 'Производствен микс',
+    'MW stacked by source group': 'MW, натрупани по група източници',
+    'g CO₂eq per kWh generated in Bulgaria': 'g CO₂екв. на kWh, произведен в България',
+    'Day-ahead price': 'Цена ден напред',
+    'Are the cleanest hours also the cheapest? Last 12 months, by hour of the day':
+        'Най-чистите часове ли са и най-евтините? Последните 12 месеца, по час от денонощието',
+    'Average carbon intensity by hour': 'Среден въглероден интензитет по час',
+    'g CO₂eq per kWh · local time': 'g CO₂екв. на kWh · местно време',
+    'Average price by hour': 'Средна цена по час',
+    'EUR/MWh · local time': 'EUR/MWh · местно време',
+    'The cleanest hour on average is <b>{}</b> and the cheapest is <b>{}</b>; the dirtiest is {} and the dearest {}. Hour by hour, price and carbon intensity move together (Spearman ρ = <b>{}</b>): when solar and wind are plentiful, lignite plants turn down and prices fall, so shifting use to the midday solar hours usually saves both money and CO₂.':
+        'Най-чистият час средно е <b>{0}</b>, а най-евтиният е <b>{1}</b>; най-мръсният е {2}, а най-скъпият {3}. Час по час цената и въглеродният интензитет се движат заедно (Spearman ρ = <b>{4}</b>): когато има много слънце и вятър, лигнитните централи намаляват и цените падат, така че преместването на потреблението към обедните слънчеви часове обикновено спестява и пари, и CO₂.',
+    'Source': 'Източник',
+    'g CO₂eq/kWh': 'g CO₂екв./kWh',
+    'yes': 'да',
+    '<b>Production-based</b>: grams per kWh generated inside Bulgaria. Imports are not traced back to the plants that made them, so this is not the carbon content of what Bulgarian consumers use.':
+        '<b>По производство</b>: грамове на kWh, произведен в България. Вносът не се проследява до централите, които са го произвели, така че това не е въглеродното съдържание на потребеното в България.',
+    '<b>Life-cycle factors</b>: IPCC AR5 (2014) Annex III medians, including construction and fuel supply. Waste has no IPCC median and uses an estimate.':
+        '<b>Коефициенти за жизнения цикъл</b>: медиани от IPCC AR5 (2014), приложение III, включително строителство и доставка на гориво. За отпадъците няма медиана на IPCC и се използва оценка.',
+    '<b>Storage</b> (pumped hydro, batteries) is left out: its energy was already counted when it was generated.':
+        '<b>Съхранението</b> (ПАВЕЦ, батерии) не се брои: енергията му вече е отчетена, когато е произведена.',
+    '<b>Lignite</b> uses the IPCC coal median; Bulgaria’s older lignite plants are likely dirtier, so the true figure is, if anything, higher.':
+        '<b>Лигнитът</b> използва медианата на IPCC за въглища; по-старите лигнитни централи в България вероятно са по-мръсни, така че реалната стойност по-скоро е по-висока.',
+    'Source: ENTSO-E actual generation per production type and physical flows. Data through':
+        'Източник: реално производство по вид и физически потоци от ENTSO-E. Данни до',
+    'Price drivers': 'Ценови фактори',
+    'Residual load, the duck curve and which plants set the price.': 'Остатъчен товар, кривата „патица“ и кои централи определят цената.',
+    'Cross-border': 'Междусистемни връзки',
+    'How often Bulgaria shares a price with its neighbours.': 'Колко често България има една цена със съседите си.',
+    'Every number on the dashboard in plain language.': 'Всяко число в таблото на обикновен език.',
+}.items():
+    BG[_k] = _v

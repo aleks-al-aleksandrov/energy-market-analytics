@@ -339,7 +339,7 @@ def _share_url_params() -> None:
 
 NAV = [("home.py", "Home", ":material/home:", "Home"), ("overview.py", "Overview", ":material/monitoring:", "Market Overview"),
        ("views/0_Trader_Brief.py", "Brief", ":material/assignment:", "Trader Brief"), ("views/1_Price_Drivers.py", "Drivers", ":material/bolt:", "Price Drivers"),
-       ("views/2_Cross_Border.py", "Cross-border", ":material/compare_arrows:", "Cross-Border"), ("views/3_Forecast.py", "Forecast", ":material/query_stats:", "Forecast"),
+       ("views/2_Cross_Border.py", "Cross-border", ":material/compare_arrows:", "Cross-Border"), ("views/10_Grid.py", "Grid", ":material/eco:", "Grid & carbon"), ("views/3_Forecast.py", "Forecast", ":material/query_stats:", "Forecast"),
        ("views/4_Weather_Uncertainty.py", "Weather", ":material/partly_cloudy_day:", "Weather Uncertainty"), ("views/5_Model_Lab.py", "Model Lab", ":material/science:", "Model Lab"),
        ("views/6_Battery.py", "Battery", ":material/battery_charging_full:", "Battery Simulation"), ("views/8_Beat_the_Model.py", "Play", ":material/sports_esports:", "Beat the Model"),
        ("views/7_About.py", "About", ":material/info:", "About"), ("views/9_How_to_Read.py", "Guide", ":material/menu_book:", "How to read this")]
