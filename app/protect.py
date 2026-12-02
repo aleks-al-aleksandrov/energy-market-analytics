@@ -7,6 +7,7 @@ the signed-in name, the time and a session tag that is also written to the serve
 Settings (Streamlit secrets `[protect]` or environment variables):
     blur_on_unfocus / EMA_PROTECT_BLUR = true | false   blur the page while the browser window is not focused (default true;
                                                         turn it off while you share your own screen, or the share blurs too)
+    downloads / EMA_PROTECT_DOWNLOADS = true | false    show the "Download CSV" buttons (default true; false keeps the data on screen)
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ log = logging.getLogger("ema.access")
 _FALSE = {"0", "false", "no", "off"}
 
 
-def _setting(key: str, env: str, default: bool) -> bool:
+def setting(key: str, env: str, default: bool) -> bool:
     raw = os.getenv(env)
     if raw is None:
         try:
@@ -36,6 +37,9 @@ def _setting(key: str, env: str, default: bool) -> bool:
     if raw is None:
         return default
     return str(raw).strip().lower() not in _FALSE
+
+
+_setting = setting                     # earlier name, kept for callers and tests
 
 
 def session_tag() -> str:
@@ -120,7 +124,7 @@ JS = """
 
 def apply(mode: str) -> None:
     """Call once per run, after the sign-in gate, before the page renders."""
-    blur = _setting("blur_on_unfocus", "EMA_PROTECT_BLUR", True)
+    blur = setting("blur_on_unfocus", "EMA_PROTECT_BLUR", True)
     text = label(st.session_state.get("_auth_user"), session_tag())
     st.markdown(css(text, mode, blur), unsafe_allow_html=True)
     st.html(JS % {"blur": "true" if blur else "false"}, unsafe_allow_javascript=True)

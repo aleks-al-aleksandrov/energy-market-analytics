@@ -12,6 +12,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import theme as T
+from i18n import tr
 
 T.setup("Model Lab")
 top = st.container()
@@ -30,7 +31,7 @@ with top:
              "3-month holdout, with Diebold-Mariano significance against the best naive baseline.",
              ["Optuna · 50 trials", "MLflow tracked", "SHAP", "Quantile LightGBM", "PSI drift"], headline=_head)
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs(["Leaderboard", "Explainability", "Probabilistic", "Spike classifier", "Monitoring"])
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["Leaderboard", "Explainability", "Probabilistic", "Spike classifier", "Monitoring", "History"])
 
 # ================================================================== leaderboard
 with tab1:
@@ -408,6 +409,54 @@ with tab3:
             T.takeaway(f"The 10–90 % band covers only <b>{100 * q.loc['cv', 'coverage_10_90']:.0f}%</b> of outcomes in CV and "
                        f"<b>{100 * q.loc['holdout', 'coverage_10_90']:.0f}%</b> on the holdout (target 80 %).", "warning")
 
+    # --- is "80 %" 80 % in every slice? (src/band_experiment.py) --------------------------------------------------------------
+    bd = T.load_csv("band_coverage_breakdown.csv")
+    if bd is not None and len(bd):
+        T.section("Does 80 % mean 80 % everywhere?", anchor="calibration-slices",
+                  subtitle="Coverage of the production band (adaptive conformal) by weekday and season · walk-forward CV and holdout")
+        _dims = [("weekday", "By weekday", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]),
+                 ("season", "By season", ["Winter", "Spring", "Summer", "Autumn"])]
+        cols = st.columns(2)
+        for col, (dim, title, order) in zip(cols, _dims):
+            with col, T.card(title, "Share of hours inside the 10–90 % band · dashed line = 80 % target",
+                             T.legend_html([("Walk-forward CV", T.BLUE), ("Holdout", T.ACCENT)], "box")):
+                fig = go.Figure()
+                for split, c_, nm in (("cv", T.BLUE, "CV"), ("holdout", T.ACCENT, "holdout")):
+                    g = bd[(bd.dimension == dim) & (bd.split == split)].set_index("group").reindex(order).dropna(subset=["coverage"])
+                    fig.add_trace(go.Bar(x=[tr(x) for x in g.index], y=100 * g["coverage"], name=nm, marker=dict(color=c_, cornerradius=4),
+                                         customdata=np.column_stack([g["width"], g["n_hours"]]),
+                                         hovertemplate="%{x}: <b>%{y:.0f}%</b> inside · width €%{customdata[0]:.0f} · %{customdata[1]:.0f} h<extra>" + nm + "</extra>"))
+                fig.add_hline(y=80, line=dict(color=T.TEXT_2, dash="dash", width=1))
+                fig.update_layout(barmode="group", hovermode="closest")
+                fig.update_yaxes(title="% inside the band", range=[50, 100])
+                fig.update_xaxes(showspikes=False)
+                T.chart(fig, 300, legend=False)
+        cvw = bd[(bd.split == "cv") & (bd.dimension != "hour")]
+        lo_, hi_ = cvw.loc[cvw.coverage.idxmin()], cvw.loc[cvw.coverage.idxmax()]
+        T.takeaway(f"On the CV months every weekday and season stays between <b>{100 * lo_.coverage:.0f}%</b> ({tr(lo_.group)}) and "
+                   f"<b>{100 * hi_.coverage:.0f}%</b> ({tr(hi_.group)}), so the 80 % holds in each slice, not only on average. "
+                   "The holdout months are shown for information only.", "insight")
+    be, bc_ = T.load_csv("band_experiment.csv"), T.load_json("band_experiment_choice.json")
+    if be is not None and bc_ is not None:
+        T.section("Experiment: a band from the ensemble's disagreement", anchor="band-experiment",
+                  subtitle="Five bands through the same adaptive update; the rule was written before the first run and uses the CV months only")
+        _vl = {"production": "Production: quantile band", "centred": "Quantile shape on the ensemble", "spread": "Ensemble spread only",
+               "production/spread": "Production, scaled by spread", "centred/spread": "Centred, scaled by spread"}
+        tb = be.pivot(index="variant", columns="split", values=["coverage", "worst_30d", "width"])
+        out = pd.DataFrame({"CV coverage": tb[("coverage", "cv")], "CV worst 30 days": tb[("worst_30d", "cv")], "CV width (€)": tb[("width", "cv")],
+                            "Holdout coverage": tb[("coverage", "holdout")]}).reindex(list(_vl))
+        out.index = [tr(_vl[i]) for i in out.index]
+        out.index.name = tr("Band")
+        T.table(out, fmt={"CV coverage": "{:.1%}", "CV worst 30 days": "{:.1%}", "CV width (€)": "{:.1f}", "Holdout coverage": "{:.1%}"},
+                highlight=tr(_vl.get(bc_["band"], "")))
+        if bc_["band"] == "production":
+            T.takeaway("<b>No new band adopted.</b> Every variant already reaches about 80 % on the CV months, and none improves the worst 30-day "
+                       "coverage by a full point, which the rule required. Member disagreement carries little information the quantile band "
+                       "does not already have: the four models tend to miss together. The live shortfall comes from a regime shift that all "
+                       "models missed at once, which is what the adaptive update is for.", "insight")
+        else:
+            T.takeaway(f"<b>Adopted:</b> {tr(_vl.get(bc_['band'], bc_['band']))}, by the rule fixed before the run.", "action")
+
 # ================================================================== classifier
 with tab4:
     cm = T.load_csv("classifier_metrics.csv")
@@ -513,6 +562,60 @@ with tab5:
                        "price features drifting in late 2026 is a genuine level shift.")
         T.takeaway("<b>Retraining rule:</b> retrain monthly on the expanding window; retrain immediately if the 30-day rolling MAE stays more "
                    "than 20 % above its CV level for 14 consecutive days, or a key feature's PSI exceeds 0.25.", "action")
+
+# ================================================================== history: model versions and every decision
+with tab6:
+    T.section("Model versions in production", anchor="versions",
+              subtitle="Every live forecast records the date its model was trained until; scores come from the live track record")
+    fl, trk = T.load_csv("forecast_log.csv"), T.load_csv("live_track_record.csv")
+    if fl is not None and "model_trained_until" in fl and fl["model_trained_until"].notna().any():
+        f = fl[fl["is_live"].astype(str).str.lower() == "true"].dropna(subset=["model_trained_until"])
+        v = f.groupby("model_trained_until").agg(first_day=("delivery_day", "min"), last_day=("delivery_day", "max"),
+                                                 days=("delivery_day", "nunique")).sort_index(ascending=False)
+        if trk is not None and len(trk):
+            tk = trk.assign(delivery_day=trk["delivery_day"].astype(str))
+            dd = f.drop_duplicates("delivery_day").set_index("delivery_day")["model_trained_until"]
+            tk["version"] = tk["delivery_day"].map(dd)
+            tk = tk.dropna(subset=["version"])
+            sc = pd.DataFrame({"live MAE": tk.groupby("version").apply(lambda g: np.average(g["mae_model"], weights=g["hours"]), include_groups=False),
+                               "naive MAE": tk.groupby("version").apply(lambda g: np.average(g["mae_naive"], weights=g["hours"]), include_groups=False),
+                               "days scored": tk.groupby("version").size()})
+            v = v.join(sc)
+        v = v.rename(columns={"first_day": "First forecast", "last_day": "Last forecast", "days": "Live days"})
+        v.index.name = tr("Trained until")
+        T.table(v, fmt={"live MAE": "€{:.1f}", "naive MAE": "€{:.1f}", "days scored": "{:.0f}", "Live days": "{:.0f}"}, highlight=str(v.index[0]))
+        st.caption("The model is retrained every Monday on all data up to that point. Forecast logs are committed by the daily job before the "
+                   "auction closes, so the git history shows when each forecast existed.")
+    else:
+        T.missing("Model version log")
+    T.section("Every decision and the rule behind it", anchor="decisions",
+              subtitle="Each experiment fixed its rule before the result was seen; rejected ideas stay listed")
+    _dec = [("phase1_choice.json", "Point forecast", lambda j: "adopted: ensemble of four models" if j.get("point_forecast") == "ada4" else f"adopted: {j['point_forecast']}", "rule"),
+            ("phase1_choice.json", "Uncertainty band", lambda j: "adopted: adaptive conformal band", "band_rule"),
+            ("band_experiment_choice.json", "Band from ensemble spread", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
+            ("feature_choice.json", "Interconnector capacity", lambda j: "adopted" if j.get("use_capacity") else "rejected", "rule"),
+            ("feature_choice.json", "Fuel and carbon prices", lambda j: "adopted" if j.get("use_fuels") else "rejected", "rule"),
+            ("regional_choice.json", "Regional features (RO, GR, HU, DE)", lambda j: "adopted" if j.get("adopt") else "rejected", "rule"),
+            ("robust_choice.json", "Robust variants for price jumps", lambda j: "rejected" if j.get("variant") == "lightgbm" else f"adopted: {j['variant']}", "rule"),
+            ("model_choice.json", "Level-adjusted final model", lambda j: "adopted" if j.get("level_adjusted_final_model") else "rejected", "rule"),
+            ("quarter_choice.json", "15-minute shape model", lambda j: "adopted", "rule"),
+            ("battery_quarter_choice.json", "Battery on 15-minute schedule", lambda j: "adopted" if j.get("schedule_on") == "quarter" else "rejected", "rule"),
+            ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule")]
+    rows = []
+    for fn, name, res, rule_key in _dec:
+        j = T.load_json(fn)
+        if j is None:
+            continue
+        try:
+            outcome = res(j)
+        except Exception:
+            outcome = "—"
+        rows.append({"Decision": name, "Outcome": outcome, "Rule": j.get(rule_key) or "—"})
+    if rows:
+        d = pd.DataFrame(rows).set_index("Decision")
+        d.index = [tr(i) for i in d.index]
+        d.index.name = tr("Decision")
+        T.table(d, badges={"Outcome": lambda x: (tr(x), "good" if str(x).startswith("adopted") else "neutral")})
 
 T.next_steps([("views/3_Forecast.py", "Forecast", "The chosen model in the back-test and live."),
               ("views/6_Battery.py", "Battery simulation", "What forecast skill is worth in money."),

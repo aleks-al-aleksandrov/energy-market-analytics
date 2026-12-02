@@ -10,7 +10,9 @@ and the schedule is then *settled* at actual prices. Constraints:
 For one cycle this is the "charge in the cheapest hours, discharge in the most
 expensive later hours, only if the spread covers losses" rule, but it respects
 the order of charging before discharging.
-Price-taker assumption; no degradation, network fees, intraday or balancing revenue.
+Price-taker assumption. Optional costs: degradation per MWh cycled, and a grid fee per MWh drawn from the grid
+(network tariff on charging; 0 by default because Bulgarian storage tariffs depend on the connection contract).
+No intraday or balancing revenue.
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ class Battery:
     efficiency: float = 0.90
     cycles_per_day: float = 1.0
     degradation_eur_mwh: float = 0.0
+    grid_fee_eur_mwh: float = 0.0       # paid on every MWh drawn from the grid
 
     @property
     def energy_mwh(self) -> float:
@@ -45,7 +48,7 @@ def schedule_day(prices: np.ndarray, b: Battery, step_h: float = 1.0) -> np.ndar
         return np.zeros(n)
     se = np.sqrt(b.efficiency)
     # variables x = [c_0..c_n-1, d_0..d_n-1]
-    cost = np.concatenate([prices + b.degradation_eur_mwh / 2, -prices + b.degradation_eur_mwh / 2])
+    cost = np.concatenate([prices + b.degradation_eur_mwh / 2 + b.grid_fee_eur_mwh, -prices + b.degradation_eur_mwh / 2])
     L = np.tril(np.ones((n, n)))  # cumulative sum
     # SoC_t = se*cumsum(c) - cumsum(d)/se in [0, E]
     A_soc = np.hstack([se * L, -L / se])
@@ -67,9 +70,14 @@ def throughput(net: np.ndarray) -> float:
     return float((np.maximum(-net, 0).sum() + np.maximum(net, 0).sum()) / 2)
 
 
+def costs(net: np.ndarray, b: Battery) -> float:
+    """Degradation plus grid fee for one day's schedule, EUR."""
+    return b.degradation_eur_mwh * throughput(net) + b.grid_fee_eur_mwh * float(np.maximum(-net, 0).sum())
+
+
 def simulate(df: pd.DataFrame, b: Battery, schedule_cols: dict[str, str], actual_col: str = "actual",
              min_expected_profit: float = 0.0) -> pd.DataFrame:
-    """Daily NET revenue (EUR) per strategy: settled at actual prices, minus degradation cost.
+    """Daily NET revenue (EUR) per strategy: settled at actual prices, minus degradation and grid fees.
 
     The schedule is optimised on the schedule prices including the degradation cost. If its *expected* profit
     (at the schedule prices, after degradation) is below `min_expected_profit` EUR for the day, the battery stays idle:
@@ -84,7 +92,7 @@ def simulate(df: pd.DataFrame, b: Battery, schedule_cols: dict[str, str], actual
         for name, col in schedule_cols.items():
             sched = g[col].to_numpy(dtype=float)
             net = schedule_day(sched, b)
-            deg = b.degradation_eur_mwh * throughput(net)
+            deg = costs(net, b)
             if float(np.sum(net * sched)) - deg < min_expected_profit:
                 net, deg = np.zeros_like(net), 0.0
             r[name] = float(np.sum(net * actual)) - deg

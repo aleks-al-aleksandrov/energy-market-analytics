@@ -65,3 +65,24 @@ jobs:
         run: |
           python -c "import importlib, pathlib; mods=[p.stem for p in pathlib.Path('src').glob('*.py') if p.stem != '__init__']; [importlib.import_module('src.' + m) for m in mods]; print(len(mods), 'modules ok')"
           python -c "import torch, lightgbm, sklearn, entsoe, mlflow, shap, optuna; print('ok', torch.__version__, lightgbm.__version__, sklearn.__version__)"
+
+  security:
+    # Known vulnerabilities in the dashboard and pipeline dependencies, and secrets accidentally committed anywhere in history.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - name: Dashboard dependencies (what Streamlit Cloud installs)
+        run: pip-audit -r app/requirements.txt
+      - name: Pinned pipeline dependencies (torch is a CPU wheel outside PyPI and is skipped)
+        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
+      - name: Secret scan of the full history
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -67,3 +67,38 @@ def test_gate_blocks_until_the_right_password(monkeypatch):
     at.text_input[0].set_value("wrong").run()
     at.button[0].click().run()
     assert at.session_state["_auth_fails"] == 1 and "_auth_user" not in at.session_state
+
+
+def test_lockout_is_shared_across_sessions_and_doubles(monkeypatch):
+    """Reloading the page (a new session) must not reset the counter: the lock lives in the server process."""
+    monkeypatch.setattr(auth, "_config", lambda: {"password": None, "users": {"alice": "x"}})
+    auth._reset_guard()
+    t0 = 1_000_000.0
+    for i in range(auth.MAX_FAILS):
+        auth._record("Alice ", False, now=t0 + i)                  # names are matched case- and space-insensitively
+    assert auth.locked_for("alice", now=t0 + 10) > 0
+    assert auth.locked_for("bob", now=t0 + 10) == 0                # other accounts stay open
+    first = auth.locked_for("alice", now=t0 + auth.MAX_FAILS)
+    for i in range(auth.MAX_FAILS):
+        auth._record("alice", False, now=t0 + 1000 + i)
+    assert auth.locked_for("alice", now=t0 + 1000 + auth.MAX_FAILS) > first      # second lock is longer
+    auth._reset_guard()
+
+
+def test_burst_of_failures_pauses_all_sign_ins(monkeypatch):
+    monkeypatch.setattr(auth, "_config", lambda: {"password": None, "users": {"a": "x"}})
+    auth._reset_guard()
+    for i in range(auth.GLOBAL_MAX_FAILS):
+        auth._record(f"user{i}", False, now=2_000_000.0 + i)       # one failure per name: password spraying
+    assert auth.locked_for("someone-else", now=2_000_000.0 + auth.GLOBAL_MAX_FAILS) > 0
+    auth._reset_guard()
+
+
+def test_idle_session_is_signed_out(monkeypatch):
+    at = _entry(monkeypatch)
+    at.session_state["_auth_user"] = "user"
+    at.session_state["_auth_at"] = at.session_state["_auth_seen"] = 0.0          # signed in long ago, idle since
+    at.run()
+    assert not at.exception
+    assert "_auth_user" not in at.session_state and len(at.text_input) == 1      # back on the login screen
+    assert any("without activity" in i.value for i in at.info)

@@ -26,12 +26,15 @@ if p is None:
     st.stop()
 
 with T.controls("Battery configuration"):
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     power = c1.slider("Power (MW)", 0.5, 10.0, 1.0, 0.5)
     dur = c2.select_slider("Duration (hours)", [1, 2, 3, 4], value=2)
     eff = c3.slider("Round-trip efficiency", 0.70, 0.98, 0.90, 0.01, format="%.2f")
     deg = c4.slider("Degradation (EUR/MWh)", 0.0, 20.0, 0.0, 1.0,
                     help="Wear cost charged on every MWh cycled; the schedule is optimised net of it. A new value needs about 30 s to simulate.")
+    fee = c5.slider("Grid fee (EUR/MWh charged)", 0.0, 30.0, 0.0, 1.0,
+                    help="Network tariff paid on every MWh drawn from the grid. Storage tariffs in Bulgaria depend on the connection "
+                         "contract, so the default is 0; set your own to see its effect. The schedule is optimised net of it.")
 
 strategies = {"perfect_foresight": "actual"}
 for m in ("ensemble", "lightgbm"):
@@ -44,21 +47,21 @@ COLOR = {"perfect_foresight": T.TEXT_2, "forecast_lightgbm": T.ACCENT, "forecast
 
 
 @st.cache_data(show_spinner="Optimising daily schedules (about 30 s for a new duration/efficiency) …")
-def run(dur: int, eff: float, deg: float, version: float | None) -> pd.DataFrame:
+def run(dur: int, eff: float, deg: float, version: float | None, fee: float = 0.0) -> pd.DataFrame:
     """Daily revenue for a 1 MW battery. The schedule scales linearly with power, so power is applied outside."""
     pre = T.load_csv("battery_daily.csv")
-    if (dur, round(eff, 2), deg) == (2, 0.90, 0.0) and pre is not None and set(strategies) <= set(pre.columns):
+    if (dur, round(eff, 2), deg, fee) == (2, 0.90, 0.0, 0.0) and pre is not None and set(strategies) <= set(pre.columns):
         return pre[["delivery_day", *strategies]]   # precomputed by run_all for the base case
     df = p.reset_index(drop=True).dropna(subset=list(strategies.values()))
-    return B.simulate(df, B.Battery(power_mw=1.0, duration_h=dur, efficiency=eff, degradation_eur_mwh=deg), strategies)
+    return B.simulate(df, B.Battery(power_mw=1.0, duration_h=dur, efficiency=eff, degradation_eur_mwh=deg, grid_fee_eur_mwh=fee), strategies)
 
 
-daily = run(dur, eff, float(deg), T._mtime("predictions.csv")).copy()
+daily = run(dur, eff, float(deg), T._mtime("predictions.csv"), float(fee)).copy()
 daily[list(strategies)] *= power
 if daily.empty:
     st.warning("No complete days to simulate.")
     st.stop()
-bat = B.Battery(power_mw=power, duration_h=dur, efficiency=eff, degradation_eur_mwh=float(deg))
+bat = B.Battery(power_mw=power, duration_h=dur, efficiency=eff, degradation_eur_mwh=float(deg), grid_fee_eur_mwh=float(fee))
 s = B.summarise(daily, bat)
 
 _pl, _pn = s.loc["forecast_lightgbm", "pct_of_perfect"], s.loc["naive_yesterday", "pct_of_perfect"]
@@ -414,7 +417,7 @@ if rv is not None and rm is not None:
 with st.expander("Assumptions and limitations"):
     st.markdown("""
 - Day-ahead arbitrage in the base case: no intraday revenue; balancing reserve capacity is shown separately and indicatively.
-- Price-taker: the battery does not move the price (fails for the thin reserve markets). No network charges or taxes; degradation is a configurable cost.
+- Price-taker: the battery does not move the price (fails for the thin reserve markets). Taxes are not modelled; degradation and the grid fee on charging are configurable costs.
 - At most one full cycle per day; start and end each day empty; efficiency split equally between charge and discharge.
 - Forecast schedules use the walk-forward forecasts (made before gate closure), settled at the actual price.
 """)

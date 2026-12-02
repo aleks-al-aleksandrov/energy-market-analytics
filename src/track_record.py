@@ -51,15 +51,18 @@ def update() -> pd.DataFrame | None:
     fl["timestamp_utc"] = pd.to_datetime(fl["timestamp_utc"], utc=True)
     fl["actual"] = h.reindex(fl["timestamp_utc"]).to_numpy()
     fl["naive"] = h.shift(24).reindex(fl["timestamp_utc"]).to_numpy()
+    fl["naive_w1"] = h.shift(168).reindex(fl["timestamp_utc"]).to_numpy()        # same hour, same weekday last week
     fl = fl.dropna(subset=["actual"])
     if fl.empty:
-        pd.DataFrame(columns=["delivery_day", "hours", "mae_model", "mae_naive", "bias", "coverage_10_90",
+        pd.DataFrame(columns=["delivery_day", "hours", "mae_model", "mae_naive", "mae_naive_w1", "bias", "coverage_10_90",
                               "avg_price"]).to_csv(OUT, index=False)
         return None
     e = fl["actual"] - fl["forecast_eur_mwh"]
     fl["abs_err"], fl["abs_naive"], fl["err"] = e.abs(), (fl["actual"] - fl["naive"]).abs(), e
+    fl["abs_naive_w1"] = (fl["actual"] - fl["naive_w1"]).abs()
     fl["inside"] = (fl["actual"] >= fl["p10_eur_mwh"]) & (fl["actual"] <= fl["p90_eur_mwh"])
     day = fl.groupby("delivery_day").agg(hours=("actual", "size"), mae_model=("abs_err", "mean"), mae_naive=("abs_naive", "mean"),
+                                         mae_naive_w1=("abs_naive_w1", "mean"),
                                          bias=("err", "mean"), coverage_10_90=("inside", "mean"), avg_price=("actual", "mean"))
     day.round(3).to_csv(OUT)
     log.info("live track record: %d days, MAE %.1f vs naive %.1f", len(day), fl["abs_err"].mean(), fl["abs_naive"].mean())

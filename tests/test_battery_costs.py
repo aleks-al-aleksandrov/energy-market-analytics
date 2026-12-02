@@ -54,3 +54,16 @@ def test_investment_case_arithmetic():
 def test_negative_cash_flow_has_infinite_payback():
     case = B.investment_case(net_eur_per_mw_year=1_000.0, power_mw=1.0, duration_h=2.0, capex_eur_per_kwh=500.0)
     assert case["annual_net_eur"] < 0 and np.isinf(case["payback_years"])
+
+
+def test_grid_fee_is_charged_on_energy_drawn_and_can_idle_the_battery():
+    import numpy as np
+    from src import battery as B
+    prices = np.array([50] * 6 + [200] * 4 + [50] * 8 + [220] * 4 + [60] * 2, dtype=float)
+    free = B.schedule_day(prices, B.Battery())
+    fee_b = B.Battery(grid_fee_eur_mwh=20)
+    paid = B.schedule_day(prices, fee_b)
+    drawn = float(np.maximum(-paid, 0).sum())
+    assert abs(B.costs(paid, fee_b) - 20 * drawn) < 1e-6
+    assert float(paid @ prices) - B.costs(paid, fee_b) < float(free @ prices)
+    assert not B.schedule_day(prices, B.Battery(grid_fee_eur_mwh=500)).any()      # a fee above the spread means no trade

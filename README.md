@@ -47,6 +47,24 @@ tests, experiment tracking, drift monitoring).
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
+## What changed in December 2026
+
+- **Band from the ensemble's disagreement, tested and rejected** (`src/band_experiment.py`). Five bands ran through the same adaptive
+  update; the rule (CV coverage within 1 point of 80 %, worst 30-day coverage at least 1 point better, at most 5 % wider) was written
+  before the first run. All reach about 80 % on CV and none improves the worst 30 days enough, so production stays. The four models
+  tend to miss together, so their spread adds little.
+- **Is 80 % really 80 %?** Model Lab now shows band coverage by weekday and season: 77–83 % on every CV slice.
+- **Second baseline in the live record**: "same hour, same weekday last week" next to "same as yesterday" (from the next daily run).
+  The Forecast page also shows the band's live coverage since the adaptive band went live on 17 November.
+- **Model history** (Model Lab → History): every model version in production with its live score, and every adopt/reject decision with
+  the rule behind it.
+- **Grid fee** on charging in the battery simulation (default 0, since Bulgarian storage tariffs depend on the connection contract).
+- **"How to read this"** page for non-technical users, written around tomorrow's real forecast.
+- **Security**: sign-in lock-out shared by every session (a page reload no longer resets it), doubling locks, a pause after a burst of
+  failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; screen-capture deterrents (see
+  [Screen-capture deterrents](#screen-capture-deterrents)), an optional switch to hide CSV downloads, three vulnerable pins bumped
+  (tornado, mlflow, soupsieve), a CI job with `pip-audit` and a gitleaks secret scan, and weekly Dependabot updates.
+
 ## What changed in November 2026
 
 The first version was honest but fragile: one model refitted monthly, a band that only refreshed weekly, and a dashboard as the
@@ -513,7 +531,11 @@ another window has focus: turn it off with `EMA_PROTECT_BLUR=0`, or in Secrets:
 ```toml
 [protect]
 blur_on_unfocus = false
+downloads = false        # optional: hide every "Download CSV" button
 ```
+
+Sessions sign out after 30 minutes without activity and after 12 hours in any case (`EMA_SESSION_IDLE_MIN`, `EMA_SESSION_MAX_H`).
+Failed sign-ins lock that account for every session, doubling up to 15 minutes; a burst of failures across accounts pauses sign-in briefly.
 
 
 ## Data

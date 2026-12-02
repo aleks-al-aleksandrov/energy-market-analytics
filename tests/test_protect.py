@@ -48,3 +48,11 @@ def test_entry_script_applies_watermark_after_sign_in(monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert len(at.session_state["_protect_tag"]) == 6
     assert any("ema-wm" in m.value for m in at.markdown)
+
+
+def test_downloads_can_be_switched_off(monkeypatch):
+    import theme
+    monkeypatch.setenv("EMA_PROTECT_DOWNLOADS", "0")
+    assert theme.downloads_allowed() is False
+    monkeypatch.setenv("EMA_PROTECT_DOWNLOADS", "true")
+    assert theme.downloads_allowed() is True

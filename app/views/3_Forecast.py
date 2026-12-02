@@ -248,15 +248,29 @@ with T.card(f"The worst month is {worst:%b %Y} (MAE €{mon.loc[worst, 'lgb']:.0
 T.section("Live track record", anchor="live", subtitle="Forecasts generated before gate closure, scored against the published day-ahead prices")
 tr, fl = T.load_csv("live_track_record.csv"), T.load_csv("forecast_log.csv")
 if tr is not None and len(tr):
-    k = st.columns(4)
+    has_w = "mae_naive_w1" in tr and tr["mae_naive_w1"].notna().all()
+    k = st.columns(5 if has_w else 4)
     T.kpi(k[0], "Days tracked", f"{len(tr)}", "live forecasts only", accent=True)
-    mae_m, mae_n = (tr["mae_model"] * tr["hours"]).sum() / tr["hours"].sum(), (tr["mae_naive"] * tr["hours"]).sum() / tr["hours"].sum()
+    _wavg = lambda col, g=tr: (g[col] * g["hours"]).sum() / g["hours"].sum()        # noqa: E731
+    mae_m, mae_n = _wavg("mae_model"), _wavg("mae_naive")
     T.kpi(k[1], "Live MAE", T.fmt_eur(mae_m), f"naive €{mae_n:.1f}", delta=T.delta_chip(100 * (mae_m - mae_n) / mae_n, "% vs naive", good_when_up=False))
-    T.kpi(k[2], "Band coverage", f"{100 * (tr['coverage_10_90'] * tr['hours']).sum() / tr['hours'].sum():.0f}%", "target 80 %")
-    T.kpi(k[3], "Mean bias", f"{(tr['bias'] * tr['hours']).sum() / tr['hours'].sum():+.1f}", "actual − forecast, EUR/MWh")
-    with T.card("Daily error: model vs naive", "Mean absolute error per delivery day", T.legend_html([("Model", T.ACCENT), ("Naive · yesterday", T.NEUTRAL)], "box")):
+    if has_w:                                                   # a seasonal baseline: same hour, same weekday last week
+        mae_w = _wavg("mae_naive_w1")
+        T.kpi(k[-1], "Vs same weekday last week", T.fmt_eur(mae_w), "baseline error, EUR/MWh",
+              delta=T.delta_chip(100 * (mae_m - mae_w) / mae_w, "% model vs this baseline", good_when_up=False))
+    bl = T.load_csv("band_log.csv")                             # the adaptive band went live on the first logged raw band
+    aci_from = str(bl["delivery_day"].min()) if bl is not None and len(bl) else None
+    since = tr[tr["delivery_day"].astype(str) >= aci_from] if aci_from else tr.iloc[0:0]
+    sub = (f"target 80 % · adaptive band since {pd.Timestamp(aci_from):%d %b}: {100 * _wavg('coverage_10_90', since):.0f}%"
+           if len(since) else "target 80 %")
+    T.kpi(k[2], "Band coverage", f"{100 * _wavg('coverage_10_90'):.0f}%", sub)
+    T.kpi(k[3], "Mean bias", f"{_wavg('bias'):+.1f}", "actual − forecast, EUR/MWh")
+    _leg = [("Model", T.ACCENT), ("Naive · yesterday", T.NEUTRAL)] + ([("Naive · same weekday last week", T.NAIVE_W1)] if has_w else [])
+    with T.card("Daily error: model vs naive", "Mean absolute error per delivery day", T.legend_html(_leg, "box")):
         fig = go.Figure()
         fig.add_trace(go.Bar(x=tr["delivery_day"], y=tr["mae_naive"], name="naive", marker=dict(color=T.NEUTRAL, cornerradius=3)))
+        if has_w:
+            fig.add_trace(go.Bar(x=tr["delivery_day"], y=tr["mae_naive_w1"], name="naive weekly", marker=dict(color=T.NAIVE_W1, cornerradius=3)))
         fig.add_trace(go.Bar(x=tr["delivery_day"], y=tr["mae_model"], name="model", marker=dict(color=T.ACCENT, cornerradius=3)))
         fig.update_layout(barmode="group")
         fig.update_yaxes(title="MAE (EUR/MWh)")

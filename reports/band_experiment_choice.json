@@ -1,0 +1,9 @@
+{
+  "band": "production",
+  "candidates_passing": [],
+  "scale_floor_eur": 5.0,
+  "gamma": 0.05,
+  "window_days": 180,
+  "rule": "CV coverage within 1 point of 80 %, worst 30-day CV coverage at least 1 point above production, CV width at most 5 % wider; best worst-30-day coverage wins. Holdout and live are reported only.",
+  "live_days": 0
+}

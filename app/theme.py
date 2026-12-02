@@ -273,8 +273,9 @@ def chart(fig: go.Figure, height: int = 360, legend: bool = True, key: str | Non
                 table_html(shown, num)
                 if len(df) > 120:
                     st.caption(tr(f"Showing the first 120 of {len(df):,} rows. Download for the full data."))
-                st.download_button("Download CSV", df.to_csv().encode("utf-8"), file_name=f"{_slug(title or 'chart')}.csv",
-                                   mime="text/csv", key=f"dl_{_CURRENT['n']}", icon=":material/download:")
+                if downloads_allowed():
+                    st.download_button("Download CSV", df.to_csv().encode("utf-8"), file_name=f"{_slug(title or 'chart')}.csv",
+                                       mime="text/csv", key=f"dl_{_CURRENT['n']}", icon=":material/download:")
 
 
 def _slug(s: str) -> str:
@@ -341,7 +342,7 @@ NAV = [("home.py", "Home", ":material/home:", "Home"), ("overview.py", "Overview
        ("views/2_Cross_Border.py", "Cross-border", ":material/compare_arrows:", "Cross-Border"), ("views/3_Forecast.py", "Forecast", ":material/query_stats:", "Forecast"),
        ("views/4_Weather_Uncertainty.py", "Weather", ":material/partly_cloudy_day:", "Weather Uncertainty"), ("views/5_Model_Lab.py", "Model Lab", ":material/science:", "Model Lab"),
        ("views/6_Battery.py", "Battery", ":material/battery_charging_full:", "Battery Simulation"), ("views/8_Beat_the_Model.py", "Play", ":material/sports_esports:", "Beat the Model"),
-       ("views/7_About.py", "About", ":material/info:", "About")]
+       ("views/7_About.py", "About", ":material/info:", "About"), ("views/9_How_to_Read.py", "Guide", ":material/menu_book:", "How to read this")]
 
 
 PRIMARY = {"Home", "Market Overview", "Trader Brief", "Forecast", "Battery Simulation"}   # shown inline; every page is in the "All pages" menu
@@ -412,6 +413,9 @@ def login_page(attempt, multi_user: bool, locked: float) -> None:
             st.caption(tr("Create the hash with: python -m src.make_password_hash"))
             st.markdown(f"<p class='login-foot'>{tr('Forecasts and analysis only. This is not trading or investment advice.')}</p>", unsafe_allow_html=True)
             return
+        notice = st.session_state.pop("_auth_notice", None)
+        if notice:
+            st.info(tr(notice))
         with st.form("login_form", border=False):
             user = st.text_input("Username", key="login_user", autocomplete="username", placeholder="") if multi_user else ""
             pw = st.text_input("Password", type="password", key="login_pw", autocomplete="current-password")
@@ -619,7 +623,15 @@ def missing(name: str) -> None:
                 f"<span>{tr('Run <code>python -m src.run_all --plus</code> to generate the reports.')}</span></div></div>", unsafe_allow_html=True)
 
 
+def downloads_allowed() -> bool:
+    """CSV downloads can be switched off for the hosted copy ([protect] downloads = false, or EMA_PROTECT_DOWNLOADS=0)."""
+    import protect
+    return protect.setting("downloads", "EMA_PROTECT_DOWNLOADS", True)
+
+
 def download(df: pd.DataFrame, name: str, label: str = "Download CSV", key: str | None = None) -> None:
+    if not downloads_allowed():
+        return
     st.download_button(label, df.to_csv(index=True).encode("utf-8"), file_name=f"{name}.csv", mime="text/csv",
                        key=key or f"dlb_{name}", icon=":material/download:")
 

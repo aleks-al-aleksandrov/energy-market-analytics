@@ -738,7 +738,7 @@ BG: dict[str, str] = {
     "A battery buys in cheap hours and sells in expensive ones. Each day a small LP schedules charging on the schedule prices (perfect foresight, our forecast, or yesterday's prices) and the result is settled at actual day-ahead prices.": 'Батерията купува в евтините часове и продава в скъпите. Всеки ден малка линейна оптимизация планира зареждането по цените на графика (перфектна прогноза, нашата прогноза или вчерашните цени), а резултатът се отчита по реалните цени за ден напред.',
     'Each €5/MWh of wear cost removes about <b>€{}</b> per MW-year (a €15/MWh cost cuts €{} to €{}). The confidence filter changes nothing: Bulgarian daily spreads are large enough that the best threshold on the CV months is <b>zero</b>, i.e. the battery should trade every day.': 'Всеки €5/MWh цена на износване отнема около <b>€{0}</b> на MW-година (цена от €15/MWh намалява €{1} до €{2}). Филтърът по увереност не променя нищо: българските дневни спредове са достатъчно големи, така че най-добрият праг по CV месеците е <b>нула</b>, т.е. батерията трябва да търгува всеки ден.',
     'At the chosen assumptions this {} MW / {} MWh battery has an IRR of <b>{}%</b> and pays back in <b>{} years</b>. The robust number is the break-even capex (<b>€{}/kWh</b>): any real offer below it has a positive NPV on <i>2023–2026 arbitrage revenue alone</i>, which is a back-test, not a promise.': 'При избраните допускания тази батерия {0} MW / {1} MWh има IRR от <b>{2}%</b> и се изплаща за <b>{3} години</b>. Устойчивото число е капексът на нулата (<b>€{4}/kWh</b>): всяка реална оферта под него има положителна NPV само от <i>арбитражни приходи 2023–2026</i>, което е бектест, а не обещание.',
-    '\n- Day-ahead arbitrage in the base case: no intraday revenue; balancing reserve capacity is shown separately and indicatively.\n- Price-taker: the battery does not move the price (fails for the thin reserve markets). No network charges or taxes; degradation is a configurable cost.\n- At most one full cycle per day; start and end each day empty; efficiency split equally between charge and discharge.\n- Forecast schedules use the walk-forward forecasts (made before gate closure), settled at the actual price.\n': '\n- Арбитраж на пазара за ден напред в базовия случай: без вътрешнодневен приход; балансиращият резервен капацитет е показан отделно и ориентировъчно.\n- Приемащ цената: батерията не мести цената (не важи за тънките резервни пазари). Без мрежови такси и данъци; деградацията е конфигурируема цена.\n- Най-много един пълен цикъл на ден; всеки ден започва и свършва празен; ефективността е разделена поравно между зареждане и разреждане.\n- Графиците по прогноза използват прогнозите с придвижване напред (направени преди затварянето на пазара), отчетени по реалната цена.\n',
+    '\n- Day-ahead arbitrage in the base case: no intraday revenue; balancing reserve capacity is shown separately and indicatively.\n- Price-taker: the battery does not move the price (fails for the thin reserve markets). Taxes are not modelled; degradation and the grid fee on charging are configurable costs.\n- At most one full cycle per day; start and end each day empty; efficiency split equally between charge and discharge.\n- Forecast schedules use the walk-forward forecasts (made before gate closure), settled at the actual price.\n': '\n- Арбитраж на пазара за ден напред в базовия случай: без вътрешнодневен приход; балансиращият резервен капацитет е показан отделно и ориентировъчно.\n- Приемащ цената: батерията не мести цената (не важи за тънките резервни пазари). Данъците не са моделирани; деградацията и мрежовата такса при зареждане са конфигурируеми разходи.\n- Най-много един пълен цикъл на ден; всеки ден започва и свършва празен; ефективността е разделена поравно между зареждане и разреждане.\n- Графиците по прогноза използват прогнозите с придвижване напред (направени преди затварянето на пазара), отчетени по реалната цена.\n',
     '<b>Read with care.</b> The published reserve prices are constant for long stretches (e.g. FCR €10 → €50 → €25/MW/h), which points to <b>administered prices, not a competitive market</b>, so they can change with regulation. The markets are tiny: FCR about {} MW and aFRR-up about {} MW are contracted, so one battery is a large share and a small fleet saturates them (the price-taker assumption fails). Only the capacity payment is counted; activation, state-of-charge management and prequalification are ignored.': '<b>Четете внимателно.</b> Публикуваните резервни цени са постоянни за дълги периоди (напр. FCR €10 → €50 → €25/MW/ч), което сочи към <b>административни цени, а не конкурентен пазар</b>, така че могат да се променят с регулацията. Пазарите са малки: договорени са около {0} MW FCR и около {1} MW aFRR нагоре, така че една батерия е голям дял, а малък флот ги насища (допускането за приемащ цената пада). Брои се само плащането за капацитет; активирането, управлението на нивото на зареждане и предквалификацията се пренебрегват.',
     'About': 'За проекта',
     'Start with the prices.': 'Започнете с цените.',
@@ -1137,3 +1137,163 @@ BG.setdefault('LightGBM · guarded switch', 'LightGBM · превключван�
 BG.setdefault('Ridge + tree on residual', 'Ridge + дърво върху остатъка')
 BG.setdefault('LightGBM · recency-weighted', 'LightGBM · с тежест на скорошните данни')
 BG.setdefault('Level + shape model', 'Модел ниво + форма')
+
+
+# --- December 2026: weekly baseline, calibration slices, band experiment, model history, grid fee, "How to read this" ---------------
+for _k, _v in {
+    'Days tracked': 'Проследени дни',
+    'live forecasts only': 'само прогнози на живо',
+    'Live MAE': 'MAE на живо',
+    'Mean bias': 'Средно отклонение',
+    'actual − forecast, EUR/MWh': 'реална − прогноза, EUR/MWh',
+    'Daily error: model vs naive': 'Дневна грешка: модел срещу наивна',
+    'Mean absolute error per delivery day': 'Средна абсолютна грешка за всеки ден на доставка',
+    'Vs same weekday last week': 'Срещу същия ден миналата седмица',
+    'baseline error, EUR/MWh': 'грешка на базовото правило, EUR/MWh',
+    'Naive · same weekday last week': 'Наивна · същия ден миналата седмица',
+    'target 80 % · adaptive band since {}: {}%': 'цел 80 % · адаптивен диапазон от {0}: {1}%',
+    'Grid fee (EUR/MWh charged)': 'Мрежова такса (EUR/MWh заредени)',
+    'Network tariff paid on every MWh drawn from the grid. Storage tariffs in Bulgaria depend on the connection contract, so the default is 0; set your own to see its effect. The schedule is optimised net of it.':
+        'Мрежова тарифа, платена за всеки MWh, взет от мрежата. Тарифите за съхранение в България зависят от договора за присъединяване, затова по подразбиране е 0; задайте своя, за да видите ефекта. Графикът се оптимизира след приспадането ѝ.',
+    'Does 80 % mean 80 % everywhere?': 'Означава ли 80 % навсякъде 80 %?',
+    'Coverage of the production band (adaptive conformal) by weekday and season · walk-forward CV and holdout':
+        'Покритие на използвания диапазон (адаптивен конформен) по ден от седмицата и сезон · тестване с придвижване напред и финален период',
+    'By weekday': 'По ден от седмицата',
+    'By season': 'По сезон',
+    'Share of hours inside the 10–90 % band · dashed line = 80 % target': 'Дял на часовете в диапазона 10–90 % · пунктир = цел 80 %',
+    '% inside the band': '% в диапазона',
+    'On the CV months every weekday and season stays between <b>{}%</b> ({}) and <b>{}%</b> ({}), so the 80 % holds in each slice, not only on average. The holdout months are shown for information only.':
+        'В месеците на тестването всеки ден от седмицата и всеки сезон остава между <b>{0}%</b> ({1}) и <b>{2}%</b> ({3}), така че 80 % важи във всеки разрез, а не само средно. Месеците на финалния период са показани само за информация.',
+    "Experiment: a band from the ensemble's disagreement": 'Експеримент: диапазон от несъгласието между моделите',
+    'Five bands through the same adaptive update; the rule was written before the first run and uses the CV months only':
+        'Пет диапазона през една и съща адаптивна настройка; правилото е записано преди първото пускане и използва само месеците на тестването',
+    'Band': 'Диапазон',
+    'CV coverage': 'Покритие (тест)',
+    'CV worst 30 days': 'Най-лоши 30 дни (тест)',
+    'CV width (€)': 'Ширина (тест, €)',
+    'Holdout coverage': 'Покритие (финален период)',
+    'Production: quantile band': 'Използван: квантилен диапазон',
+    'Quantile shape on the ensemble': 'Квантилна форма около комбинацията',
+    'Ensemble spread only': 'Само разсейване на моделите',
+    'Production, scaled by spread': 'Използван, мащабиран с разсейването',
+    'Centred, scaled by spread': 'Центриран, мащабиран с разсейването',
+    '<b>No new band adopted.</b> Every variant already reaches about 80 % on the CV months, and none improves the worst 30-day coverage by a full point, which the rule required. Member disagreement carries little information the quantile band does not already have: the four models tend to miss together. The live shortfall comes from a regime shift that all models missed at once, which is what the adaptive update is for.':
+        '<b>Не е приет нов диапазон.</b> Всеки вариант вече достига около 80 % в месеците на тестването и никой не подобрява покритието в най-лошите 30 дни с цял пункт, както изискваше правилото. Несъгласието между моделите носи малко информация, която квантилният диапазон вече няма: четирите модела обикновено грешат заедно. Недостигът на живо идва от смяна на режима, която всички модели пропуснаха едновременно, и точно за това е адаптивната настройка.',
+    '<b>Adopted:</b> {}, by the rule fixed before the run.': '<b>Приет:</b> {0}, по правилото, фиксирано преди пускането.',
+    'History': 'История',
+    'Model versions in production': 'Версии на модела в употреба',
+    'Every live forecast records the date its model was trained until; scores come from the live track record':
+        'Всяка прогноза на живо записва до коя дата е обучен моделът ѝ; оценките идват от резултатите на живо',
+    'Trained until': 'Обучен до',
+    'First forecast': 'Първа прогноза',
+    'Last forecast': 'Последна прогноза',
+    'Live days': 'Дни на живо',
+    'live MAE': 'MAE на живо',
+    'naive MAE': 'MAE на наивната',
+    'days scored': 'оценени дни',
+    'The model is retrained every Monday on all data up to that point. Forecast logs are committed by the daily job before the auction closes, so the git history shows when each forecast existed.':
+        'Моделът се обучава отново всеки понеделник с всички данни дотогава. Записите на прогнозите се запазват от дневната задача преди затварянето на търга, така че историята в git показва кога е съществувала всяка прогноза.',
+    'Model version log': 'Дневник на версиите на модела',
+    'Every decision and the rule behind it': 'Всяко решение и правилото зад него',
+    'Each experiment fixed its rule before the result was seen; rejected ideas stay listed':
+        'Всеки експеримент фиксира правилото си, преди да види резултата; отхвърлените идеи остават в списъка',
+    'Decision': 'Решение',
+    'Outcome': 'Резултат',
+    'Rule': 'Правило',
+    'adopted': 'прието',
+    'rejected': 'отхвърлено',
+    'adopted: ensemble of four models': 'прието: комбинация от четири модела',
+    'adopted: adaptive conformal band': 'прието: адаптивен конформен диапазон',
+    'Point forecast': 'Точкова прогноза',
+    'Uncertainty band': 'Диапазон на несигурност',
+    'Band from ensemble spread': 'Диапазон от разсейването на моделите',
+    'Interconnector capacity': 'Капацитет на междусистемните връзки',
+    'Fuel and carbon prices': 'Цени на горива и въглеродни емисии',
+    'Regional features (RO, GR, HU, DE)': 'Регионални признаци (RO, GR, HU, DE)',
+    'Robust variants for price jumps': 'Устойчиви варианти за ценови скокове',
+    'Level-adjusted final model': 'Краен модел с корекция на нивото',
+    '15-minute shape model': 'Модел на 15-минутната форма',
+    'Battery on 15-minute schedule': 'Батерия по 15-минутен график',
+    'Battery schedule using the band': 'График на батерията с използване на диапазона',
+    'How to read this': 'Как да четем това',
+    'Guide': 'Ръководство',
+    'How to read this dashboard': 'Как да четем това табло',
+    "No statistics needed. Each number below is explained with tomorrow's real forecast as the example, together with how far to trust it.":
+        'Не е нужна статистика. Всяко число по-долу е обяснено с реалната прогноза за утре като пример, заедно с това доколко да му се доверим.',
+    'Plain language': 'Обикновен език',
+    'Tomorrow as the example': 'Утре като пример',
+    'What the model cannot see': 'Какво моделът не вижда',
+    'What it cannot see': 'Какво не вижда',
+    'For {} the model expects an average of <b>€{}/MWh</b>. The cheapest hours are around <b>{}</b> and the most expensive is <b>{}</b> (about €{}).':
+        'За {0} моделът очаква средно <b>€{1}/MWh</b>. Най-евтините часове са около <b>{2}</b>, а най-скъпият е <b>{3}</b> (около €{4}).',
+    "Tomorrow's numbers": 'Числата за утре',
+    'What the forecast says, and what each number means': 'Какво казва прогнозата и какво означава всяко число',
+    'The forecast': 'Прогнозата',
+    'The most likely price, averaged over the 24 hours of tomorrow, in euros per megawatt-hour (MWh). A household uses about 0.3 MWh a month.':
+        'Най-вероятната цена, осреднена за 24-те часа на утрешния ден, в евро за мегаватчас (MWh). Едно домакинство използва около 0,3 MWh на месец.',
+    'The line on every forecast chart is this number, hour by hour.': 'Линията на всяка графика с прогноза е това число, час по час.',
+    'The range (band)': 'Диапазонът',
+    'The price should land inside this range in about 8 hours out of 10. A wide range means the model is less sure, not that it is broken.':
+        'Цената трябва да попадне в този диапазон в около 8 от 10 часа. Широк диапазон означава, че моделът е по-малко сигурен, а не че не работи.',
+    'Shown as the shaded area around the forecast line. The figure is the average of the hourly ranges.':
+        'Показан е като оцветената зона около линията на прогнозата. Числото е средното от часовите диапазони.',
+    'Spike risk': 'Риск от ценови скок',
+    "The chance that some hour jumps far above yesterday's level. Below 10 % is calm; above 30 % means keep an eye on the evening peak.":
+        'Шансът някой час да скочи много над вчерашното ниво. Под 10 % е спокойно; над 30 % означава да се следи вечерният пик.',
+    'This is the highest hourly chance for tomorrow.': 'Това е най-високият часов шанс за утре.',
+    '<b>In practice:</b> use power or charge a battery around {}–{}; avoid {}. The difference is about €{}/MWh.':
+        '<b>На практика:</b> използвайте ток или зареждайте батерия около {0}–{1}; избягвайте {2}. Разликата е около €{3}/MWh.',
+    'How far to trust it': 'Доколко да му се доверим',
+    'Two honest tests: two years of history, and every forecast made live since November 2026':
+        'Два честни теста: две години история и всяка прогноза, направена на живо от ноември 2026',
+    'The history test': 'Тестът върху историята',
+    'The model was tested month by month, each time trained only on the past, and compared with the simplest rule: tomorrow = today. It beat that rule clearly, and a statistical test (Diebold-Mariano) confirms the difference is not luck.':
+        'Моделът е тестван месец по месец, всеки път обучен само върху миналото, и сравнен с най-простото правило: утре = днес. Той ясно победи това правило, а статистически тест (Diebold-Mariano) потвърждава, че разликата не е късмет.',
+    'The live record': 'Резултатите на живо',
+    "Every forecast is saved before the auction and scored afterwards. Nobody can edit it. So far the average miss is €{}/MWh against €{} for 'same as yesterday', and the model was closer on {} of {} days.":
+        'Всяка прогноза се записва преди търга и се оценява след това. Никой не може да я редактира. Досега средното отклонение е €{0}/MWh срещу €{1} за „както вчера“, а моделът е бил по-близо в {2} от {3} дни.',
+    'A few weeks prove little either way: read the number together with the day count.':
+        'Няколко седмици доказват малко в която и да е посока: четете числото заедно с броя дни.',
+    'Every forecast is saved before the auction and scored when the real prices come out.':
+        'Всяка прогноза се записва преди търга и се оценява, когато излязат реалните цени.',
+    '<b>Rule of thumb:</b> treat the forecast as a well-informed starting point, check the range before acting, and be most careful on days with a wide range or a high spike risk.':
+        '<b>Практично правило:</b> приемайте прогнозата като добре информирана отправна точка, проверявайте диапазона, преди да действате, и бъдете най-внимателни в дни с широк диапазон или висок риск от скок.',
+    'Numbers in euros': 'Числата в евро',
+    'How the battery and risk pages turn the forecast into money': 'Как страниците за батерията и риска превръщат прогнозата в пари',
+    '€ per MW-year': '€ на MW годишно',
+    "What a 1 MW / 2 MWh battery would have earned in a year by charging in cheap hours and selling in expensive ones, following the forecast. It is compared with perfect knowledge of the future (the ceiling) and with the simple 'same as yesterday' rule.":
+        'Колко би спечелила за година батерия от 1 MW / 2 MWh, като зарежда в евтините часове и продава в скъпите според прогнозата. Сравнява се с перфектно знание за бъдещето (таванът) и с простото правило „както вчера“.',
+    'The risk range': 'Диапазонът на риска',
+    "Thousands of simulated years built from the forecast's real past mistakes. In 9 years out of 10 the battery's revenue lands in this range. It is deliberately cautious.":
+        'Хиляди симулирани години, изградени от реалните минали грешки на прогнозата. В 9 от 10 години приходът на батерията попада в този диапазон. Нарочно е предпазлив.',
+    "Thousands of simulated years built from the forecast's real past mistakes.": 'Хиляди симулирани години, изградени от реалните минали грешки на прогнозата.',
+    'Where to rely on your own judgement': 'Къде да разчитате на собствената си преценка',
+    '<b>Sudden shocks</b>: a plant trip, a line outage or a political decision after the forecast was made.':
+        '<b>Внезапни сътресения</b>: авария в централа, отпаднала линия или политическо решение след изготвянето на прогнозата.',
+    '<b>New price regimes</b>: when prices move to a level never seen before, it adapts with a delay of days to weeks.':
+        '<b>Нови ценови режими</b>: когато цените преминат на невиждано ниво, моделът се адаптира със закъснение от дни до седмици.',
+    '<b>Hydro reservoirs and planned outages</b>: not in the data yet.': '<b>Язовири и планови ремонти</b>: още не са в данните.',
+    '<b>Your own trades</b>: it assumes you are too small to move the price.': '<b>Вашите собствени сделки</b>: приема, че сте твърде малки, за да промените цената.',
+    'Words used': 'Използвани думи',
+    'Word': 'Дума',
+    'Meaning': 'Значение',
+    'Day-ahead market': 'Пазар ден напред',
+    'The auction held every day at noon that sets the price of each hour (and each 15 minutes) of the next day.':
+        'Търгът всеки ден по обяд, който определя цената на всеки час (и всеки 15 минути) от следващия ден.',
+    'Euros per megawatt-hour, the unit every price on this site uses.': 'Евро за мегаватчас, единицата на всяка цена в този сайт.',
+    'Mean absolute error: the average size of a miss, in €/MWh. Lower is better.': 'Средна абсолютна грешка: средният размер на отклонението, в €/MWh. По-ниско е по-добре.',
+    'Skill vs naive': 'Предимство пред наивната',
+    "The forecast's advantage over the simple rule 'tomorrow = today'.": 'Предимството на прогнозата пред простото правило „утре = днес“.',
+    'Spike': 'Ценови скок',
+    "An hour where the price jumps far above yesterday's level.": 'Час, в който цената скача много над вчерашното ниво.',
+    'Ensemble': 'Комбинация',
+    'Four different models combined; the one that has been most accurate in the last two weeks gets the most weight.':
+        'Четири различни модела, комбинирани; този, който е бил най-точен през последните две седмици, получава най-голяма тежест.',
+    'Ask the market': 'Питай пазара',
+    "Pick a question; the answer is computed from tomorrow's forecast.": 'Изберете въпрос; отговорът се изчислява от утрешната прогноза.',
+    'The full forecast, the history test and the live record.': 'Пълната прогноза, тестът върху историята и резултатите на живо.',
+}.items():
+    BG[_k] = _v
+
+BG['Signed out after {} minutes without activity.'] = 'Излязохте автоматично след {0} минути без активност.'
+BG['Signed out: sessions last at most {} hours.'] = 'Излязохте автоматично: сесиите траят най-много {0} часа.'

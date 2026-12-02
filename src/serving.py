@@ -150,10 +150,13 @@ def track_record() -> dict:
     w = t["hours"].to_numpy(dtype=float)
     mae_m = float(np.average(t["mae_model"], weights=w))
     mae_n = float(np.average(t["mae_naive"], weights=w))
+    has_w = "mae_naive_w1" in t and t["mae_naive_w1"].notna().all()
+    mae_w = float(np.average(t["mae_naive_w1"], weights=w)) if has_w else None
     return _clean(dict(
         available=True, days=_records(t), n_days=int(len(t)), first_day=str(t["delivery_day"].min()),
         last_day=str(t["delivery_day"].max()),
         totals=dict(mae_model=mae_m, mae_naive=mae_n, skill_vs_naive=1 - mae_m / mae_n if mae_n else None,
+                    mae_naive_weekly=mae_w, skill_vs_naive_weekly=1 - mae_m / mae_w if mae_w else None,
                     coverage_10_90=float(np.average(t["coverage_10_90"], weights=w)) if "coverage_10_90" in t else None,
                     days_model_beat_naive=int((t["mae_model"] < t["mae_naive"]).sum())),
         detail=_live_detail(),

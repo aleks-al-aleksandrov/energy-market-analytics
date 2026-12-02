@@ -40,7 +40,7 @@ def test_every_page_is_reachable_from_the_header():
     import theme as T
     titles = [t for *_, t in T.NAV]
     assert T.PRIMARY <= set(titles) and 3 <= len(T.PRIMARY) <= 6      # few enough to fit at laptop widths, in any language
-    assert len(titles) == len(set(titles)) == 11
+    assert len(titles) == len(set(titles)) == 12
 
 
 def test_page_link_falls_back_without_width(monkeypatch):
