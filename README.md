@@ -501,6 +501,20 @@ Passwords are checked as salted PBKDF2-SHA256 hashes (240,000 iterations) with a
 locked for 60 s after five. This keeps casual visitors out. It does **not** hide files that are in a public repository, so keep the
 repository private (and use the host's own viewer allow-list) if the data matters. `.streamlit/secrets.toml` is git-ignored.
 
+### Screen-capture deterrents
+
+After sign-in every page carries a faint watermark with the viewer's name, the date and time, and a short session tag; the same tag is
+written to the server log at sign-in (`access user=... tag=...`), so a leaked screenshot can be traced to a session. Printing and
+*Save as PDF* produce a blank page, copying and the right-click menu are off, and the page blurs while the browser window is not in
+focus (`app/protect.py`). A web page cannot stop the operating system, a screen recorder or a phone camera from capturing the screen, so
+these make a capture traceable and less useful; they do not make it impossible. The blur also blurs your own screen share whenever
+another window has focus: turn it off with `EMA_PROTECT_BLUR=0`, or in Secrets:
+
+```toml
+[protect]
+blur_on_unfocus = false
+```
+
 
 ## Data
 
@@ -600,7 +614,7 @@ src/
   export_api.py        writes the payloads to reports/api/v1/ for static hosting
 api/                   FastAPI service over the same payloads (optional API key; refuses to start open in hosted mode)
 web/                   Next.js front end: Tomorrow, Battery, Track record, Market, Model (English/Bulgarian, dark/light, sign-in gate)
-app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (sign-in), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
+app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (sign-in), protect.py (watermark, no print/copy, blur when unfocused), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
 notebooks/             01 data quality · 02 insights · 03 forecasting · 04 ML deep dive · 04b weather · 05 battery
 reports/               all results the dashboard reads (CSV / Parquet / figures)
 tests/                 leakage, evaluation maths, walk-forward, battery, Monte Carlo, validation, translation and palette checks, dashboard smoke (every page in English/dark and Bulgarian/light)
