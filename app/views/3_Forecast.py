@@ -82,6 +82,21 @@ if nd is not None and len(nd):
         fig.update_xaxes(title="hour (local)", row=2, col=1)
         T.chart(fig, 430, legend=False)
     T.download(nd.set_index("time_local")[[c for c in nd.columns if c.startswith(("forecast", "p10", "p90", "spike"))]], "forecast-next-day", "Download tomorrow's forecast (CSV)", key="dl_nd")
+    _xl = {"Hourly": nd[["time_local", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability"]].rename(columns={
+        "time_local": "Hour (local)", "forecast_eur_mwh": "Forecast EUR/MWh", "p10_eur_mwh": "Low (P10) EUR/MWh",
+        "p90_eur_mwh": "High (P90) EUR/MWh", "spike_probability": "Spike probability"}).round(3)}
+    _q = T.load_csv("forecast_next_day_15min.csv")
+    if _q is not None and len(_q) and str(_q["delivery_day"].iloc[0]) == str(nd["delivery_day"].iloc[0]):
+        _xl["15-minute"] = _q[["time_local", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh"]].rename(columns={
+            "time_local": "Quarter (local)", "forecast_eur_mwh": "Forecast EUR/MWh", "p10_eur_mwh": "Low (P10) EUR/MWh",
+            "p90_eur_mwh": "High (P90) EUR/MWh"}).round(3)
+    _gap = int(pd.to_numeric(nd.get("price_gap_hours", pd.Series([0])), errors="coerce").fillna(0).max())
+    _xl["About"] = pd.DataFrame({"Item": ["Delivery day", "Generated (local)", "Model trained until", "Band",
+                                          "Missing price hours (last 72 h)", "Source"],
+                                 "Value": [str(nd["delivery_day"].iloc[0]), str(nd["generated_at"].iloc[0]), str(nd["model_trained_until"].iloc[0]),
+                                           "80 % range: the price should fall between Low and High in about 8 hours out of 10",
+                                           _gap, "Bulgarian day-ahead forecast; prices in EUR/MWh; not trading advice"]})
+    T.download_excel(_xl, f"forecast-{nd['delivery_day'].iloc[0]}", "Download tomorrow's forecast (Excel)", key="dlx_nd")
     # --- 15-minute forecast and today's model blend (both exist from the first retrain with the new pipeline) -----------------------
     _day = str(nd["delivery_day"].iloc[0])
     q15 = T.load_csv("forecast_next_day_15min.csv")
@@ -266,6 +281,27 @@ if tr is not None and len(tr):
            if len(since) else "target 80 %")
     T.kpi(k[2], "Band coverage", f"{100 * _wavg('coverage_10_90'):.0f}%", sub)
     T.kpi(k[3], "Mean bias", f"{_wavg('bias'):+.1f}", "actual − forecast, EUR/MWh")
+    al = T.load_json("live_alarm.json")                        # pre-set live alarm (src/live_alarm.py)
+    if al and al.get("status") in ("ok", "watch", "retest"):
+        _sk, (_lo, _hi) = 100 * al["skill"], (100 * v for v in al["skill_ci95"])
+        _facts = (f"over {al['days']} scored days ({al['from']} to {al['to']}) the model is {_sk:+.0f}% vs naive "
+                  f"(95% interval {_lo:+.0f}% to {_hi:+.0f}%; back-test {100 * al['backtest_skill']:.0f}%) and the band covered {100 * al['coverage']:.0f}% of hours.")
+        _why = al["reason"]
+        # translate the sentence with the English reason inside, then swap in each translated reason
+        # (tr() leaves any text that already contains Cyrillic alone, so the reason cannot be translated first)
+        _say = lambda txt, kind: T.takeaway(_swap(T.tr(txt)), kind)      # noqa: E731
+
+        def _swap(txt: str) -> str:
+            for r in al["reason"].split("; "):
+                txt = txt.replace(r, T.tr(r))
+            return txt
+        if al["status"] == "retest":
+            _say(f"<b>Live alarm: re-test.</b> By a rule fixed in advance, {_facts} The trigger: {_why}. "
+                 "A re-test runs on the back-test months under a pre-set rule; the live record is never used to tune.", "warning")
+        elif al["status"] == "watch":
+            _say(f"<b>Live alarm: watch.</b> By a rule fixed in advance, {_facts} The trigger: {_why}.", "warning")
+        else:
+            _say(f"<b>Live alarm: within expectations.</b> By a rule fixed in advance, {_facts}", "insight")
     _leg = [("Model", T.ACCENT), ("Naive · yesterday", T.NEUTRAL)] + ([("Naive · same weekday last week", T.NAIVE_W1)] if has_w else [])
     with T.card("Daily error: model vs naive", "Mean absolute error per delivery day", T.legend_html(_leg, "box")):
         fig = go.Figure()

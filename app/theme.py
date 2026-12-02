@@ -650,6 +650,30 @@ def download(df: pd.DataFrame, name: str, label: str = "Download CSV", key: str 
                        key=key or f"dlb_{name}", icon=":material/download:")
 
 
+def excel_bytes(sheets: dict[str, pd.DataFrame]) -> bytes:
+    """One workbook, one sheet per frame (sheet names cut to Excel's 31 characters), header row frozen, columns sized."""
+    import io
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        for name, df in sheets.items():
+            sn = name[:31]
+            df.to_excel(xw, sheet_name=sn, index=False)
+            ws = xw.sheets[sn]
+            ws.freeze_panes = "A2"
+            for i, col in enumerate(df.columns, start=1):
+                width = max([len(str(col))] + [len(str(v)) for v in df[col].head(200)]) + 2
+                ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = min(width, 60)
+    return buf.getvalue()
+
+
+def download_excel(sheets: dict[str, pd.DataFrame], name: str, label: str = "Download Excel", key: str | None = None) -> None:
+    if not downloads_allowed():
+        return
+    st.download_button(label, excel_bytes(sheets), file_name=f"{name}.xlsx",
+                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                       key=key or f"dlx_{name}", icon=":material/table_view:")
+
+
 # --- loaders -----------------------------------------------------------------
 # Every cached loader takes the file's mtime as an argument, so a pipeline re-run
 # invalidates the cache without restarting the dashboard.

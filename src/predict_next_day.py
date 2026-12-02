@@ -156,6 +156,11 @@ def main() -> None:
     from src import track_record
     track_record.append_forecast(out, pd.Timestamp.now(tz="UTC"))     # live track record (only pre-gate-closure runs count)
     track_record.update()
+    try:                                  # live alarm with a pre-set rule (src/live_alarm.py): ok / watch / retest
+        from src import live_alarm
+        live_alarm.update()
+    except Exception as exc:
+        log.warning("live alarm skipped: %s", str(exc)[:120])
     try:                                  # per-model and 15-minute live scores (reports/live_detail.csv)
         from src import live_scores
         live_scores.update()

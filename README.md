@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-122%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-148%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
@@ -26,7 +26,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 A forecast only matters if it makes or saves money, and a result only matters if it survives an honest test. So this project:
 
 * builds next-day hourly price forecasts for the Bulgarian (BG) market from **ENTSO-E** and **Open-Meteo** data;
-* validates them with **walk-forward cross-validation** (25 monthly folds) and an **untouched 3-month holdout**;
+* validates them with **walk-forward cross-validation** (25 monthly folds) and a 3-month holdout (Aug–Oct 2026, inspected while building the ensemble, so no longer untouched); the clean test is the **live track record**;
 * converts every forecast into **battery revenue** and compares it with a naive rule;
 * reports what **did not** work next to what did, with the rules for adopting any change fixed in advance.
 
@@ -43,12 +43,20 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 100k per MW-year** with a forecast-guided 1 MW / 2 MWh battery, **88 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 142 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 148 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
 ## What changed in December 2026
 
+- **Live alarm with a rule fixed in advance** (`src/live_alarm.py`). Every day it checks the last 30 scored live days (at
+  least 20). *Re-test* if the model is clearly worse than naive (the 95 % bootstrap interval of its skill lies below 0) or the
+  band covered less than 71 % (its worst 30-day stretch in the back-test); *watch* if skill is below 0 or coverage below
+  75 %. Days that ran with missing prices are not counted. A *re-test* opens a GitHub issue and never changes the model by
+  itself. First reading (21 days to 27 Nov): skill +15 % (95 % interval −8 % to +32 %, back-test 26 %), coverage 62 %, so
+  **re-test, because of the band**.
+- **Excel download of tomorrow's forecast**: hourly and 15-minute sheets plus an "About" sheet; it follows the same switch
+  as the CSV downloads.
 - **Two live-record failures found and fixed.**
   - *Late runs:* GitHub started the 08:00 UTC daily job between 16:40 and 20:54 UTC on 27–30 November, after the 12:00 CET
     gate closure, so 28–30 November do not count as live, and 2 December got no forecast at all. The workflow now has three
@@ -196,7 +204,7 @@ streamlit run app/dashboard.py
 <summary><b>All commands</b> (tuning, calibration, experiments, tracking)</summary>
 
 ```bash
-python -m src.tune --trials 50                          # Optuna (time-based CV, holdout untouched)
+python -m src.tune --trials 50                          # Optuna (time-based CV; tuning never sees the holdout)
 python -m src.calibrate                                 # conformal recalibration of the 10-90 % band
 python -m src.robust_experiment                         # regime-robust variants, bootstrap intervals, level-shift episodes
 python -m src.battery_study                             # degradation, confidence filter, reserve stacking
@@ -220,7 +228,7 @@ flowchart LR
     B[Open-Meteo<br/>D-1 weather forecasts] --> C
     C --> D[Gate-closure-safe<br/>features]
     D --> E[Models<br/>naive, Ridge, LightGBM, MLP, ensemble]
-    E --> F[Walk-forward CV<br/>+ untouched holdout]
+    E --> F[Walk-forward CV<br/>+ holdout + live record]
     F --> G[Quantiles, conformal bands,<br/>spike classifier, SHAP]
     E --> H[Battery optimiser<br/>+ Monte Carlo revenue risk]
     G --> I[(reports/)]

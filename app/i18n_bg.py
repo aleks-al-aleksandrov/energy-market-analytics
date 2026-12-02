@@ -1397,3 +1397,18 @@ for _k, _v in {
 }.items():
     BG[_k] = _v
 BG['Fill missing recent prices by persistence'] = 'Попълване на липсващи скорошни цени с последните налични'
+
+# --- live alarm (src/live_alarm.py) ---------------------------------------------------------------------------------------------
+for _k, _v in {
+    '<b>Live alarm: re-test.</b> By a rule fixed in advance, over {} scored days ({} to {}) the model is {}% vs naive (95% interval {}% to {}%; back-test {}%) and the band covered {}% of hours. The trigger: {}. A re-test runs on the back-test months under a pre-set rule; the live record is never used to tune.':
+        '<b>Сигнал от живия запис: нужна е повторна проверка.</b> По правило, определено предварително, за {0} оценени дни ({1} до {2}) моделът е {3}% спрямо наивната прогноза (95% интервал от {4}% до {5}%; при обратния тест {6}%), а диапазонът е обхванал {7}% от часовете. Причина: {8}. Повторната проверка се прави върху месеците от обратния тест по предварително зададено правило; живият запис никога не се използва за настройка.',
+    '<b>Live alarm: watch.</b> By a rule fixed in advance, over {} scored days ({} to {}) the model is {}% vs naive (95% interval {}% to {}%; back-test {}%) and the band covered {}% of hours. The trigger: {}.':
+        '<b>Сигнал от живия запис: наблюдение.</b> По правило, определено предварително, за {0} оценени дни ({1} до {2}) моделът е {3}% спрямо наивната прогноза (95% интервал от {4}% до {5}%; при обратния тест {6}%), а диапазонът е обхванал {7}% от часовете. Причина: {8}.',
+    '<b>Live alarm: within expectations.</b> By a rule fixed in advance, over {} scored days ({} to {}) the model is {}% vs naive (95% interval {}% to {}%; back-test {}%) and the band covered {}% of hours.':
+        '<b>Сигнал от живия запис: в рамките на очакваното.</b> По правило, определено предварително, за {0} оценени дни ({1} до {2}) моделът е {3}% спрямо наивната прогноза (95% интервал от {4}% до {5}%; при обратния тест {6}%), а диапазонът е обхванал {7}% от часовете.',
+    'band coverage {} below {}': 'обхватът на диапазона {0} е под {1}',
+    'model clearly worse than naive': 'моделът е ясно по-лош от наивната прогноза',
+    'model behind naive on average': 'моделът средно изостава от наивната прогноза',
+}.items():
+    BG[_k] = _v
+BG["Download tomorrow's forecast (Excel)"] = 'Изтегли утрешната прогноза (Excel)'

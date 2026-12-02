@@ -106,12 +106,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f reports/forecast_next_day.csv reports/ttf_snapshots.csv reports/forecast_log.csv reports/live_track_record.csv reports/outage_pit.csv reports/mc_summary.json reports/retest_status.json reports/conformal_offsets.json
-          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/api; do [ -e "$f" ] && git add -f "$f"; done
+          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/api; do [ -e "$f" ] && git add -f "$f"; done
           # After a retrain the dashboard's other inputs changed too (metrics, SHAP, battery study ...): publish all of reports/,
           # so a hosted copy that reads the repository shows current numbers. Weekly only, to keep the repository small.
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
           git push
+      - name: Open an issue when the live alarm says re-test (once; src/live_alarm.py)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(python -c "import json;print(json.load(open('reports/live_alarm.json'))['status'])" 2>/dev/null || echo none)
+          if [ "$status" = "retest" ]; then
+            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Live alarm in:title" --json number -q length)
+            if [ "$open" = "0" ]; then
+              reason=$(python -c "import json;print(json.load(open('reports/live_alarm.json'))['reason'])")
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "Live alarm: re-test needed"                 --body "The pre-set live alarm (src/live_alarm.py) says re-test: $reason. See reports/live_alarm.json. A re-test follows the usual route: a rule fixed in advance, decided on the walk-forward CV months."
+            fi
+          fi
       - name: Open an issue when the run fails (so a missed forecast never goes unnoticed)
         if: failure()
         env:
