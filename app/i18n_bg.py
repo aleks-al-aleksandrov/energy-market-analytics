@@ -1412,3 +1412,25 @@ for _k, _v in {
 }.items():
     BG[_k] = _v
 BG["Download tomorrow's forecast (Excel)"] = 'Изтегли утрешната прогноза (Excel)'
+
+# --- band re-test (src/band_retest.py) ------------------------------------------------------------------------------------------
+for _k, _v in {
+    'Re-test: the band after the live alarm': 'Повторна проверка: диапазонът след сигнала от живия запис',
+    'Triggered on 2 December 2026, when the live band covered 62 % of hours; same rule as above, decided on the CV months only':
+        'Задействана на 2 декември 2026 г., когато диапазонът на живо обхвана 62 % от часовете; същото правило като по-горе, решено само върху месеците от кръстосаната проверка',
+    '<b>What went wrong live:</b> the adaptive band carried its state over from the August–October surge, when prices kept landing above it, so by 17 November its lower edge sat too high. When prices fell in November, 27 % of hours landed below the band, and with the old step size it recovered by only about one point a day.':
+        '<b>Какво се обърка на живо:</b> адаптивният диапазон пренесе състоянието си от скока август–октомври, когато цените постоянно попадаха над него, затова към 17 ноември долната му граница беше твърде високо. Когато цените паднаха през ноември, 27 % от часовете попаднаха под диапазона, а със старата стъпка той се възстановяваше само с около една точка на ден.',
+    'Production (step 0.05)': 'Текущ (стъпка 0.05)',
+    'Step 0.10': 'Стъпка 0.10',
+    'Step 0.20': 'Стъпка 0.20',
+    '90-day memory': 'Памет 90 дни',
+    'Miss rate kept in 2–20 %': 'Дял пропуски в границите 2–20 %',
+    'Scaled by price level': 'Мащабиран по ценовото ниво',
+    'Scaled and kept in 2–20 %': 'Мащабиран и в границите 2–20 %',
+    'Live coverage': 'Обхват на живо',
+    '<b>Adopted: {}.</b> On the CV months its worst 30 days hold {}% (production {}%) at {}% width. Replayed on the {} live days it would have covered {}% (production {}%): no band setting reaches 80 % there, because the misses came from the forecast\'s level, not from the band\'s width.':
+        '<b>Прието: {0}.</b> В месеците от кръстосаната проверка най-лошите му 30 дни държат {1}% (текущият {2}%) при {3}% ширина. Възпроизведен върху {4} дни на живо, би обхванал {5}% (текущият {6}%): никоя настройка на диапазона не достига 80 % там, защото пропуските идват от нивото на прогнозата, а не от ширината на диапазона.',
+    '<b>No change.</b> No variant passed the rule on the CV months.': '<b>Без промяна.</b> Нито един вариант не премина правилото в месеците от кръстосаната проверка.',
+    'Band re-test after the live alarm': 'Повторна проверка на диапазона след сигнала',
+}.items():
+    BG[_k] = _v

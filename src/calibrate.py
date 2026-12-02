@@ -66,19 +66,20 @@ def coverage(g: pd.DataFrame, lo: str, hi: str) -> dict:
                 above=float((g["actual"] > g[hi]).mean()), width=float((g[hi] - g[lo]).mean()))
 
 
-ACI_GAMMA = 0.05                      # step of the adaptive miss-rate target (chosen on CV months in src/phase1_experiment.py)
+ACI_GAMMA = 0.10                      # step of the adaptive miss-rate target: 0.05 (src/phase1_experiment.py) until 2 Dec 2026,
+                                      # then 0.10 by the pre-set rule in src/band_retest.py (CV worst 30 days 73.1 % vs 71.0 %)
 ACI_WINDOW = 180
 TARGET_MISS = 1 - LEVEL               # each side of the band should be exceeded 10 % of the time
 ALPHA_RANGE = (0.005, 0.5)
 
 
-def _aci_step(alpha: float, miss: float, gamma: float = ACI_GAMMA) -> float:
+def _aci_step(alpha: float, miss: float, gamma: float = ACI_GAMMA, alpha_range: tuple[float, float] = ALPHA_RANGE) -> float:
     """Adaptive conformal inference update: missing more often than planned lowers alpha, which widens the band."""
-    return float(np.clip(alpha + gamma * (TARGET_MISS - miss), *ALPHA_RANGE))
+    return float(np.clip(alpha + gamma * (TARGET_MISS - miss), *alpha_range))
 
 
 def aci_offsets(p: pd.DataFrame, gamma: float = ACI_GAMMA, window: int = ACI_WINDOW,
-                min_days: int = MIN_HISTORY_DAYS) -> tuple[pd.DataFrame, dict]:
+                min_days: int = MIN_HISTORY_DAYS, alpha_range: tuple[float, float] = ALPHA_RANGE) -> tuple[pd.DataFrame, dict]:
     """Adaptive conformal offsets per delivery day, and the state to carry forward.
 
     For day D the offset of each side is the (1 - alpha) quantile of that side's misses over the previous `window` days
@@ -104,14 +105,14 @@ def aci_offsets(p: pd.DataFrame, gamma: float = ACI_GAMMA, window: int = ACI_WIN
         o_lo, o_hi = float(np.quantile(lo_s[sl], 1 - a_lo)), float(np.quantile(hi_s[sl], 1 - a_hi))
         rows.append((D, o_lo, o_hi, a_lo, a_hi))
         today = slice(starts[i], ends[i])
-        a_lo = _aci_step(a_lo, float(np.mean(lo_s[today] > o_lo)), gamma)
-        a_hi = _aci_step(a_hi, float(np.mean(hi_s[today] > o_hi)), gamma)
+        a_lo = _aci_step(a_lo, float(np.mean(lo_s[today] > o_lo)), gamma, alpha_range)
+        a_hi = _aci_step(a_hi, float(np.mean(hi_s[today] > o_hi)), gamma, alpha_range)
     off = pd.DataFrame(rows, columns=["delivery_day", "a_lo", "a_hi", "alpha_lo", "alpha_hi"]).set_index("delivery_day")
     state: dict = {}
     if len(days) > min_days:
         w0 = np.searchsorted(days, days[-1] - np.timedelta64(window - 1, "D"), side="left")
         sl = slice(starts[w0], ends[-1])                                     # window ending on the last observed day
-        state = dict(method="aci", gamma=gamma, window_days=window, alpha_lo=a_lo, alpha_hi=a_hi,
+        state = dict(method="aci", gamma=gamma, window_days=window, alpha_lo=a_lo, alpha_hi=a_hi, alpha_range=list(alpha_range),
                      a_lo=float(np.quantile(lo_s[sl], 1 - a_lo)), a_hi=float(np.quantile(hi_s[sl], 1 - a_hi)),
                      as_of=str(pd.Timestamp(days[-1]).date()))
         state["_scores"] = pd.DataFrame({"delivery_day": pd.DatetimeIndex(day_s[sl]), "s_lo": lo_s[sl], "s_hi": hi_s[sl]})
@@ -162,8 +163,9 @@ def update_live(actual: pd.Series) -> dict | None:
     for D in new_days:
         g = lg[lg["delivery_day"] == D]
         s_lo, s_hi = (g["p10_raw"] - g["actual"]).to_numpy(), (g["actual"] - g["p90_raw"]).to_numpy()
-        st["alpha_lo"] = _aci_step(st["alpha_lo"], float(np.mean(s_lo > st["a_lo"])), st["gamma"])
-        st["alpha_hi"] = _aci_step(st["alpha_hi"], float(np.mean(s_hi > st["a_hi"])), st["gamma"])
+        rng = tuple(st.get("alpha_range", ALPHA_RANGE))
+        st["alpha_lo"] = _aci_step(st["alpha_lo"], float(np.mean(s_lo > st["a_lo"])), st["gamma"], rng)
+        st["alpha_hi"] = _aci_step(st["alpha_hi"], float(np.mean(s_hi > st["a_hi"])), st["gamma"], rng)
         scores = pd.concat([scores, pd.DataFrame({"delivery_day": pd.Timestamp(D), "s_lo": s_lo, "s_hi": s_hi})])
         scores = scores[scores["delivery_day"] > pd.Timestamp(D) - pd.Timedelta(days=st["window_days"])]
         st["a_lo"] = float(np.quantile(scores["s_lo"], 1 - st["alpha_lo"]))

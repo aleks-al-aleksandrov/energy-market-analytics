@@ -55,6 +55,12 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   75 %. Days that ran with missing prices are not counted. A *re-test* opens a GitHub issue and never changes the model by
   itself. First reading (21 days to 27 Nov): skill +15 % (95 % interval −8 % to +32 %, back-test 26 %), coverage 62 %, so
   **re-test, because of the band**.
+- **Band re-test after the alarm** (`src/band_retest.py`). Cause: the adaptive band carried its state over from the Aug–Oct
+  surge, so its lower edge sat too high when prices fell in November (27 % of live hours below the band), and with step 0.05
+  it recovered about one point a day. Seven variants under the same pre-set CV rule as the earlier band experiment: only
+  **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
+  production. Replayed on the 12 live days, no variant reaches 80 % (step 0.10: 60 %, production 62 %), because the live
+  misses came from the forecast's level, not from the band's width.
 - **Excel download of tomorrow's forecast**: hourly and 15-minute sheets plus an "About" sheet; it follows the same switch
   as the CSV downloads.
 - **Two live-record failures found and fixed.**

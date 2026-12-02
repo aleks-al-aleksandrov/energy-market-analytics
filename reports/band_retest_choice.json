@@ -1,0 +1,20 @@
+{
+  "band": "gamma 0.10",
+  "candidates_passing": [
+    "gamma 0.10"
+  ],
+  "gamma": 0.1,
+  "window_days": 180,
+  "alpha_range": [
+    0.005,
+    0.5
+  ],
+  "scale_by_level": false,
+  "level_floor_eur": 20.0,
+  "trigger": "live alarm 2026-12-02: 62 % coverage over 21 live days (limit 71 %)",
+  "rule": "CV coverage within 1 point of 80 %, worst 30-day CV coverage at least 1 point above production, CV width at most 5 % wider; best worst-30-day coverage wins. Holdout and live are reported only.",
+  "live_days": 12,
+  "excluded_live_days": [
+    "2026-12-01"
+  ]
+}

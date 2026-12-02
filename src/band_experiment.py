@@ -31,7 +31,9 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src.calibrate import ACI_GAMMA, ACI_WINDOW, aci_offsets, worst_rolling_coverage
+from src.calibrate import ACI_WINDOW, aci_offsets, worst_rolling_coverage
+
+ACI_GAMMA = 0.05           # production when this experiment ran (pinned, so the table can be reproduced)
 
 log = logging.getLogger("band_experiment")
 

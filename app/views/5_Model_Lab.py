@@ -456,6 +456,35 @@ with tab3:
                        "models missed at once, which is what the adaptive update is for.", "insight")
         else:
             T.takeaway(f"<b>Adopted:</b> {tr(_vl.get(bc_['band'], bc_['band']))}, by the rule fixed before the run.", "action")
+    br, brc = T.load_csv("band_retest.csv"), T.load_json("band_retest_choice.json")
+    if br is not None and brc is not None:
+        T.section("Re-test: the band after the live alarm", anchor="band-retest",
+                  subtitle="Triggered on 2 December 2026, when the live band covered 62 % of hours; same rule as above, decided on the CV months only")
+        T.takeaway("<b>What went wrong live:</b> the adaptive band carried its state over from the August–October surge, when prices kept "
+                   "landing above it, so by 17 November its lower edge sat too high. When prices fell in November, 27 % of hours landed below "
+                   "the band, and with the old step size it recovered by only about one point a day.", "insight")
+        _rl = {"production": "Production (step 0.05)", "gamma 0.10": "Step 0.10", "gamma 0.20": "Step 0.20", "window 90": "90-day memory",
+               "bounded": "Miss rate kept in 2–20 %", "level": "Scaled by price level", "level+bounded": "Scaled and kept in 2–20 %"}
+        tb = br.pivot(index="variant", columns="split", values=["coverage", "worst_30d", "width"])
+        out = pd.DataFrame({"CV coverage": tb[("coverage", "cv")], "CV worst 30 days": tb[("worst_30d", "cv")], "CV width (€)": tb[("width", "cv")],
+                            "Holdout coverage": tb[("coverage", "holdout")],
+                            "Live coverage": tb[("coverage", "live")] if ("coverage", "live") in tb else np.nan}).reindex(list(_rl))
+        out.index = [tr(_rl[i]) for i in out.index]
+        out.index.name = tr("Band")
+        T.table(out, fmt={"CV coverage": "{:.1%}", "CV worst 30 days": "{:.1%}", "CV width (€)": "{:.1f}", "Holdout coverage": "{:.1%}",
+                          "Live coverage": "{:.1%}"}, highlight=tr(_rl.get(brc["band"], "")))
+        _w = br[(br.split == "cv")].set_index("variant")
+        if brc["band"] != "production":
+            _c, _pr = _w.loc[brc["band"]], _w.loc["production"]
+            _lv = br[br.split == "live"].set_index("variant")["coverage"]
+            _nm = _rl[brc["band"]]                                # translated after the sentence (tr skips text with Cyrillic)
+            T.takeaway(tr(f"<b>Adopted: {_nm}.</b> On the CV months its worst 30 days hold {100 * _c.worst_30d:.1f}% "
+                       f"(production {100 * _pr.worst_30d:.1f}%) at {100 * (_c.width / _pr.width - 1):+.1f}% width. "
+                       f"Replayed on the {brc['live_days']} live days it would have covered {100 * _lv.get(brc['band'], np.nan):.0f}% "
+                       f"(production {100 * _lv.get('production', np.nan):.0f}%): no band setting reaches 80 % there, because the "
+                       "misses came from the forecast's level, not from the band's width.").replace(_nm, tr(_nm)), "action")
+        else:
+            T.takeaway("<b>No change.</b> No variant passed the rule on the CV months.", "insight")
 
 # ================================================================== classifier
 with tab4:
@@ -601,6 +630,7 @@ with tab6:
             ("quarter_choice.json", "15-minute shape model", lambda j: "adopted", "rule"),
             ("battery_quarter_choice.json", "Battery on 15-minute schedule", lambda j: "adopted" if j.get("schedule_on") == "quarter" else "rejected", "rule"),
             ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule"),
+            ("band_retest_choice.json", "Band re-test after the live alarm", lambda j: "no change" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
             ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
