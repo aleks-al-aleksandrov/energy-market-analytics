@@ -579,6 +579,20 @@ def takeaway(text: str, kind: str = "insight") -> None:
                 f"<div><span class='sr-only'>{label}: </span>{text}</div></div>", unsafe_allow_html=True)
 
 
+def data_gap_notice(nd: pd.DataFrame | None) -> None:
+    """Warn when the forecast had to run with recent prices missing (see src/gaps.py)."""
+    if nd is None or "price_gap_hours" not in nd:
+        return
+    n = int(pd.to_numeric(nd["price_gap_hours"], errors="coerce").fillna(0).max())
+    if n <= 0:
+        return
+    how = str(nd["gap_treatment"].iloc[0]) if "gap_treatment" in nd else "empty"
+    fix = ("each missing hour was filled with the same hour of the newest day that has a price" if how == "persist"
+           else "the missing prices were left empty")
+    takeaway(f"<b>Data gap:</b> {n} of the last 72 hourly prices had not been published when this forecast ran, so {fix}. "
+             "Treat this forecast with extra caution.", "warning")
+
+
 def legend_html(items: list[tuple[str, str]], kind: str = "line") -> str:
     return "".join(f"<span class='lg'><i class='{kind}' style='background:{c}'></i>{html.escape(tr(n))}</span>" for n, c in items)
 

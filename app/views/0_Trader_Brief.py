@@ -41,6 +41,7 @@ T.header("Decide", f"Trader brief · delivery {day:%A %d %B %Y}",
                    f"(€{f.min():.0f}) and dearest at <b>{hrs[int(f.argmax())]}</b> (€{f.max():.0f}). Highest spike probability: {100 * spike.max():.0f}% at {hrs[int(spike.argmax())]}."))
 
 T.toc([("what-to-do", "What to do"), ("trust", "How much to trust it"), ("playbook", "Playbook")])
+T.data_gap_notice(nd)
 
 # --- headline numbers -------------------------------------------------------------------------------------
 k = st.columns(5)

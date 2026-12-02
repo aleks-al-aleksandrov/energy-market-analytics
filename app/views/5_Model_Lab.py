@@ -600,7 +600,8 @@ with tab6:
             ("model_choice.json", "Level-adjusted final model", lambda j: "adopted" if j.get("level_adjusted_final_model") else "rejected", "rule"),
             ("quarter_choice.json", "15-minute shape model", lambda j: "adopted", "rule"),
             ("battery_quarter_choice.json", "Battery on 15-minute schedule", lambda j: "adopted" if j.get("schedule_on") == "quarter" else "rejected", "rule"),
-            ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule")]
+            ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule"),
+            ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

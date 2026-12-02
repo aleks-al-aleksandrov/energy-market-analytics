@@ -62,6 +62,14 @@ def main() -> None:
     # gate-closure information set: no prices of day D (or later) may be visible
     price_cols = [c for c in h.columns if c.startswith("price_")]
     h.loc[h.index >= d_start, price_cols] = np.nan
+    # missing recent prices (ENTSO-E publishing late, as on 28-30 Nov 2026) would leave the newest price features empty
+    from src import gaps
+    gap_hours, gap_rule = gaps.recent_gap_hours(h, d_start, days=3), gaps.production_rule()
+    if gap_hours:
+        log.warning("%d of the last 72 BG price hours are missing before %s; treatment: %s", gap_hours, day.date(), gap_rule)
+        if gap_rule == "persist":
+            h, n_filled = gaps.fill_recent_gaps(h, d_start)
+            log.warning("filled %d BG price hours with the same hour of the newest day that has one", n_filled)
 
     f = build_features(h)
     X = f.loc[f["delivery_day"] == day.tz_localize(None), bundle["features"]]
@@ -126,6 +134,8 @@ def main() -> None:
         out["actual_eur_mwh"] = actual.reindex(out.index)  # only for back-tests / after publication
     out["delivery_day"] = str(day.date())
     out["model_trained_until"] = bundle["trained_until"]
+    out["price_gap_hours"] = gap_hours                    # BG price hours missing in the 72 h before delivery (0 = complete)
+    out["gap_treatment"] = gap_rule if gap_hours else "none"
     out["generated_at"] = pd.Timestamp.now(tz=C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
     out.round(3).to_csv(C.REPORTS / "forecast_next_day.csv", index_label="timestamp_utc")
     q15_path = C.REPORTS / "forecast_next_day_15min.csv"

@@ -43,12 +43,25 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 100k per MW-year** with a forecast-guided 1 MW / 2 MWh battery, **88 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 122 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 142 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
 ## What changed in December 2026
 
+- **Two live-record failures found and fixed.**
+  - *Late runs:* GitHub started the 08:00 UTC daily job between 16:40 and 20:54 UTC on 27–30 November, after the 12:00 CET
+    gate closure, so 28–30 November do not count as live, and 2 December got no forecast at all. The workflow now has three
+    schedules before gate closure (04:23, 06:23, 08:53 UTC), and a guard job (`src/schedule_guard.py`) stops every run after the
+    first one that published a live forecast.
+  - *Missing prices:* ENTSO-E had not published the prices for 28–30 November when the 1 December forecast ran. The newest price
+    features were empty, and the forecast came out about €100/MWh too low in every hour. A recent month cached with missing
+    price hours is now downloaded again, and missing recent prices are filled with the same hour of the newest day that has
+    one (`src/gaps.py`). That fill was tested first (`src/gap_experiment.py`, rule written before the run): over the 365 days
+    before the training cut-off, removing one to three days of prices raised the LightGBM error from €8.6 to €68–76 when the
+    gaps were left empty, and only to €18–23 when they were filled. Those days are inside the training period, so the absolute
+    errors are optimistic; both treatments use the same model on the same days. Every affected forecast now carries
+    `price_gap_hours`, and the Forecast and Trader brief pages show a warning.
 - **Band from the ensemble's disagreement, tested and rejected** (`src/band_experiment.py`). Five bands ran through the same adaptive
   update; the rule (CV coverage within 1 point of 80 %, worst 30-day coverage at least 1 point better, at most 5 % wider) was written
   before the first run. All reach about 80 % on CV and none improves the worst 30 days enough, so production stays. The four models

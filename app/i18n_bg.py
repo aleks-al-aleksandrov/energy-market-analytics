@@ -1387,3 +1387,13 @@ for _k, _v in {
     'Every number on the dashboard in plain language.': 'Всяко число в таблото на обикновен език.',
 }.items():
     BG[_k] = _v
+
+# --- data-gap notice (src/gaps.py) ------------------------------------------------------------------------------------------------
+for _k, _v in {
+    '<b>Data gap:</b> {} of the last 72 hourly prices had not been published when this forecast ran, so each missing hour was filled with the same hour of the newest day that has a price. Treat this forecast with extra caution.':
+        '<b>Липсващи данни:</b> {0} от последните 72 почасови цени не бяха публикувани, когато беше изготвена тази прогноза, затова всеки липсващ час беше попълнен със същия час от най-новия ден, за който има цена. Използвайте тази прогноза с повече предпазливост.',
+    '<b>Data gap:</b> {} of the last 72 hourly prices had not been published when this forecast ran, so the missing prices were left empty. Treat this forecast with extra caution.':
+        '<b>Липсващи данни:</b> {0} от последните 72 почасови цени не бяха публикувани, когато беше изготвена тази прогноза, затова липсващите цени останаха празни. Използвайте тази прогноза с повече предпазливост.',
+}.items():
+    BG[_k] = _v
+BG['Fill missing recent prices by persistence'] = 'Попълване на липсващи скорошни цени с последните налични'

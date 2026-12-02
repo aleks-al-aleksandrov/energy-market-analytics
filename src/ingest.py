@@ -142,6 +142,19 @@ def entsoe_jobs(client) -> dict[str, Callable]:
     return jobs
 
 
+GAP_RECHECK_DAYS = 45      # how long after its end a month with missing price hours keeps being re-fetched
+
+
+def price_gap_hours(df: pd.DataFrame, s: pd.Timestamp, e: pd.Timestamp) -> int:
+    """Hours in [s, e) with no value at all (any resolution; a row of all-NaN counts as missing)."""
+    if df is None or not len(df) or not isinstance(df.index, pd.DatetimeIndex):
+        return int((e - s) / pd.Timedelta(hours=1))
+    idx = df.index if df.index.tz is not None else df.index.tz_localize("UTC")
+    have = set(idx[df.notna().any(axis=1).to_numpy()].tz_convert("UTC").floor("h"))
+    want = pd.date_range(s.tz_convert("UTC"), e.tz_convert("UTC"), freq="h", inclusive="left")
+    return int(sum(t not in have for t in want))
+
+
 def ingest_entsoe(start: pd.Timestamp, end: pd.Timestamp, only: list[str] | None = None,
                   workers: int = 6) -> None:
     """Download all datasets; datasets run in parallel threads (ENTSO-E limit: 400 req/min)."""
@@ -154,10 +167,18 @@ def ingest_entsoe(start: pd.Timestamp, end: pd.Timestamp, only: list[str] | None
         for s, e in month_chunks(start, end):
             path = C.DATA_RAW / "entsoe" / f"{key}_{s:%Y-%m}.parquet"
             complete = e <= today and (e - s) >= pd.Timedelta(days=27)
+            # a recent month stored with missing price hours is fetched again until it is whole (ENTSO-E sometimes publishes late)
+            watch = key.startswith("prices") and today - e < pd.Timedelta(days=GAP_RECHECK_DAYS)
+            if watch and path.exists() and price_gap_hours(pd.read_parquet(path), s, e):
+                log.warning("%s has missing hours: fetching it again", path.name)
+                path.unlink()
             if not path.exists():
                 log.info("ENTSO-E %s %s", key, f"{s:%Y-%m}")
             conv = _to_frame_docs if key.startswith("unavail") else (lambda x: _to_frame(x, key.split("/")[0]))
-            cached(path, lambda: conv(fn(s, e)), is_complete=complete)
+            df = cached(path, lambda: conv(fn(s, e)), is_complete=complete)
+            if watch and complete and path.exists() and df is not None and (gap := price_gap_hours(df, s, e)):
+                log.warning("%s still misses %d hours: kept as partial, retried next run", path.name, gap)
+                path.replace(path.with_suffix(".partial.parquet"))
 
     jobs = {k: fn for k, fn in entsoe_jobs(client).items()
             if not only or any(k.startswith(o) for o in only)}

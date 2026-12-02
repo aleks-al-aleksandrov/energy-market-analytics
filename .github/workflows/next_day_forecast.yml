@@ -5,7 +5,12 @@ name: next-day-forecast
 
 on:
   schedule:
-    - cron: "0 8 * * *"     # 08:00 UTC = before the 12:00 CET day-ahead gate closure
+    # GitHub often starts scheduled runs hours late (late Nov 2026: 16:40-20:54 UTC, after gate closure), so there are three
+    # chances before the 12:00 CET gate closure; the guard job stops every run after the first that published a live forecast.
+    # Off the hour on purpose: runs scheduled at :00 are the ones GitHub delays most.
+    - cron: "23 4 * * *"
+    - cron: "23 6 * * *"
+    - cron: "53 8 * * *"
     - cron: "0 3 * * 1"     # Mondays: full retrain (expanding window)
   workflow_dispatch:
     inputs:
@@ -18,8 +23,27 @@ permissions:
   contents: write
   issues: write          # a failed run opens an issue (see the last step)
 
+concurrency:              # a second run waits for the first, then its guard sees the forecast the first one pushed
+  group: next-day-forecast
+  cancel-in-progress: false
+
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      done: ${{ steps.check.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
+      - id: check
+        run: python3 -m src.schedule_guard
+
   forecast:
+    needs: guard
+    # skip when tomorrow's live forecast is already out, except for the Monday retrain and manual runs
+    if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 360          # a cold start (download + full retrain) needs hours on a hosted runner; later runs take minutes
     env:
@@ -27,6 +51,8 @@ jobs:
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
