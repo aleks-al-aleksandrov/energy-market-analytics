@@ -187,7 +187,7 @@ urllib3==2.8.0
 uvicorn==0.54.0
 waitress==3.0.2
 watchdog==6.0.0
-wcwidth==0.9.4
+wcwidth==0.9.5
 webcolors==25.10.0
 webencodings==0.6.1
 websocket-client==1.9.2
