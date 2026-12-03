@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-148%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-150%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 100k per MW-year** with a forecast-guided 1 MW / 2 MWh battery, **88 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 148 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 150 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -61,6 +61,14 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
   production. Replayed on the 12 live days, no variant reaches 80 % (step 0.10: 60 %, production 62 %), because the live
   misses came from the forecast's level, not from the band's width.
+- **Daily-level correction, tested and rejected** (`src/level_experiment.py`). The live investigation split the error into
+  the within-day shape, where the ensemble beats naive, and the daily level, where it lost. Seven corrections on top of the
+  production forecast (remove the last 7 or 3 days' level bias in full or half, pull the level 25 % or 50 % toward yesterday's
+  price, or take the level from the members with the best recent level), under the project's usual rule fixed before the run:
+  CV MAE at least €0.1/MWh lower and Diebold-Mariano p < 0.05. **None passed.** Every bias and anchor correction was
+  significantly worse on the CV months (by €0.3–1.9/MWh), because in the back-test a day's level error carried over little to
+  the next days. The level-weighted variant tied (€21.35 vs €21.35). On the 22 live days it would have been €3.4/MWh better,
+  but live results are reported only, so it stays a candidate, not a change.
 - **Excel download of tomorrow's forecast**: hourly and 15-minute sheets plus an "About" sheet; it follows the same switch
   as the CSV downloads.
 - **Two live-record failures found and fixed.**

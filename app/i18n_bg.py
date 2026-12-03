@@ -1434,3 +1434,28 @@ for _k, _v in {
     'Band re-test after the live alarm': 'Повторна проверка на диапазона след сигнала',
 }.items():
     BG[_k] = _v
+
+# --- level re-test (src/level_experiment.py) ------------------------------------------------------------------------------------
+for _k, _v in {
+    "Re-test: correcting the forecast's daily level": 'Повторна проверка: корекция на дневното ниво на прогнозата',
+    "The live misses came from the daily price level, not the within-day shape; seven corrections, rule fixed before the run, CV months only":
+        'Пропуските на живо идват от дневното ценово ниво, а не от формата в рамките на деня; седем корекции, правило, определено преди изпълнението, само месеците от кръстосаната проверка',
+    'Production (no correction)': 'Текущ (без корекция)',
+    "Remove last 7 days' bias": 'Премахване на отклонението от последните 7 дни',
+    "Remove half of last 7 days' bias": 'Премахване на половината отклонение от последните 7 дни',
+    "Remove half of last 3 days' bias": 'Премахване на половината отклонение от последните 3 дни',
+    'Pull level 25 % toward yesterday': 'Ниво, изтеглено с 25 % към вчерашното',
+    'Pull level 50 % toward yesterday': 'Ниво, изтеглено с 50 % към вчерашното',
+    'Level from models with the best recent level': 'Ниво от моделите с най-точно скорошно ниво',
+    'Correction': 'Корекция',
+    'CV MAE (€)': 'CV MAE (€)',
+    'CV level error (€)': 'CV грешка в нивото (€)',
+    'CV p-value': 'CV p-стойност',
+    'Holdout MAE (€)': 'MAE за отложения период (€)',
+    'Live MAE (€)': 'MAE на живо (€)',
+    "<b>No correction adopted.</b> On the CV months every bias and anchor correction made the forecast worse, by €{} to €{}/MWh: in the back-test a day's level error carried over little to the next days, so correcting for it added noise. Taking the level from the models with the best recent level tied with production (difference €{}/MWh). On the {} live days that variant would have been €{}/MWh better, but live results are reported only, so it is not adopted. It is the first candidate if the live gap persists.":
+        '<b>Не е приета корекция.</b> В месеците от кръстосаната проверка всяка корекция на отклонението и на нивото влоши прогнозата с €{0} до €{1}/MWh: в историческия тест грешката в нивото на един ден почти не се пренася към следващите дни, затова корекцията добавя шум. Нивото от моделите с най-точно скорошно ниво е наравно с текущия модел (разлика €{2}/MWh). През {3} дни на живо този вариант би бил по-добър с €{4}/MWh, но резултатите на живо само се отчитат, затова не е приет. Той е първият кандидат, ако разликата на живо продължи.',
+    '<b>Adopted: {}</b>, by the rule fixed before the run.': '<b>Прието: {0}</b>, по правилото, определено преди изпълнението.',
+    'Daily level correction after the live slump': 'Корекция на дневното ниво след спада на живо',
+}.items():
+    BG[_k] = _v

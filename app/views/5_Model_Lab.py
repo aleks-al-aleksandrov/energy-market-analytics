@@ -485,6 +485,34 @@ with tab3:
                        "misses came from the forecast's level, not from the band's width.").replace(_nm, tr(_nm)), "action")
         else:
             T.takeaway("<b>No change.</b> No variant passed the rule on the CV months.", "insight")
+    le, lec = T.load_csv("level_experiment.csv"), T.load_json("level_choice.json")
+    if le is not None and lec is not None:
+        T.section("Re-test: correcting the forecast's daily level", anchor="level-retest",
+                  subtitle="The live misses came from the daily price level, not the within-day shape; seven corrections, rule fixed before the run, CV months only")
+        _ll = {"production": "Production (no correction)", "bias 7d": "Remove last 7 days' bias", "bias 7d half": "Remove half of last 7 days' bias",
+               "bias 3d half": "Remove half of last 3 days' bias", "anchor 25 %": "Pull level 25 % toward yesterday",
+               "anchor 50 %": "Pull level 50 % toward yesterday", "split weights": "Level from models with the best recent level"}
+        tb = le.pivot(index="variant", columns="split", values=["mae", "level_mae", "dm_p"])
+        out = pd.DataFrame({"CV MAE (€)": tb[("mae", "cv")], "CV level error (€)": tb[("level_mae", "cv")], "CV p-value": tb[("dm_p", "cv")],
+                            "Holdout MAE (€)": tb[("mae", "holdout")],
+                            "Live MAE (€)": tb[("mae", "live")] if ("mae", "live") in tb else np.nan}).reindex(list(_ll))
+        out.index = [tr(_ll[i]) for i in out.index]
+        out.index.name = tr("Correction")
+        T.table(out, fmt={"CV MAE (€)": "{:.2f}", "CV level error (€)": "{:.2f}", "CV p-value": "{:.3f}", "Holdout MAE (€)": "{:.2f}",
+                          "Live MAE (€)": "{:.1f}"}, highlight=tr(_ll.get(lec["level_correction"], "")))
+        _cv = le[le.split == "cv"].set_index("variant")
+        _lvm = le[le.split == "live"].set_index("variant")["gain_vs_production"]
+        if lec["level_correction"] == "production":
+            _worse = -_cv.drop(index=["production", "split weights"], errors="ignore")["gain_vs_production"]
+            T.takeaway(tr(f"<b>No correction adopted.</b> On the CV months every bias and anchor correction made the forecast worse, by "
+                          f"€{_worse.min():.1f} to €{_worse.max():.1f}/MWh: in the back-test a day's level error carried over little to the "
+                          f"next days, so correcting for it added noise. Taking the level from the models with the best recent level tied "
+                          f"with production (difference €{abs(_cv.loc['split weights', 'gain_vs_production']):.2f}/MWh). On the "
+                          f"{lec['live_days']} live days that variant would have been €{_lvm.get('split weights', np.nan):.1f}/MWh better, "
+                          "but live results are reported only, so it is not adopted. It is the first candidate if the live gap persists."), "insight")
+        else:
+            _nm = _ll[lec["level_correction"]]
+            T.takeaway(tr(f"<b>Adopted: {_nm}</b>, by the rule fixed before the run.").replace(_nm, tr(_nm)), "action")
 
 # ================================================================== classifier
 with tab4:
@@ -631,7 +659,8 @@ with tab6:
             ("battery_quarter_choice.json", "Battery on 15-minute schedule", lambda j: "adopted" if j.get("schedule_on") == "quarter" else "rejected", "rule"),
             ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule"),
             ("band_retest_choice.json", "Band re-test after the live alarm", lambda j: "no change" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
-            ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule")]
+            ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule"),
+            ("level_choice.json", "Daily level correction after the live slump", lambda j: "rejected" if j["level_correction"] == "production" else f"adopted: {j['level_correction']}", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

@@ -1,0 +1,11 @@
+{
+  "level_correction": "production",
+  "candidates_passing": [],
+  "trigger": "live investigation 2026-12: the ensemble's within-day shape beats naive, its daily level does not",
+  "rule": "CV MAE at least EUR 0.1/MWh lower than production and Diebold-Mariano p < 0.05 on the CV months; lowest CV MAE among those that pass. Holdout and live are reported only.",
+  "cv_months": "2024-07..2026-07",
+  "excluded_live_days": [
+    "2026-12-01"
+  ],
+  "live_days": 22
+}
