@@ -34,7 +34,7 @@ jobs:
     outputs:
       done: ${{ steps.check.outputs.done }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
       - id: check
@@ -50,7 +50,7 @@ jobs:
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
