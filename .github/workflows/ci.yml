@@ -83,6 +83,6 @@ jobs:
       - name: Pinned pipeline dependencies (torch is a CPU wheel outside PyPI and is skipped)
         run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
       - name: Secret scan of the full history
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
