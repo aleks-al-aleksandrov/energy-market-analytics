@@ -2,12 +2,15 @@
   "method": "aci",
   "gamma": 0.1,
   "window_days": 180,
-  "alpha_lo": 0.19656159420289906,
-  "alpha_hi": 0.010416666666666644,
-  "a_lo": -12.377269860915257,
-  "a_hi": 64.54709775098158,
-  "as_of": "2026-12-01",
+  "alpha_lo": 0.045,
+  "alpha_hi": 0.005,
+  "alpha_range": [
+    0.005,
+    0.5
+  ],
+  "a_lo": 12.376130266664958,
+  "a_hi": 141.58439547673117,
+  "as_of": "2026-12-03",
   "rule": "adaptive conformal inference; adopted on CV months (coverage within 1 point of 80 %, better worst 30 days)",
-  "live_days_applied": 12,
-  "gamma_changed": "2026-12-02: 0.05 -> 0.10 by the pre-set rule in src/band_retest.py (alpha carried over; the Monday retrain rebuilds the state)"
+  "live_days_applied": 2
 }

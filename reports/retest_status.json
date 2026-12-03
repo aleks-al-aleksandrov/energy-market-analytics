@@ -1,14 +1,14 @@
 {
-  "checked_utc": "2026-11-30T04:35:00+00:00",
+  "checked_utc": "2026-12-03T11:10:00+00:00",
   "revision_probe": {
     "probed": true,
-    "month": "2026-04",
-    "documents": 22,
+    "month": "2026-05",
+    "documents": 30,
     "documents_with_multiple_revisions": 0,
     "max_revisions_per_document": 1
   },
-  "pit_days": 27,
+  "pit_days": 29,
   "pit_days_needed": 180,
   "outages_testable": false,
-  "outage_note": "Not testable yet: the API returns one revision per document (0 documents with several) and only 27 of 180 point-in-time snapshot days exist. Snapshots are collected daily by the forecast workflow."
+  "outage_note": "Not testable yet: the API returns one revision per document (0 documents with several) and only 29 of 180 point-in-time snapshot days exist. Snapshots are collected daily by the forecast workflow."
 }
