@@ -1,10 +1,10 @@
 # Lightweight dependencies for the dashboard only (e.g. Streamlit Community Cloud, entry point app/dashboard.py).
 # The dashboard reads the committed files in reports/ and never calls an API. The full pipeline needs ../requirements.txt.
-streamlit>=1.50
-plotly>=5.24
-pandas>=2.2
-numpy>=1.26
-scipy>=1.11
-pyarrow>=15
+streamlit>=1.67.0
+plotly>=7.2.0
+pandas>=3.1.2
+numpy>=2.5.5
+scipy>=1.18.1
+pyarrow>=26.0.1
 tornado>=6.6.1          # Streamlit's web server; 6.6 has a known vulnerability
-openpyxl>=3.1           # Excel download of the forecast
+openpyxl>=3.1.5           # Excel download of the forecast
