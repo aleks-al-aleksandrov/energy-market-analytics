@@ -13,7 +13,7 @@ import theme as T
 from i18n import tr
 
 T.setup("How to read this")
-fc, trk, mc = T.load_csv("forecast_next_day.csv"), T.load_csv("live_track_record.csv"), T.load_json("mc_summary.json")
+fc, mc = T.load_csv("forecast_next_day.csv"), T.load_json("mc_summary.json")
 
 hl = ""
 if fc is not None and len(fc):
@@ -64,14 +64,13 @@ c1, c2 = st.columns(2)
 explain(c1, "The history test", "25 months",
         "The model was tested month by month, each time trained only on the past, and compared with the simplest rule: tomorrow = today. "
         "It beat that rule clearly, and a statistical test (Diebold-Mariano) confirms the difference is not luck.")
-if trk is not None and len(trk):
-    w = trk["hours"]
-    mm, mn = (trk["mae_model"] * w).sum() / w.sum(), (trk["mae_naive"] * w).sum() / w.sum()
-    won = int((trk["mae_model"] < trk["mae_naive"]).sum())
-    explain(c2, "The live record", f"{len(trk)} days",
-            f"Every forecast is saved before the auction and scored afterwards. Nobody can edit it. So far the average miss is €{mm:.0f}/MWh "
-            f"against €{mn:.0f} for 'same as yesterday', and the model was closer on {won} of {len(trk)} days.",
-            "A few weeks prove little either way: read the number together with the day count.")
+live = T.live_record()
+if live:
+    note = T.excluded_note(live)
+    explain(c2, "The live record", f"{live['days']} days",
+            f"Every forecast is saved before the auction and scored afterwards. Nobody can edit it. So far the average miss is €{live['mae']:.0f}/MWh "
+            f"against €{live['mae_naive']:.0f} for 'same as yesterday', and the model was closer on {live['closer']} of {live['days']} days.",
+            tr("A few weeks prove little either way: read the number together with the day count.") + (f" {tr(note)}" if note else ""))
 else:
     explain(c2, "The live record", "—", "Every forecast is saved before the auction and scored when the real prices come out.")
 T.takeaway("<b>Rule of thumb:</b> treat the forecast as a well-informed starting point, check the range before acting, and be most careful on "
@@ -96,7 +95,7 @@ T.section("What the model cannot see", anchor="blind", subtitle="Where to rely o
 st.markdown("<div class='info-card'><ul>"
             f"<li>{tr('<b>Sudden shocks</b>: a plant trip, a line outage or a political decision after the forecast was made.')}</li>"
             f"<li>{tr('<b>New price regimes</b>: when prices move to a level never seen before, it adapts with a delay of days to weeks.')}</li>"
-            f"<li>{tr('<b>Hydro reservoirs and planned outages</b>: not in the data yet.')}</li>"
+            f"<li>{tr('<b>Hydro reservoirs and planned outages</b>: reservoir levels were tested and did not help; planned outages cannot be tested yet.')}</li>"
             f"<li>{tr('<b>Your own trades</b>: it assumes you are too small to move the price.')}</li>"
             "</ul></div>", unsafe_allow_html=True)
 

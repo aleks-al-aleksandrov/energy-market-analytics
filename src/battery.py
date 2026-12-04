@@ -141,3 +141,43 @@ def investment_case(net_eur_per_mw_year: float, power_mw: float, duration_h: flo
     return dict(capex_eur=capex, annual_net_eur=annual, payback_years=(capex / annual if annual > 0 else float("inf")),
                 irr=_irr(cash), npv_eur=float(np.sum(cash / (1 + discount) ** np.arange(len(cash)))),
                 breakeven_capex_eur_per_kwh=float(be_capex))
+
+
+def add_production(p: pd.DataFrame, reports=None) -> pd.DataFrame:
+    """Join the production model's walk-forward forecast (src/phase1_experiment.py, chosen in phase1_choice.json) as column
+    'production', matched on the hour. `p` is indexed by UTC timestamp, as in reports/predictions.csv. Unchanged if missing."""
+    import json
+    from pathlib import Path
+    reports = Path(reports) if reports else Path(__file__).resolve().parents[1] / "reports"
+    src, ch = reports / "phase1_predictions.csv", reports / "phase1_choice.json"
+    if not src.exists():
+        return p
+    col = json.loads(ch.read_text()).get("point_forecast", "ada4") if ch.exists() else "ada4"
+    q = pd.read_csv(src, usecols=["timestamp_utc", col])
+    q.index = pd.DatetimeIndex(pd.to_datetime(q.pop("timestamp_utc"), utc=True))
+    out = p.copy()
+    out["production"] = q[col].reindex(pd.DatetimeIndex(pd.to_datetime(out.index, utc=True))).to_numpy()
+    return out
+
+
+STRATEGIES = {"perfect_foresight": "actual", "forecast_production": "production", "forecast_lightgbm": "lightgbm",
+              "forecast_ensemble": "ensemble", "naive_yesterday": "naive_d1"}
+
+
+def study(p: pd.DataFrame, b: "Battery | None" = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Daily revenue and summary for every schedule available in `p`, on the days where all of them have prices."""
+    b = b or Battery()
+    p = add_production(p)
+    cols = {k: v for k, v in STRATEGIES.items() if v in p and p[v].notna().any()}
+    df = p.dropna(subset=list(dict.fromkeys(cols.values())))
+    daily = simulate(df, b, cols)
+    return daily, summarise(daily, b)
+
+
+if __name__ == "__main__":       # python -m src.battery : refresh battery_daily / battery_results from reports/predictions.csv
+    from src import config as C
+    pr = pd.read_csv(C.REPORTS / "predictions.csv", index_col=0, parse_dates=["delivery_day"])
+    d, s = study(pr)
+    d.to_csv(C.REPORTS / "battery_daily.csv", index=False)
+    s.to_csv(C.REPORTS / "battery_results.csv", index_label="strategy")
+    print(s.round(1).to_string())

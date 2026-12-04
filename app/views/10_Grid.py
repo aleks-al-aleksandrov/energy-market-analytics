@@ -75,7 +75,7 @@ T.kpi(k[1], "Carbon intensity", f"{row.carbon_g_kwh:.0f}", "g CO₂eq per kWh ge
 T.kpi(k[2], "Carbon-free", f"{100 * row.carbon_free_share:.0f}%", "nuclear, hydro, wind, solar")
 T.kpi(k[3], "Renewable", f"{100 * row.renewable_share:.0f}%", "hydro, wind, solar, biomass")
 ni = frow.sum() if len(frow) and frow.notna().any() else np.nan
-T.kpi(k[4], "Net position", f"{ni:+,.0f} MW" if pd.notna(ni) else "—", "import" if pd.notna(ni) and ni > 0 else "export")
+T.kpi(k[4], "Net position", f"{ni:+,.0f} MW".replace("-", "−") if pd.notna(ni) else "—", "net import" if pd.notna(ni) and ni > 0 else "net export")
 
 ISO = {"BG": "BGR", "RO": "ROU", "GR": "GRC", "HU": "HUN", "RS": "SRB", "MK": "MKD", "TR": "TUR"}
 CENTRE = {"BG": (42.7, 25.3), "RO": (45.9, 24.9), "GR": (39.5, 22.0), "HU": (47.2, 19.4), "RS": (44.0, 20.9), "MK": (41.6, 21.7), "TR": (40.9, 28.9)}
@@ -103,7 +103,7 @@ with c1, T.card("Prices and flows at this hour", "Shade = day-ahead price · arr
         fig.add_trace(go.Scattergeo(lat=[b[0] * 0.75 + a[0] * 0.25], lon=[b[1] * 0.75 + a[1] * 0.25], mode="markers",
                                     marker=dict(symbol="triangle-up", size=11, color=col, angle=float(np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0])))),
                                     hovertemplate=f"{z}: {'import' if v > 0 else 'export'} <b>{abs(v):,.0f} MW</b><extra></extra>", showlegend=False))
-    labels = [f"<b>{z}</b>" + (f"<br>€{pz[z]:.0f}" if z in pz else "") + (f"<br>{frow[z]:+,.0f} MW" if z in frow and pd.notna(frow[z]) else "")
+    labels = [f"<b>{z}</b>" + (f"<br>€{pz[z]:.0f}" if z in pz else "") + (f"<br>{'→ BG' if frow[z] > 0 else 'BG →'} {abs(frow[z]):,.0f} MW" if z in frow and pd.notna(frow[z]) and abs(frow[z]) >= 1 else "")
               for z in CENTRE]
     fig.add_trace(go.Scattergeo(lat=[CENTRE[z][0] for z in CENTRE], lon=[CENTRE[z][1] for z in CENTRE], text=labels, mode="text",
                                 textfont=dict(color=T.TEXT, size=11, family=T.FONT), hoverinfo="skip", showlegend=False))

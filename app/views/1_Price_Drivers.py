@@ -103,7 +103,7 @@ with c2:
         cheap, exp = grp.loc[p <= q.iloc[0]].mean(), grp.loc[p >= q.iloc[1]].mean()
         order = [g_ for g_ in T.GEN_ORDER if g_ in grp.columns]
         diff = (exp - cheap)
-        with T.card(f"{diff.idxmax()} runs {diff.max():+,.0f} MW more in the dearest hours; {diff.idxmin()} {diff.min():+,.0f} MW",
+        with T.card(f"{diff.idxmax()} runs {abs(diff.max()):,.0f} MW more in the dearest hours; {diff.idxmin()} {abs(diff.min()):,.0f} MW less",
                     "Average output in the cheapest and the dearest 10 % of hours", T.legend_html([("Cheapest 10 %", T.DOWN), ("Dearest 10 %", T.UP)], "box"),
                     help="Dumbbell: the gap between the two dots is how much more (or less) a technology runs when power is expensive."):
             fig = go.Figure()
@@ -158,9 +158,9 @@ if fm is not None and fd is not None:
     k = st.columns(4)
     T.kpi(k[0], "EU gas · latest month", f"€{fm['gas_eur_mwh'].dropna().iloc[-1]:.0f}", f"/MWh · {fm['gas_eur_mwh'].dropna().index[-1]:%b %Y} (World Bank)",
           accent=True, spark=fm["gas_eur_mwh"].dropna().tail(36))
-    if "ttf" in fdd and fdd["ttf"].notna().any():
-        ttf_d = fdd["ttf"].dropna()
-        T.kpi(k[1], "TTF gas · daily", f"€{ttf_d.iloc[-1]:.0f}", f"/MWh · avg of {ttf_d.index[-1]:%d %b} (OilPriceAPI)", spark=ttf_d.tail(120), spark_color=T.RED)
+    ttf_all = T.load_ttf()
+    if ttf_all is not None:
+        T.kpi(k[1], "TTF gas · daily", f"€{ttf_all.iloc[-1]:.0f}", f"/MWh · {ttf_all.index[-1]:%d %b} (OilPriceAPI)", spark=ttf_all.tail(120), spark_color=T.RED)
     else:
         T.kpi(k[1], "TTF front month", f"€{snap['ttf_front_eur_mwh'].iloc[-1]:.0f}" if snap is not None and len(snap) else "n/a",
               f"/MWh · snapshot {snap['date'].iloc[-1]}" if snap is not None and len(snap) else "daily TTF not loaded")
@@ -171,7 +171,8 @@ if fm is not None and fd is not None:
     idx = pd.concat([bg_m.rename("BG power"), fm_i["gas_eur_mwh"].rename("EU gas"), fdd["brent"].resample("MS").mean().rename("Brent"),
                      fdd["carbon"].resample("MS").mean().rename("Carbon proxy")], axis=1, sort=True).loc["2023-01-01":]
     idx = 100 * idx / idx.iloc[0]
-    with c1, T.card(f"Gas is up {idx['EU gas'].dropna().iloc[-1] - 100:+.0f}% and power {idx['BG power'].dropna().iloc[-1] - 100:+.0f}% since January 2023",
+    _g, _p = idx['EU gas'].dropna().iloc[-1] - 100, idx['BG power'].dropna().iloc[-1] - 100
+    with c1, T.card(f"Gas is {'up' if _g >= 0 else 'down'} {abs(_g):.0f}% and power {'up' if _p >= 0 else 'down'} {abs(_p):.0f}% since January 2023",
                     "Monthly averages, indexed to January 2023 = 100 (one axis; no dual scales)",
                     T.legend_html([("BG power", T.ACCENT), ("EU gas", T.RED), ("Brent", T.VIOLET), ("Carbon proxy", T.AQUA)])):
         fig = go.Figure()
@@ -192,8 +193,8 @@ if fm is not None and fd is not None:
         fig.update_xaxes(title="EU gas (EUR/MWh)", showgrid=True, showspikes=False)
         fig.update_yaxes(title="BG power (EUR/MWh)")
         T.chart(fig, 360, legend=False)
-    if "ttf" in fdd and fdd["ttf"].notna().sum() > 30:
-        ttf_d = fdd["ttf"].dropna()
+    if ttf_all is not None and len(ttf_all) > 30:
+        ttf_d = ttf_all
         pw = m["price_BG"].resample("D").mean()
         pw.index = pw.index.tz_localize(None)
         pw = pw.loc[ttf_d.index.min():]
@@ -203,7 +204,12 @@ if fm is not None and fd is not None:
                     f"Daily TTF and daily BG power since {ttf_d.index.min():%b %Y}: two panels share the time axis",
                     T.legend_html([("TTF gas", T.RED), ("BG power", T.ACCENT)])):
             fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.5, 0.5], vertical_spacing=0.06)
-            fig.add_trace(go.Scatter(x=ttf_d.index, y=ttf_d, name="TTF", line=dict(color=T.RED, width=2), hovertemplate="TTF <b>€%{y:.1f}</b><extra></extra>"), 1, 1)
+            gap = ttf_d.index.to_series().diff() > pd.Timedelta(days=5)          # break the line over missing weeks instead of bridging them
+            ttf_plot = pd.concat([ttf_d, pd.Series(np.nan, index=ttf_d.index[gap] - pd.Timedelta(days=1))]).sort_index()
+            fig.add_trace(go.Scatter(x=ttf_plot.index, y=ttf_plot, name="TTF", connectgaps=False, line=dict(color=T.RED, width=2), hovertemplate="TTF <b>€%{y:.1f}</b><extra></extra>"), 1, 1)
+            fig.add_trace(go.Scatter(x=[ttf_d.index[-1]], y=[ttf_d.iloc[-1]], mode="markers", name="latest TTF", showlegend=False,
+                                     marker=dict(size=8, color=T.RED, line=dict(color=T.SURFACE, width=2)),
+                                     hovertemplate="%{x|%d %b %Y}: TTF <b>€%{y:.1f}</b><extra></extra>"), 1, 1)
             fig.add_trace(go.Scatter(x=pw.index, y=pw, name="BG power", line=dict(color=T.ACCENT, width=2), hovertemplate="BG power <b>€%{y:.1f}</b><extra></extra>"), 2, 1)
             fig.update_yaxes(title="TTF €/MWh", row=1, col=1)
             fig.update_yaxes(title="BG €/MWh", row=2, col=1)

@@ -303,10 +303,9 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     # ------------------------------------------------------------------ battery with all forecasts + sensitivity
     bat = B.Battery()
     bdf = p.dropna(subset=["actual", "lightgbm", "naive_d1", "ensemble"])
-    daily = B.simulate(bdf, bat, {"perfect_foresight": "actual", "forecast_lightgbm": "lightgbm",
-                                  "forecast_ensemble": "ensemble", "naive_yesterday": "naive_d1"})
+    daily, summ = B.study(bdf, bat)            # adds the production ensemble's schedule when its back-test exists
     daily.to_csv(C.REPORTS / "battery_daily.csv", index=False)
-    B.summarise(daily, bat).to_csv(C.REPORTS / "battery_results.csv", index_label="strategy")
+    summ.to_csv(C.REPORTS / "battery_results.csv", index_label="strategy")
     sens = []
     for dur in (1, 2, 4):
         for eff in (0.8, 0.85, 0.9, 0.95):

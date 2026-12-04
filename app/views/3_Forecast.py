@@ -20,11 +20,10 @@ nd = T.load_csv("forecast_next_day.csv")
 p = T.load_predictions()
 
 rec_txt = ""
-if p is not None:
-    rec = p[p["delivery_day"] >= p["delivery_day"].max() - pd.Timedelta(days=29)].dropna(subset=["actual", "lightgbm", "naive_d1"])
-    if len(rec):
-        mm, mn = (rec["actual"] - rec["lightgbm"]).abs().mean(), (rec["actual"] - rec["naive_d1"]).abs().mean()
-        rec_txt = f" Over the last 30 back-tested days its error was <b>€{mm:.0f}/MWh</b> against €{mn:.0f} for the naive 'same hour yesterday' baseline."
+_live = T.live_record()
+if _live:
+    rec_txt = (f" Over its {_live['days']} live days so far its error was <b>€{_live['mae']:.0f}/MWh</b> against €{_live['mae_naive']:.0f} for the naive "
+               f"'same hour yesterday' baseline.")
 nd_txt = ""
 if nd is not None and len(nd):
     nd_txt = (f"Tomorrow ({pd.Timestamp(nd['delivery_day'].iloc[0]):%d %b}) the model expects a base price of <b>€{nd['forecast_eur_mwh'].mean():.0f}/MWh</b> "
@@ -153,14 +152,14 @@ if p is None:
     T.missing("Back-test predictions")
     st.stop()
 T.section("Back-test explorer", anchor="explorer", subtitle="Pick any window from the walk-forward back-test")
-models = [c for c in ("lightgbm", "lightgbm_level", "lightgbm_blend", "ensemble", "ridge", "mlp", "naive_d1", "naive_w1", "lightgbm_nocapacity", "lightgbm_capacity",
+models = [c for c in ("production", "lightgbm", "lightgbm_level", "lightgbm_blend", "ensemble", "ridge", "mlp", "naive_d1", "naive_w1", "lightgbm_nocapacity", "lightgbm_capacity",
                       "lightgbm_nofuel", "lightgbm_fuels") if c in p]
 days = sorted(p["delivery_day"].dt.date.unique())
 with T.controls("Window"):
     c1, c2, c3 = st.columns([1, 1, 2.4])
     day = c1.date_input("Start day", days[-7], min_value=days[0], max_value=days[-1])
     span = c2.segmented_control("Length", ["Day", "Week", "Month"], default="Week") or "Week"
-    chosen = c3.multiselect("Models to compare", models, default=[m_ for m_ in ("lightgbm", "naive_d1") if m_ in models], max_selections=4,
+    chosen = c3.multiselect("Models to compare", models, default=[m_ for m_ in ("production", "naive_d1") if m_ in models][:2] or models[:2], max_selections=4,
                             format_func=lambda m_: T.MODEL_LABEL.get(m_, m_), help="Up to four models keep the chart readable.")
 n = {"Day": 1, "Week": 7, "Month": 30}[span]
 w = p[(p["delivery_day"].dt.date >= day) & (p["delivery_day"].dt.date < day + pd.Timedelta(days=n))]
@@ -170,7 +169,7 @@ mae_sel = {m_: (w["actual"] - w[m_]).abs().mean() for m_ in chosen} if len(w) el
 best_sel = min(mae_sel, key=mae_sel.get) if mae_sel else None
 with T.card(f"{T.MODEL_LABEL.get(best_sel, best_sel)} was closest in this {span.lower()} (MAE €{mae_sel[best_sel]:.0f})" if best_sel else "Actual vs predicted",
             "Final holdout: the Aug–Oct 2026 price surge" if split == "holdout" else "Walk-forward CV period",
-            T.legend_html([("Actual", T.TEXT)] + [(T.MODEL_LABEL.get(m_, m_), T.MODEL.get(m_, T.MUTED)) for m_ in chosen] + [("10–90 % band", T.rgba(T.ACCENT, .4))])):
+            T.legend_html([("Actual", T.TEXT)] + [(T.MODEL_LABEL.get(m_, m_), T.MODEL.get(m_, T.MUTED)) for m_ in chosen] + [("10–90 % band (LightGBM quantiles)", T.rgba(T.ACCENT, .4))])):
     fig = go.Figure()
     if {lo_c, hi_c} <= set(w.columns) and w[lo_c].notna().any():
         fig.add_trace(go.Scatter(x=w.index, y=w[hi_c], line=dict(width=0), showlegend=False, hoverinfo="skip"))
@@ -186,14 +185,17 @@ if len(w) and chosen:
     base = (w["actual"] - w["naive_d1"]).abs().mean() if "naive_d1" in w else None
     for c, m_ in zip(cols, chosen):
         e = mae_sel[m_]
-        T.kpi(c, f"MAE · {T.MODEL_LABEL.get(m_, m_)}", T.fmt_eur(e), f"selected {span.lower()}", accent=m_ == "lightgbm",
+        T.kpi(c, f"MAE · {T.MODEL_LABEL.get(m_, m_)}", T.fmt_eur(e), f"selected {span.lower()}", accent=m_ == "production",
               delta=T.delta_chip(100 * (e - base) / base, "% vs naive", good_when_up=False) if base and m_ != "naive_d1" else "")
     T.kpi(cols[-1], "Average price", T.fmt_eur(w["actual"].mean()), f"{len(w)} hours")
 
 # --- diagnostics ----------------------------------------------------------------------------------------------------------------------------------
-T.section("Where does the model fail?", anchor="failures", subtitle="LightGBM across the whole back-test (25 CV months + 3 holdout months)")
-pp = p.dropna(subset=["actual", "lightgbm"]).copy()
-pp["err"] = pp["actual"] - pp["lightgbm"]
+HM = "production" if "production" in p and p["production"].notna().any() else "lightgbm"
+HM_LABEL = T.MODEL_LABEL[HM]
+T.section("Where does the model fail?", anchor="failures", subtitle=f"{HM_LABEL} across the whole back-test (25 CV months + 3 holdout months)")
+pp = p.dropna(subset=["actual", HM]).copy()
+pp["err"] = pp["actual"] - pp[HM]
+_sg = lambda v: f"{'−' if v < 0 else '+'}{abs(v):.0f}"      # noqa: E731  signed, with a real minus
 pp["ae"] = pp["err"].abs()
 pp["month_p"] = pp["delivery_day"].dt.to_period("M").dt.to_timestamp()
 by_h = pp.groupby("hour")["err"].mean()
@@ -220,7 +222,7 @@ with c2, T.card(f"Forecasts are too low by €{by_h.max():.0f} at {int(by_h.idxm
 
 c1, c2 = st.columns(2)
 q05, q95 = pp["err"].quantile([0.05, 0.95])
-with c1, T.card(f"90% of hourly errors fall between {q05:+.0f} and {q95:+.0f} EUR/MWh", "Distribution of forecast errors (actual − forecast); bars cut at the 1st and 99th percentile"):
+with c1, T.card(f"90% of hourly errors fall between {_sg(q05)} and {_sg(q95)} EUR/MWh", "Distribution of forecast errors (actual − forecast); bars cut at the 1st and 99th percentile"):
     lo1, hi1 = pp["err"].quantile([0.01, 0.99])
     fig = go.Figure(go.Histogram(x=pp["err"].clip(lo1, hi1), nbinsx=70, name="errors", marker=dict(color=T.ACCENT, line=dict(color=T.SURFACE, width=1)),
                                  hovertemplate="%{x:.0f} EUR/MWh: <b>%{y} hours</b><extra></extra>"))
@@ -234,8 +236,8 @@ with c1, T.card(f"90% of hourly errors fall between {q05:+.0f} and {q95:+.0f} EU
 _lowp, _highp = pp[pp["actual"] < 150], pp[pp["actual"] >= 250]
 with c2, T.card(f"Errors {'grow' if _highp['ae'].mean() > _lowp['ae'].mean() else 'do not grow'} with the price level: MAE €{_lowp['ae'].mean():.0f} when the price is below €150, €{_highp['ae'].mean():.0f} when it is above €250",
                 "Forecast vs actual density; the dashed line is a perfect forecast"):
-    lim = [float(min(pp["actual"].quantile(.005), pp["lightgbm"].quantile(.005))), float(max(pp["actual"].quantile(.995), pp["lightgbm"].quantile(.995)))]
-    fig = go.Figure(go.Histogram2d(x=pp["actual"].clip(*lim), y=pp["lightgbm"].clip(*lim), nbinsx=55, nbinsy=55, showscale=False, hoverinfo="skip",
+    lim = [float(min(pp["actual"].quantile(.005), pp[HM].quantile(.005))), float(max(pp["actual"].quantile(.995), pp[HM].quantile(.995)))]
+    fig = go.Figure(go.Histogram2d(x=pp["actual"].clip(*lim), y=pp[HM].clip(*lim), nbinsx=55, nbinsy=55, showscale=False, hoverinfo="skip",
                                    colorscale=[[0, "rgba(0,0,0,0)"], [0.02, "#2A2110"], [0.3, "#A06C0F"], [1, "#FFE6B0"]]))
     fig.add_trace(go.Scatter(x=lim, y=lim, mode="lines", line=dict(color=T.TEXT_2, width=1, dash="dash"), name="perfect forecast", hoverinfo="skip"))
     fig.update_layout(hovermode="closest")
@@ -247,11 +249,11 @@ mon = pp.groupby("month_p").agg(lgb=("ae", "mean"), price=("actual", "mean"), na
 hold = p.loc[p["split"] == "holdout", "delivery_day"].min()
 worst = mon["lgb"].idxmax()
 with T.card(f"The worst month is {worst:%b %Y} (MAE €{mon.loc[worst, 'lgb']:.0f} at an average price of €{mon.loc[worst, 'price']:.0f}): level shifts, not the daily shape, cause the biggest misses",
-            "MAE per month · hover for the average price · shaded = holdout", T.legend_html([("LightGBM", T.ACCENT), ("Naive · yesterday", T.NEUTRAL)], "box")):
+            "MAE per month · hover for the average price · shaded = holdout", T.legend_html([(HM_LABEL, T.ACCENT), ("Naive · yesterday", T.NEUTRAL)], "box")):
     fig = go.Figure()
     fig.add_trace(go.Bar(x=mon.index, y=mon["naive"], name="naive", marker=dict(color=T.NEUTRAL, cornerradius=3), hovertemplate="naive MAE <b>%{y:.1f}</b><extra></extra>"))
-    fig.add_trace(go.Bar(x=mon.index, y=mon["lgb"], name="LightGBM", marker=dict(color=T.ACCENT, cornerradius=3), customdata=mon["price"],
-                         hovertemplate="LightGBM MAE <b>%{y:.1f}</b> · avg price %{customdata:.0f}<extra></extra>"))
+    fig.add_trace(go.Bar(x=mon.index, y=mon["lgb"], name=HM_LABEL, marker=dict(color=T.ACCENT, cornerradius=3), customdata=mon["price"],
+                         hovertemplate=HM_LABEL + " MAE <b>%{y:.1f}</b> · avg price %{customdata:.0f}<extra></extra>"))
     if pd.notna(hold):
         fig.add_vrect(x0=hold - pd.Timedelta(days=15), x1=mon.index.max() + pd.Timedelta(days=15), fillcolor=T.rgba(T.RED, .08), line_width=0, annotation_text="holdout",
                       annotation_position="top left", annotation_font=dict(size=12, color=T.TEXT_2))
@@ -263,29 +265,34 @@ with T.card(f"The worst month is {worst:%b %Y} (MAE €{mon.loc[worst, 'lgb']:.0
 # --- live track record ---------------------------------------------------------------------------------------------------------------------------------
 T.section("Live track record", anchor="live", subtitle="Forecasts generated before gate closure, scored against the published day-ahead prices")
 tr, fl = T.load_csv("live_track_record.csv"), T.load_csv("forecast_log.csv")
-if tr is not None and len(tr):
-    has_w = "mae_naive_w1" in tr and tr["mae_naive_w1"].notna().all()
+if tr is not None and len(tr) and T.live_record():
+    live = T.live_record()
+    has_w = bool(live) and "mae_naive_w1" in live
     k = st.columns(5 if has_w else 4)
-    T.kpi(k[0], "Days tracked", f"{len(tr)}", "live forecasts only", accent=True)
-    _wavg = lambda col, g=tr: (g[col] * g["hours"]).sum() / g["hours"].sum()        # noqa: E731
-    mae_m, mae_n = _wavg("mae_model"), _wavg("mae_naive")
+    _note = T.excluded_note(live) if live else ""
+    T.kpi(k[0], "Days scored", f"{live['days'] if live else 0}", f"{pd.Timestamp(live['first']):%d %b} to {pd.Timestamp(live['last']):%d %b}" if live else "live forecasts only", accent=True)
+    _wavg = lambda col, g=(live["frame"] if live else tr): (g[col] * g["hours"]).sum() / g["hours"].sum()        # noqa: E731
+    mae_m, mae_n = live["mae"], live["mae_naive"]
     T.kpi(k[1], "Live MAE", T.fmt_eur(mae_m), f"naive €{mae_n:.1f}", delta=T.delta_chip(100 * (mae_m - mae_n) / mae_n, "% vs naive", good_when_up=False))
     if has_w:                                                   # a seasonal baseline: same hour, same weekday last week
-        mae_w = _wavg("mae_naive_w1")
-        T.kpi(k[-1], "Vs same weekday last week", T.fmt_eur(mae_w), "baseline error, EUR/MWh",
+        mae_w = live["mae_naive_w1"]
+        T.kpi(k[-1], "Vs same weekday last week", T.fmt_eur(mae_w), "error of that baseline, EUR/MWh",
               delta=T.delta_chip(100 * (mae_m - mae_w) / mae_w, "% model vs this baseline", good_when_up=False))
     bl = T.load_csv("band_log.csv")                             # the adaptive band went live on the first logged raw band
     aci_from = str(bl["delivery_day"].min()) if bl is not None and len(bl) else None
-    since = tr[tr["delivery_day"].astype(str) >= aci_from] if aci_from else tr.iloc[0:0]
+    _fr = live["frame"]
+    since = _fr[_fr["delivery_day"].astype(str) >= aci_from] if aci_from else _fr.iloc[0:0]
     sub = (f"target 80 % · adaptive band since {pd.Timestamp(aci_from):%d %b}: {100 * _wavg('coverage_10_90', since):.0f}%"
            if len(since) else "target 80 %")
     T.kpi(k[2], "Band coverage", f"{100 * _wavg('coverage_10_90'):.0f}%", sub)
-    T.kpi(k[3], "Mean bias", f"{_wavg('bias'):+.1f}", "actual − forecast, EUR/MWh")
+    T.kpi(k[3], "Mean bias", f"{_wavg('bias'):+.1f}".replace("-", "−"), "actual − forecast, EUR/MWh")
+    if _note:
+        st.caption(f"{_note} Left out: {', '.join(pd.Timestamp(d).strftime('%d %b %Y') for d in live['excluded'])}. The chart below still shows it.")
     al = T.load_json("live_alarm.json")                        # pre-set live alarm (src/live_alarm.py)
     if al and al.get("status") in ("ok", "watch", "retest"):
         _sk, (_lo, _hi) = 100 * al["skill"], (100 * v for v in al["skill_ci95"])
-        _facts = (f"over {al['days']} scored days ({al['from']} to {al['to']}) the model is {_sk:+.0f}% vs naive "
-                  f"(95% interval {_lo:+.0f}% to {_hi:+.0f}%; back-test {100 * al['backtest_skill']:.0f}%) and the band covered {100 * al['coverage']:.0f}% of hours.")
+        _facts = (f"over {al['days']} scored days ({pd.Timestamp(al['from']):%d %b} to {pd.Timestamp(al['to']):%d %b %Y}) the model is {_sg(_sk)}% vs naive "
+                  f"(95% interval {_sg(_lo)}% to {_sg(_hi)}%; back-test {100 * al['backtest_skill']:.0f}%) and the band covered {100 * al['coverage']:.0f}% of hours.")
         _why = al["reason"]
         # translate the sentence with the English reason inside, then swap in each translated reason
         # (tr() leaves any text that already contains Cyrillic alone, so the reason cannot be translated first)
@@ -315,14 +322,21 @@ if tr is not None and len(tr):
     # --- live score of each ensemble member and of the 15-minute forecast (src/live_scores.py) ---------------------------
     ld = T.load_csv("live_detail.csv")
     if ld is not None and len(ld):
+        ld = ld[~ld["delivery_day"].astype(str).isin(T.live_excluded_days())]     # same days left out as everywhere else
         _mn = {"mae_lightgbm": "LightGBM", "mae_ridge": "Ridge", "mae_level": "LightGBM · level-adj.", "mae_lear": "LEAR"}
         _mc = [c for c in _mn if c in ld and ld[c].notna().any()]
+        MIN_MEMBER_DAYS = 7                                        # a couple of days says nothing about which member is better
+        _n_common = len(ld.dropna(subset=_mc)) if _mc else 0
+        if _mc and _n_common < MIN_MEMBER_DAYS:
+            st.caption(f"Each ensemble member's own live error is shown once {MIN_MEMBER_DAYS} days are scored; so far {_n_common}.")
+        _mc = _mc if _mc and _n_common >= MIN_MEMBER_DAYS else []
         has_qd = "mae_quarter" in ld and ld["mae_quarter"].notna().any()
         c1, c2 = st.columns([1.4, 1]) if _mc and has_qd else (st.container(), st.container())
         if _mc:
-            mm = ld[_mc].mean().sort_values()
+            _ldc = ld.dropna(subset=_mc)                               # compare the models on the same days only
+            mm = _ldc[_mc].mean().sort_values()
             best_m = mm.index[0]
-            nd_m = int(ld[_mc].notna().all(axis=1).sum())
+            nd_m = len(_ldc)
             with c1, T.card(f"Live so far, {_mn[best_m]} has been closest (€{mm.iloc[0]:.1f}); days scored: {nd_m}",
                             "Average miss of each model in the ensemble on the live days, EUR/MWh · lower is better",
                             help="The ensemble weights follow these errors over the last 14 days. A handful of days says little about which model is better."):

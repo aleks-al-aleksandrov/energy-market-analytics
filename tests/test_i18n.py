@@ -90,6 +90,6 @@ def test_palettes_have_the_same_keys_and_resolve_per_mode(monkeypatch):
     import theme as T
     assert set(T.PALETTES["dark"]) == set(T.PALETTES["light"])
     monkeypatch.setattr(T, "mode", lambda: "light")
-    assert T.TEXT == T.PALETTES["light"]["TEXT"] and T.MODEL["lightgbm"] == T.PALETTES["light"]["YELLOW"]
+    assert T.TEXT == T.PALETTES["light"]["TEXT"] and T.MODEL["production"] == T.PALETTES["light"]["YELLOW"]
     monkeypatch.setattr(T, "mode", lambda: "dark")
     assert T.TEXT == T.PALETTES["dark"]["TEXT"]

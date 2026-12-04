@@ -62,7 +62,7 @@ for _m, _p in (("dark", _DARK), ("light", _LIGHT)):
     # validated all-pairs (scatter / small multiples): yellow, blue, magenta, green
     _p["ZONE"] = {"BG": _p["YELLOW"], "RO": _p["BLUE"], "GR": _p["MAGENTA"], "HU": _p["GREEN"]}
     _p["MODEL"] = {"actual": _p["TEXT"], "naive_d1": _p["NEUTRAL"], "naive_w1": _p["NAIVE_W1"], "ridge": _p["BLUE"],
-                   "lightgbm": _p["YELLOW"], "lightgbm_level": _p["VIOLET"], "lightgbm_blend": _p["AQUA"], "mlp": _p["MAGENTA"],
+                   "production": _p["YELLOW"], "lightgbm": _p["ORANGE"], "lightgbm_level": _p["VIOLET"], "lightgbm_blend": _p["AQUA"], "mlp": _p["MAGENTA"],
                    "ensemble": _p["GREEN"], "lightgbm_nofuel": _p["FUEL"][0], "lightgbm_fuels": _p["FUEL"][1],
                    "lightgbm_nocapacity": _p["FUEL"][2], "lightgbm_capacity": _p["FUEL"][3]}
     _p["GEN_GROUP_COLOR"] = {"Nuclear": _p["VIOLET"], "Lignite": _p["ORANGE"], "Hydro": _p["BLUE"], "Gas": _p["MAGENTA"],
@@ -101,7 +101,8 @@ MODEL_LABEL = {"naive_d1": "Naive · yesterday", "naive_w1": "Naive · last week
                "lightgbm": "LightGBM", "lightgbm_level": "LightGBM · level-adj.", "lightgbm_blend": "Blend",
                "lightgbm_nofuel": "LightGBM · no fuel prices", "lightgbm_fuels": "LightGBM · + fuel prices",
                "lightgbm_nocapacity": "LightGBM · no capacity (NTC)", "lightgbm_capacity": "LightGBM · + capacity (NTC)",
-               "mlp": "Neural net (MLP)", "ensemble": "Ensemble", "actual": "Actual",
+               "mlp": "Neural net (MLP)", "ensemble": "Static blend (LightGBM, Ridge, MLP)", "actual": "Actual",
+               "production": "Production ensemble",
                "lightgbm_guarded": "LightGBM · guarded switch", "lightgbm_linbase": "Ridge + tree on residual",
                "lightgbm_recency": "LightGBM · recency-weighted", "lightgbm_levelshape": "Level + shape model"}
 # generation technologies folded to <= 8 groups, stacked bottom -> top in an order that passes the adjacent-pair CVD checks
@@ -558,7 +559,7 @@ def delta_chip(delta: float | None, unit: str = "%", good_when_up: bool | None =
         cls = "pos" if (delta > 0) == good_when_up else "neg"
     elif delta != 0:
         cls = "up" if delta > 0 else "down"
-    return f"<span class='chip {cls}'><span aria-hidden='true'>{arrow}</span><span class='sr-only'>{word} </span>{abs(delta):,.{digits}f}{unit}</span>"
+    return f"<span class='chip {cls}'><span aria-hidden='true'>{arrow}</span><span class='sr-only'>{word} </span>{abs(delta):,.{digits}f}{tr(unit)}</span>"
 
 
 def kpi(col, label: str, value: str, sub: str = "", accent: bool = False, spark=None,
@@ -617,6 +618,8 @@ def table_html(df: pd.DataFrame, fmt: dict | None = None, bars: dict | None = No
                 continue
             isnum = isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool)
             s = "—" if (v is None or (isinstance(v, float) and not np.isfinite(v))) else (fmt[c].format(v) if c in fmt else html.escape(str(v)))
+            if isnum and s.startswith("-"):
+                s = "−" + s[1:]                                    # typographic minus, like fmt_eur
             if c in bars and isnum and np.isfinite(v):
                 lo, hi = rng[c]
                 pct = 100 * (v - min(lo, 0)) / ((hi - min(lo, 0)) or 1)
@@ -625,7 +628,7 @@ def table_html(df: pd.DataFrame, fmt: dict | None = None, bars: dict | None = No
                 tds.append(f"<td class='{'num' if isnum or c in fmt else ''}'>{s}</td>")
         cls = " class='hl'" if highlight is not None and str(idx) == str(highlight) else ""
         rows.append(f"<tr{cls}>{''.join(tds)}</tr>")
-    st.markdown(f"<div class='tbl-wrap{' tall' if len(rows) > 12 else ''}' role='region' tabindex='0' aria-label='{tr("data table")}'><table class='tbl'><thead><tr>{head}</tr></thead>"
+    st.markdown(f"<div class='tbl-wrap{' tall' if len(rows) > 12 else ''}' role='region' tabindex='0' aria-label='{tr('data table')}'><table class='tbl'><thead><tr>{head}</tr></thead>"
                 f"<tbody>{''.join(rows)}</tbody></table></div>", unsafe_allow_html=True)
 
 
@@ -683,15 +686,54 @@ def _mtime(name: str) -> float | None:
 
 
 @st.cache_data(show_spinner=False)
-def _market(mtime: float) -> pd.DataFrame:
+def _market(mtime: float, recent_mtime: float | None = None) -> pd.DataFrame:
     df = pd.read_parquet(REPORTS / "market_hourly.parquet")
     df.index = pd.DatetimeIndex(df.index).tz_convert(LOCAL_TZ)
+    if recent_mtime is not None:
+        # market_hourly is rebuilt at the weekly retrain; market_recent.csv (90 days of zone prices) is rewritten by every daily
+        # run, so prices stay current. Only price columns are extended; other series end where the weekly file ends.
+        try:
+            r = pd.read_csv(REPORTS / "market_recent.csv", parse_dates=["timestamp_utc"]).set_index("timestamp_utc")
+            r.index = pd.DatetimeIndex(r.index).tz_convert(LOCAL_TZ)
+            cols = [c for c in r.columns if c.startswith("price_")]
+            df = df.reindex(df.index.union(r.index))
+            for c in cols:
+                df[c] = r[c].reindex(df.index).combine_first(df[c]) if c in df else r[c].reindex(df.index)
+            if "is_negative" in df and "price_BG" in df:
+                df["is_negative"] = (df["price_BG"] < 0).astype(float).where(df["price_BG"].notna())
+        except Exception:                                  # a damaged daily file must never break the weekly view
+            pass
     return df
 
 
 def load_market() -> pd.DataFrame | None:
     mt = _mtime("market_hourly.parquet")
-    return None if mt is None else _market(mt)
+    return None if mt is None else _market(mt, _mtime("market_recent.csv"))
+
+
+def prices_through() -> pd.Timestamp | None:
+    """Last hour with a published BG price (local time)."""
+    m = load_market()
+    if m is None or "price_BG" not in m:
+        return None
+    s = m["price_BG"].dropna()
+    return s.index.max() if len(s) else None
+
+
+def load_ttf() -> pd.Series | None:
+    """Daily TTF front-month (EUR/MWh): the weekly fuel file, extended by the daily snapshots the forecast run logs."""
+    parts = []
+    fd = load_csv("fuels_daily.csv", parse_dates=["date"])
+    if fd is not None and "ttf" in fd:
+        parts.append(fd.set_index("date")["ttf"].dropna())
+    sn = load_csv("ttf_snapshots.csv", parse_dates=["date"])
+    if sn is not None and "ttf_front_eur_mwh" in sn:
+        parts.append(sn.set_index("date")["ttf_front_eur_mwh"].dropna())
+    if not parts:
+        return None
+    s = pd.concat(parts).sort_index()
+    s = s[~s.index.duplicated(keep="last")]
+    return s if len(s) else None
 
 
 @st.cache_data(show_spinner=False)
@@ -711,12 +753,21 @@ def load_csv(name: str, **kw) -> pd.DataFrame | None:
 
 
 @st.cache_data(show_spinner=False)
-def _predictions(mtime: float) -> pd.DataFrame | None:
+def _predictions(mtime: float, phase1_mtime: float | None = None) -> pd.DataFrame | None:
     df = _csv("predictions.csv", mtime, ())
     if df is None:
         return None
     df = df.copy()
     df["timestamp_utc"] = pd.to_datetime(df["timestamp_utc"], utc=True)
+    if phase1_mtime is not None:
+        # the production model (adaptive ensemble) was back-tested in src/phase1_experiment.py on the same hours
+        p1 = _csv("phase1_predictions.csv", phase1_mtime, ())
+        choice = load_json("phase1_choice.json") or {}
+        col = choice.get("point_forecast", "ada4")
+        if p1 is not None and col in p1:
+            p1 = p1[["timestamp_utc", col]].copy()
+            p1["timestamp_utc"] = pd.to_datetime(p1["timestamp_utc"], utc=True)
+            df = df.merge(p1.rename(columns={col: "production"}), on="timestamp_utc", how="left")
     df["time_local"] = df["timestamp_utc"].dt.tz_convert(LOCAL_TZ)
     df["delivery_day"] = pd.to_datetime(df["delivery_day"])
     return df.set_index("time_local")
@@ -724,7 +775,53 @@ def _predictions(mtime: float) -> pd.DataFrame | None:
 
 def load_predictions() -> pd.DataFrame | None:
     mt = _mtime("predictions.csv")
-    return None if mt is None else _predictions(mt)
+    return None if mt is None else _predictions(mt, _mtime("phase1_predictions.csv"))
+
+
+# --- one source of truth for the production model's numbers -------------------------------------------------------------
+def production_backtest() -> dict:
+    """Walk-forward numbers of the model in production (src/phase1_experiment.py): {'cv': {...}, 'holdout': {...}}."""
+    pm, choice = load_csv("phase1_metrics.csv"), load_json("phase1_choice.json") or {}
+    if pm is None:
+        return {}
+    g = pm[pm["model"] == choice.get("point_forecast", "ada4")].set_index("split")
+    return {sp: dict(mae=float(r["MAE"]), skill=float(r["skill_vs_naive"]), lo=float(r["skill_lo"]), hi=float(r["skill_hi"]), hours=int(r["n"]))
+            for sp, r in g.iterrows()}
+
+
+def live_excluded_days() -> set[str]:
+    """Live days left out of every live score: the forecast ran with missing recent prices (same rule as src/live_alarm.py)."""
+    days = set((load_json("live_alarm.json") or {}).get("excluded_days", []))
+    fl = load_csv("forecast_log.csv")
+    if fl is not None and "price_gap_hours" in fl:
+        days |= set(fl.loc[pd.to_numeric(fl["price_gap_hours"], errors="coerce").fillna(0) > 0, "delivery_day"].astype(str))
+    return days
+
+
+def live_record() -> dict | None:
+    """The production model's live record (forecasts logged before gate closure), hour-weighted, gap days excluded."""
+    t = load_csv("live_track_record.csv")
+    if t is None or not len(t):
+        return None
+    t["delivery_day"] = t["delivery_day"].astype(str)
+    excl = sorted(set(t["delivery_day"]) & live_excluded_days())
+    u = t[~t["delivery_day"].isin(excl)]
+    if not len(u):
+        return None
+    w = lambda c: float((u[c] * u["hours"]).sum() / u["hours"].sum())      # noqa: E731
+    out = dict(frame=u, all_days=len(t), days=len(u), excluded=excl, first=u["delivery_day"].min(), last=u["delivery_day"].max(),
+               mae=w("mae_model"), mae_naive=w("mae_naive"), bias=w("bias"), coverage=w("coverage_10_90"),
+               closer=int((u["mae_model"] < u["mae_naive"]).sum()))
+    out["skill"] = 1 - out["mae"] / out["mae_naive"]
+    if "mae_naive_w1" in u and u["mae_naive_w1"].notna().all():
+        out["mae_naive_w1"] = w("mae_naive_w1")
+    return out
+
+
+def excluded_note(rec: dict) -> str:
+    n = len(rec.get("excluded", []))
+    return "" if not n else (f"{n} day left out of the live scores: the forecast ran with missing input prices." if n == 1
+                             else f"{n} days left out of the live scores: the forecasts ran with missing input prices.")
 
 
 def load_json(name: str) -> dict | None:

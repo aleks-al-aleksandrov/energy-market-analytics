@@ -22,8 +22,10 @@ with top:
     T.header("Models", "Weather uncertainty",
              "Chain: weather forecast error → wind/solar forecast error → residual-load error → price error. Only the weather forecast issued on D-1 is ever used as a model input.",
              ["Open-Meteo Previous Runs API (D-1)", "Oracle = observed weather (upper bound)", "3 seeds per noise level"],
-             headline=(f"D-1 weather forecasts are worth <b>€{e['no_weather'] - e['realistic']:.2f}/MWh</b> of price error, and perfect weather knowledge would change it by "
-                       f"only <b>€{e['oracle'] - e['realistic']:+.2f}</b> more: the ENTSO-E forecasts already carry most of the weather signal." if e is not None else ""))
+             headline=(f"D-1 weather forecasts are worth <b>€{e['no_weather'] - e['realistic']:.2f}/MWh</b> of price error. "
+                       + (f"Perfect weather knowledge did not do better (<b>€{e['oracle'] - e['realistic']:.2f}</b> higher, within noise)"
+                          if e['oracle'] >= e['realistic'] else f"Perfect weather knowledge would cut it by only <b>€{e['realistic'] - e['oracle']:.2f}</b> more")
+                       + ": the ENTSO-E forecasts already carry most of the weather signal." if e is not None else ""))
 
 # --- value of weather information ----------------------------------------------------------------------------------------------------
 if ex is not None:
@@ -66,9 +68,11 @@ if noise is not None:
         fig.update_yaxes(title="price MAE (EUR/MWh)")
         T.chart(fig, 300, legend=False)
 if ex is not None:
-    T.takeaway(f"Perfect weather would improve MAE by only €{e['realistic'] - e['oracle']:.2f} (oracle €{e['oracle']:.2f} vs realistic €{e['realistic']:.2f}), and injected noise "
+    gap = e['oracle'] - e['realistic']
+    T.takeaway((f"Perfect weather did not improve MAE (oracle €{e['oracle']:.2f} vs realistic €{e['realistic']:.2f}, a difference within noise), and injected noise " if gap >= 0 else
+                f"Perfect weather would improve MAE by only €{-gap:.2f} (oracle €{e['oracle']:.2f} vs realistic €{e['realistic']:.2f}), and injected noise ") +
                f"from 0× to 2× moves it by €{noise['mean'].max() - noise['mean'].min():.2f}. The ENTSO-E load/wind/solar forecasts already carry the weather signal. "
-               "Caveat: the noise-injection runs use a separate training setup, so their level (about €24.5) is not directly comparable with the three bars on the left.")
+               f"Caveat: the noise-injection runs use a separate training setup, so their level (about €{noise['mean'].mean():.1f}) is not directly comparable with the three bars on the left.")
 
 # --- forecast vs observed weather ----------------------------------------------------------------------------------------------------------
 T.section("Weather forecast vs observed", "Open-Meteo D-1 forecast against reanalysis, three representative points")

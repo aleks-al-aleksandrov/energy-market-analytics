@@ -1,4 +1,4 @@
-"""Screen-capture deterrents: the watermark carries who/when/session, the viewer's name is escaped, print and blur rules are present."""
+"""Optional screen-capture deterrents: off by default; when switched on the watermark carries who/when/session and the viewer's name is escaped."""
 import pathlib
 import sys
 from datetime import datetime
@@ -32,6 +32,11 @@ def test_css_blocks_print_and_toggles_blur():
     assert "ema-unfocused" in on and "ema-unfocused" not in off
 
 
+def test_css_parts_are_optional():
+    c = protect.css("u", "dark", blur=False, watermark=False, copy_guard=False)
+    assert "data:image/svg+xml" not in c and "@media print" not in c and "user-select" not in c
+
+
 def test_blur_setting_from_environment(monkeypatch):
     monkeypatch.setenv("EMA_PROTECT_BLUR", "false")
     assert protect._setting("blur_on_unfocus", "EMA_PROTECT_BLUR", True) is False
@@ -39,15 +44,21 @@ def test_blur_setting_from_environment(monkeypatch):
     assert protect._setting("blur_on_unfocus", "EMA_PROTECT_BLUR", False) is True
 
 
-def test_entry_script_applies_watermark_after_sign_in(monkeypatch):
+def test_entry_script_has_no_watermark_by_default_and_one_when_switched_on(monkeypatch):
     if not (APP.parent / "reports" / "market_hourly.parquet").exists():
         pytest.skip("reports/ not generated")
     monkeypatch.setenv("EMA_AUTH_DISABLED", "1")
+    for var in ("EMA_PROTECT_WATERMARK", "EMA_PROTECT_BLUR", "EMA_PROTECT_COPY"):
+        monkeypatch.delenv(var, raising=False)
     at = AppTest.from_file(str(APP / "dashboard.py"), default_timeout=180)
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert len(at.session_state["_protect_tag"]) == 6
-    assert any("ema-wm" in m.value for m in at.markdown)
+    assert len(at.session_state["_protect_tag"]) == 6                     # the access log tag is kept
+    assert not any("ema-wm" in m.value for m in at.markdown)
+    monkeypatch.setenv("EMA_PROTECT_WATERMARK", "1")
+    at = AppTest.from_file(str(APP / "dashboard.py"), default_timeout=180)
+    at.run()
+    assert any("ema-wm" in m.value and "data:image/svg+xml" in m.value for m in at.markdown)
 
 
 def test_downloads_can_be_switched_off(monkeypatch):

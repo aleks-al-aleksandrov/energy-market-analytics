@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -15,7 +16,8 @@ from i18n import tr
 T.setup("Home")
 m = T.load_market()
 nd = T.load_csv("forecast_next_day.csv")
-sc = T.load_csv("skill_confidence.csv")
+bt = T.production_backtest()                     # the model in production, walk-forward (src/phase1_experiment.py)
+live = T.live_record()
 bat = T.load_csv("battery_results.csv")
 mc = T.load_json("mc_summary.json")
 
@@ -24,12 +26,11 @@ hero_nums = []
 if nd is not None and len(nd) == 24:
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
     hero_nums.append((f"€{nd['forecast_eur_mwh'].mean():.0f}", f"expected average price on {day:%d %b}"))
-if sc is not None:
-    g = sc[sc["variant"] == "lightgbm"].set_index("split")
-    if "cv" in g.index:
-        hero_nums.append((f"{100 * g.loc['cv', 'skill']:+.0f}%", "forecast error vs the naive baseline (validation months)"))
-if bat is not None and (bat["strategy"] == "forecast_lightgbm").any():
-    b = bat.set_index("strategy").loc["forecast_lightgbm"]
+if "cv" in bt:
+    hero_nums.append((f"{100 * bt['cv']['skill']:.0f}%", "smaller error than the naive baseline over 25 test months"))
+_bk = next((k for k in ("forecast_production", "forecast_lightgbm") if bat is not None and (bat["strategy"] == k).any()), None)
+if _bk:
+    b = bat.set_index("strategy").loc[_bk]
     hero_nums.append((f"€{b['eur_per_mw_year'] / 1000:.0f}k", f"per MW-year for a battery guided by the forecast ({b['pct_of_perfect']:.0f}% of perfect)"))
 nums = "".join(f"<div class='hn'><b>{v}</b><span>{tr(t)}</span></div>" for v, t in hero_nums)
 art = ""
@@ -55,7 +56,7 @@ with st.container(key="herocta"):
         T.link("views/8_Beat_the_Model.py", "Play: beat the model", icon=":material/sports_esports:")
 
 # ---- what is inside ----------------------------------------------------------------------------------------------------------
-T.section("What you will find here", "Eight pages, from the market itself to what the forecasts are worth", anchor="inside")
+T.section("What you will find here", "The main pages, from the market itself to what the forecasts are worth; all pages are under All pages at the top", anchor="inside")
 CARDS = [
     ("views/0_Trader_Brief.py", ":material/assignment:", "Trader Brief", "Tomorrow’s forecast turned into actions, with how far to trust it."),
     ("overview.py", ":material/monitoring:", "Market Overview", "Prices since 2023, the daily shape, negative hours and the calendar."),
@@ -86,17 +87,17 @@ st.markdown("<div class='flow'>" + "<span class='arrow'>→</span>".join(
 # ---- honest by design ---------------------------------------------------------------------------------------------------------
 T.section("Honest by design", "What makes the numbers trustworthy, and where they stop", anchor="honest")
 hold = ""
-if sc is not None:
-    g = sc[sc["variant"] == "lightgbm"].set_index("split")
-    if {"cv", "holdout"} <= set(g.index):
-        c, h = g.loc["cv"], g.loc["holdout"]
-        hold = (f"On the validation months the model beat the naive baseline by <b>{100 * c['skill']:.0f}%</b>; on the last three months (a price surge) the "
-                f"edge shrank to <b>{100 * h['skill']:.0f}%</b> and its interval ({100 * h['skill_lo']:.0f} to {100 * h['skill_hi']:.0f}%) includes zero.")
+if "cv" in bt and live:
+    c = bt["cv"]
+    lo_l, hi_l = (100 * v for v in ((T.load_json("live_alarm.json") or {}).get("skill_ci95") or [np.nan, np.nan]))
+    hold = (f"Over 25 test months the model beat the naive baseline by <b>{100 * c['skill']:.0f}%</b>. Live, over {live['days']} days of real "
+            f"forecasts, the edge is <b>{100 * live['skill']:.0f}%</b>" + (f" and its 95% interval ({lo_l:+.0f}% to {hi_l:+.0f}%) includes zero.".replace("(-", "(−") if np.isfinite(lo_l) and lo_l < 0 < hi_l
+                                                                          else "."))
 k1, k2, k3 = st.columns(3)
 with k1:
     T.takeaway("<b>No peeking.</b> Every feature is known by gate closure, and a leakage test fails the build if that ever changes.")
 with k2:
-    T.takeaway("<b>Losers stay visible.</b> Fuel prices, plant outages and interconnector capacity were tested and did not help, so they are not used.", "warning")
+    T.takeaway("<b>Losers stay visible.</b> Fuel prices, interconnector capacity, neighbours' forecasts and hydro reservoir levels were tested and did not help, so they are not used.", "warning")
 with k3:
     T.takeaway("<b>Small gains are called small.</b> " + hold if hold else "<b>Small gains are called small.</b> Intervals are shown, and a result that includes zero is labelled that way.", "action")
 
@@ -110,6 +111,7 @@ for col, (icon, title, text) in zip((t1, t2, t3, t4), (
         ("?", "Ask the market", "On the Overview, pick a question and tomorrow’s forecast answers it in plain words."))):
     col.markdown(f"<div class='tip'><span class='tip-i' aria-hidden='true'>{icon}</span><b>{tr(title)}</b><p>{tr(text)}</p></div>", unsafe_allow_html=True)
 
-through = f"{m.index.max():%d %b %Y}" if m is not None else "n/a"
+_thr = T.prices_through()
+through = f"{_thr:%d %b %Y}" if _thr is not None else "n/a"
 st.markdown(f"<p class='home-foot'>{tr('Data through')} {through} · ENTSO-E Transparency Platform, Open-Meteo · "
             f"{tr('Forecasts and analysis only. This is not trading or investment advice.')}</p>", unsafe_allow_html=True)

@@ -13,6 +13,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import theme as T
+from i18n import tr
 from src import battery as B
 
 T.setup("Trader Brief")
@@ -33,11 +34,13 @@ price = m["price_BG"].dropna()
 last7, last30, last365 = price.tail(24 * 7).mean(), price.tail(24 * 30).mean(), price.tail(24 * 365).mean()
 spike = nd["spike_probability"].to_numpy()
 
+_d7 = base / last7 - 1
+_vs7 = "in line with" if abs(_d7) < 0.01 else f"{abs(100 * _d7):.0f}% {'above' if _d7 > 0 else 'below'}"
 T.header("Decide", f"Trader brief · delivery {day:%A %d %B %Y}",
          "What the forecast means for tomorrow, what to do about it, and how far to trust it. Rule-based and computed from the project's own "
          "forecasts and back-tests — a decision aid, not trading advice.",
          [f"Model trained until {nd['model_trained_until'].iloc[0]}", f"Generated {nd['generated_at'].iloc[0]}", "Gate closure 12:00 CET on D-1"],
-         headline=(f"Expected base price <b>€{base:.0f}/MWh</b> ({100 * (base / last7 - 1):+.0f}% vs the last 7 days), cheapest at <b>{hrs[int(f.argmin())]}</b> "
+         headline=(f"Expected base price <b>€{base:.0f}/MWh</b> ({_vs7} the last 7 days), cheapest at <b>{hrs[int(f.argmin())]}</b> "
                    f"(€{f.min():.0f}) and dearest at <b>{hrs[int(f.argmax())]}</b> (€{f.max():.0f}). Highest spike probability: {100 * spike.max():.0f}% at {hrs[int(spike.argmax())]}."))
 
 T.toc([("what-to-do", "What to do"), ("trust", "How much to trust it"), ("playbook", "Playbook")])
@@ -102,10 +105,10 @@ else:
     actions.append(("Battery", "No profitable cycle at forecast prices.", "The forecast spread does not cover the round-trip losses."))
 gap = 100 * (base / last30 - 1)
 if gap > 15:
-    actions.append(("Price regime", f"Tomorrow's forecast is {gap:+.0f}% above the 30-day average (€{last30:.0f}): treat it as a high-price regime.",
+    actions.append(("Price regime", f"Tomorrow's forecast is {abs(gap):.0f}% above the 30-day average (€{last30:.0f}): treat it as a high-price regime.",
                     "Tree models under-forecast when prices exceed what they were trained on; lean towards the upper half of the band."))
 elif gap < -15:
-    actions.append(("Price regime", f"Tomorrow's forecast is {gap:+.0f}% below the 30-day average (€{last30:.0f}).",
+    actions.append(("Price regime", f"Tomorrow's forecast is {abs(gap):.0f}% below the 30-day average (€{last30:.0f}).",
                     "Check for a one-off driver (holiday, very high solar) before assuming a lasting move."))
 else:
     actions.append(("Price regime", f"Forecast is within {abs(gap):.0f}% of the 30-day average (€{last30:.0f}).", "No regime-shift warning."))
@@ -114,7 +117,7 @@ if "forecast_level_eur_mwh" in nd:
     blend = float(nd["forecast_blend_eur_mwh"].mean())
     gap_m = 100 * (lvl / base - 1)
     if abs(gap_m) > 10:
-        actions.append(("Model disagreement", f"The level-adjusted cross-check says €{lvl:.0f} against €{base:.0f} ({gap_m:+.0f}%); a 50/50 blend gives €{blend:.0f}.",
+        actions.append(("Model disagreement", f"The level-adjusted cross-check says €{lvl:.0f} against €{base:.0f} ({'−' if gap_m < 0 else '+'}{abs(gap_m):.0f}%); a 50/50 blend gives €{blend:.0f}.",
                         "The two models disagree by more than 10 %: the price level is moving. The cross-check did better in the October-2026 surge but worse in most "
                         "earlier level shifts, so treat the blend as a hedge, not as a better forecast."))
     else:
@@ -127,19 +130,20 @@ hot = [hrs[i] for i in range(len(spike)) if spike[i] > 0.08]
 actions.append(("Spike watch", f"Hours above 8 % spike probability: {', '.join(hot) if hot else 'none'}.",
                 f"Spike = price more than the P95 excess ({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'recent level + excess'})."))
 lowest = int(f.argmin())
-actions.append(("Midday floor", f"Cheapest forecast hour is {hrs[lowest]} at €{f[lowest]:.0f}.",
-                "Cheap hours (< €5) happen on sunny weekends and holidays; avoid selling into them and consider charging."))
+actions.append(("Cheapest hour", f"Cheapest forecast hour is {hrs[lowest]} at €{f[lowest]:.0f}.",
+                "Near-zero hours (< €5) happen on sunny weekends and holidays at midday; avoid selling into them and consider charging."))
 for title, headline, why in actions:
-    st.markdown(f"<div class='takeaway action'><span class='ti'>→</span><div><b>{title}.</b> {headline}<br><span style='color:var(--muted)'>{why}</span></div></div>",
+    # translate each part on its own (the composed block would only match a wrapper key and stay English)
+    st.markdown(f"<div class='takeaway action'><span class='ti'>→</span><div><b>{tr(title)}.</b> {tr(headline)}<br><span style='color:var(--muted)'>{tr(why)}</span></div></div>",
                 unsafe_allow_html=True)
 
 # --- context: gas, coupling ---------------------------------------------------------------------------------------
-fd = T.load_csv("fuels_daily.csv", parse_dates=["date"])
+s_ttf = T.load_ttf()
 cols = st.columns(3)
-if fd is not None and "ttf" in fd and fd["ttf"].notna().any():
-    s_ttf = fd.set_index("date")["ttf"].dropna()
-    ch = 100 * (s_ttf.iloc[-1] / s_ttf.iloc[-min(30, len(s_ttf))] - 1)
-    T.kpi(cols[0], "TTF gas", f"€{s_ttf.iloc[-1]:.0f}", f"/MWh · {ch:+.0f}% in 30 days · {s_ttf.index[-1]:%d %b}", spark=s_ttf.tail(90), spark_color=T.RED)
+if s_ttf is not None:
+    _ref = s_ttf[s_ttf.index <= s_ttf.index[-1] - pd.Timedelta(days=30)]
+    _ch = f"{100 * (s_ttf.iloc[-1] / _ref.iloc[-1] - 1):+.0f}% in 30 days · ".replace("-", "−") if len(_ref) else ""
+    T.kpi(cols[0], "TTF gas", f"€{s_ttf.iloc[-1]:.0f}", f"/MWh · {_ch}{s_ttf.index[-1]:%d %b}", spark=s_ttf.tail(90), spark_color=T.RED)
 if "price_RO" in m:
     sp = (m["price_BG"] - m["price_RO"]).dropna()
     c30, c365 = (sp.tail(24 * 30).abs() < T.COUPLED_TOL).mean() * 100, (sp.tail(24 * 365).abs() < T.COUPLED_TOL).mean() * 100
@@ -148,25 +152,23 @@ if "price_RO" in m:
 T.kpi(cols[2], "BG price level", f"€{last7:.0f}", f"7-day average · 30-day €{last30:.0f} · 12-month €{last365:.0f}")
 
 # --- how much to trust it ---------------------------------------------------------------------------------------------
-T.section("How much to trust it", anchor="trust", subtitle="Recent performance of this model on days it had not seen")
-pr = T.load_predictions()
-if pr is not None:
-    rec = pr[pr["delivery_day"] >= pr["delivery_day"].max() - pd.Timedelta(days=29)].dropna(subset=["actual", "lightgbm", "naive_d1"])
-    mae_m, mae_n = (rec["actual"] - rec["lightgbm"]).abs().mean(), (rec["actual"] - rec["naive_d1"]).abs().mean()
-    bias = (rec["actual"] - rec["lightgbm"]).mean()
-    lo_c, hi_c = ("q10_cal", "q90_cal") if "q10_cal" in rec else ("q10", "q90")
-    cov = ((rec["actual"] >= rec[lo_c]) & (rec["actual"] <= rec[hi_c])).mean()
+T.section("How much to trust it", anchor="trust", subtitle="The model in production, scored on its own live forecasts (made before gate closure)")
+live, bt = T.live_record(), T.production_backtest()
+if live:
     k = st.columns(4)
-    T.kpi(k[0], "Back-test MAE, last 30 days", T.fmt_eur(mae_m), f"naive €{mae_n:.1f}",
-          delta=T.delta_chip(100 * (mae_m - mae_n) / mae_n, "% vs naive", good_when_up=False), accent=True)
-    T.kpi(k[1], "Average bias", f"{bias:+.1f}", "actual − forecast · positive = forecast too low")
-    T.kpi(k[2], "Band coverage", f"{100 * cov:.0f}%", "target 80 %")
-    tr = T.load_csv("live_track_record.csv")
-    T.kpi(k[3], "Live days scored", f"{0 if tr is None else len(tr)}", "forecasts made before gate closure")
-    if abs(bias) > 10:
-        T.takeaway(f"Over the last 30 back-tested days the model was off by <b>{bias:+.0f} €/MWh on average</b>. "
-                   f"Adjust your view of tomorrow's level accordingly ({'upward' if bias > 0 else 'downward'}): the bias comes from the price level moving "
-                   "faster than the model can follow.", "warning")
+    T.kpi(k[0], "Live MAE", T.fmt_eur(live["mae"]), f"naive €{live['mae_naive']:.1f} · {live['days']} days",
+          delta=T.delta_chip(100 * (live["mae"] - live["mae_naive"]) / live["mae_naive"], "% vs naive", good_when_up=False), accent=True)
+    T.kpi(k[1], "Average bias", f"{live['bias']:+.1f}".replace("-", "−"), "actual − forecast · positive = forecast too low")
+    T.kpi(k[2], "Band coverage", f"{100 * live['coverage']:.0f}%", "target 80 %")
+    T.kpi(k[3], "Back-test skill", f"{100 * bt['cv']['skill']:.0f}%" if "cv" in bt else "—", "vs naive, 25 test months")
+    _note = T.excluded_note(live)
+    _rec = live["frame"].tail(7)
+    _b7 = float((_rec["bias"] * _rec["hours"]).sum() / _rec["hours"].sum()) if len(_rec) else 0.0
+    if abs(_b7) > 10:
+        T.takeaway(f"Over the last {len(_rec)} live days the forecast was <b>€{abs(_b7):.0f}/MWh too {'low' if _b7 > 0 else 'high'}</b> on average. "
+                   f"The model follows a moving price level with a delay, so lean {'up' if _b7 > 0 else 'down'} from the point forecast.", "warning")
+    if _note:
+        st.caption(_note)
 T.takeaway("<b>Known blind spots:</b> plant outages (Kozloduy nuclear, lignite units), reservoir levels, sudden gas moves inside the day, and "
            "any interconnector constraint announced after the forecast was made. None of these are in the model — check them manually before acting.", "warning")
 

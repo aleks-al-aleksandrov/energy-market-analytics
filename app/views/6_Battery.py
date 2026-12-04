@@ -37,13 +37,16 @@ with T.controls("Battery configuration"):
                          "contract, so the default is 0; set your own to see its effect. The schedule is optimised net of it.")
 
 strategies = {"perfect_foresight": "actual"}
-for m in ("ensemble", "lightgbm"):
-    if m in p:
+for m in ("production", "lightgbm"):                       # the model in production first; LightGBM = the previous single model
+    if m in p and p[m].notna().any():
         strategies[f"forecast_{m}"] = m
 strategies["naive_yesterday"] = "naive_d1"
-LABEL = {"perfect_foresight": "Perfect foresight", "forecast_lightgbm": "LightGBM forecast",
-         "forecast_ensemble": "Ensemble forecast", "naive_yesterday": "Naive (yesterday)"}
-COLOR = {"perfect_foresight": T.TEXT_2, "forecast_lightgbm": T.ACCENT, "forecast_ensemble": T.AQUA, "naive_yesterday": T.NEUTRAL}
+HERO = "forecast_production" if "forecast_production" in strategies else "forecast_lightgbm"
+LABEL = {"perfect_foresight": "Perfect foresight", "forecast_production": "Production forecast",
+         "forecast_lightgbm": "LightGBM forecast (previous model)" if HERO == "forecast_production" else "LightGBM forecast",
+         "naive_yesterday": "Naive (yesterday)"}
+COLOR = {"perfect_foresight": T.TEXT_2, "forecast_production": T.ACCENT, "naive_yesterday": T.NEUTRAL,
+         "forecast_lightgbm": T.MODEL["lightgbm"] if HERO == "forecast_production" else T.ACCENT}
 
 
 @st.cache_data(show_spinner="Optimising daily schedules (about 30 s for a new duration/efficiency) …")
@@ -64,14 +67,15 @@ if daily.empty:
 bat = B.Battery(power_mw=power, duration_h=dur, efficiency=eff, degradation_eur_mwh=float(deg), grid_fee_eur_mwh=float(fee))
 s = B.summarise(daily, bat)
 
-_pl, _pn = s.loc["forecast_lightgbm", "pct_of_perfect"], s.loc["naive_yesterday", "pct_of_perfect"]
+_pl, _pn = s.loc[HERO, "pct_of_perfect"], s.loc["naive_yesterday", "pct_of_perfect"]
+_hero_name = "production" if HERO == "forecast_production" else "LightGBM"
 with top:
     T.header("Value", "What is flexibility worth?",
              "A battery buys in cheap hours and sells in expensive ones. Each day a small LP schedules charging on the schedule "
              "prices (perfect foresight, our forecast, or yesterday's prices) and the result is settled at actual day-ahead prices.",
              ["Price-taker", "≤ 1 cycle per day", "Day-ahead arbitrage", "Reserve revenue shown separately"],
-             headline=(f"A {power:g} MW / {power * dur:g} MWh battery earns <b>€{s.loc['forecast_lightgbm', 'eur_per_mw_year'] / 1000:,.0f}k per MW-year</b> on the LightGBM "
-                       f"schedule, <b>{_pl:.0f}%</b> of the perfect-foresight value; the naive rule gets {_pn:.0f}%."))
+             headline=(f"A {power:g} MW / {power * dur:g} MWh battery earns <b>€{s.loc[HERO, 'eur_per_mw_year'] / 1000:,.0f}k per MW-year</b> on the {_hero_name} "
+                       f"forecast's schedule, <b>{_pl:.0f}%</b> of the perfect-foresight value; the naive rule gets {_pn:.0f}%."))
 
 T.toc([("quarter", "15-minute trading"), ("day", "One day"), ("monthly", "Monthly & design"), ("risk", "Monte Carlo risk"), ("costs", "Costs & investment"), ("reserve", "Reserve")])
 
@@ -79,18 +83,18 @@ k = st.columns(len(s))
 for col, name in zip(k, strategies):
     r = s.loc[name]
     T.kpi(col, LABEL[name], f"€{r['eur_per_mw_year'] / 1000:,.1f}k", f"per MW-year · {r['pct_of_perfect']:.0f}% of perfect",
-          accent=name == "forecast_lightgbm", spark=daily[name].rolling(30).mean().iloc[::7], spark_color=COLOR[name])
+          accent=name == HERO, spark=daily[name].rolling(30).mean().iloc[::7], spark_color=COLOR[name])
 
 c1, c2 = st.columns([1, 1.5])
 with c1, T.card(f"Forecasting recovers {100 * (_pl - _pn) / max(100 - _pn, 1e-9):.0f}% of the gap between naive and perfect", "EUR per MW-year · bars start at 0 · % of perfect foresight below the value"):
     names = list(strategies)
     vals = [s.loc[n, "eur_per_mw_year"] for n in names]
-    fig = go.Figure(go.Bar(x=[LABEL[n] for n in names], y=vals, marker=dict(color=[COLOR[n] if n == 'forecast_lightgbm' else T.NEUTRAL for n in names], cornerradius=5),
+    fig = go.Figure(go.Bar(x=[LABEL[n] for n in names], y=vals, marker=dict(color=[COLOR[n] if n == HERO else T.NEUTRAL for n in names], cornerradius=5),
                            text=[f"€{v / 1000:,.1f}k<br><span style='font-size:11px'>{s.loc[n, 'pct_of_perfect']:.0f}%</span>"
                                  for n, v in zip(names, vals)],
                            textposition="outside", textfont=dict(family=T.MONO, color=T.TEXT, size=12),
                            hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))
-    gain = s.loc["forecast_lightgbm", "eur_per_mw_year"] - s.loc["naive_yesterday", "eur_per_mw_year"]
+    gain = s.loc[HERO, "eur_per_mw_year"] - s.loc["naive_yesterday", "eur_per_mw_year"]
     fig.update_layout(hovermode="closest")
     fig.update_yaxes(title="EUR / MW-year", range=[0, max(vals) * 1.22])
     fig.update_xaxes(showspikes=False)
@@ -101,13 +105,13 @@ with c2, T.card("Cumulative revenue per MW", "Settled at actual day-ahead prices
     fig = go.Figure()
     for name in strategies:
         fig.add_trace(go.Scatter(x=cum.index, y=cum[name], name=LABEL[name],
-                                 line=dict(color=COLOR[name], width=2.6 if name == "forecast_lightgbm" else 1.6,
+                                 line=dict(color=COLOR[name], width=2.6 if name == HERO else 1.6,
                                            dash="dot" if name == "perfect_foresight" else "solid"),
                                  hovertemplate=LABEL[name] + " <b>€%{y:,.0f}</b><extra></extra>"))
     fig.update_yaxes(title="EUR / MW", tickprefix="€")
     T.chart(fig, 380, legend=False)
 T.takeaway(f"A {power:g} MW / {power * dur:g} MWh battery at {eff:.0%} efficiency earns <b>€{s.loc['perfect_foresight', 'eur_per_mw_year']:,.0f}"
-           f"/MW-yr</b> with perfect foresight. The LightGBM schedule captures <b>{s.loc['forecast_lightgbm', 'pct_of_perfect']:.0f}%</b>, "
+           f"/MW-yr</b> with perfect foresight. The {_hero_name} forecast's schedule captures <b>{s.loc[HERO, 'pct_of_perfect']:.0f}%</b>, "
            f"the naive rule <b>{s.loc['naive_yesterday', 'pct_of_perfect']:.0f}%</b>: the forecast is worth <b>€{gain:,.0f} per MW-year</b>.",
            "action")
 
@@ -154,8 +158,8 @@ best_day = pd.Timestamp(daily.loc[daily["perfect_foresight"].idxmax(), "delivery
 with T.controls("Day and schedule"):
     c1, c2, _ = st.columns([1, 1.6, 1])
     day = c1.date_input("Delivery day", days[-1], min_value=days[0], max_value=days[-1])
-    strat = c2.segmented_control("Schedule", list(strategies), default="forecast_lightgbm", format_func=lambda n: LABEL[n]) \
-        or "forecast_lightgbm"
+    strat = c2.segmented_control("Schedule", list(strategies), default=HERO, format_func=lambda n: LABEL[n]) \
+        or HERO
 g = p[p["delivery_day"].dt.date == day].dropna(subset=list(strategies.values()))
 if len(g):
     net = B.schedule_day(g[strategies[strat]].to_numpy(dtype=float), bat)
@@ -190,24 +194,24 @@ if len(g):
 
 @st.cache_data(show_spinner="Building the average dispatch pattern …")
 def dispatch_profile(dur: int, eff: float, deg: float, version: float | None) -> pd.DataFrame:
-    """Mean net dispatch (MW per 1 MW battery, + = sell) by month x hour for the LightGBM schedule."""
+    """Mean net dispatch (MW per 1 MW battery, + = sell) by month x hour for the headline schedule."""
     b1 = B.Battery(power_mw=1.0, duration_h=dur, efficiency=eff, degradation_eur_mwh=deg)
-    df = p.dropna(subset=["lightgbm"])
+    df = p.dropna(subset=[strategies[HERO]])
     rows = []
     for dday, g in df.groupby(df["delivery_day"].dt.date):
         if len(g) != 24:
             continue
-        net = B.schedule_day(g["lightgbm"].to_numpy(dtype=float), b1)
+        net = B.schedule_day(g[strategies[HERO]].to_numpy(dtype=float), b1)
         rows.append(pd.DataFrame({"month": pd.Timestamp(dday).to_period("M").to_timestamp(), "hour": g.index.hour, "net": net}))
     return pd.concat(rows).groupby(["month", "hour"])["net"].mean().unstack("hour") if rows else pd.DataFrame()
 
 
-if "lightgbm" in p:
+if strategies.get(HERO) in p:
     prof = dispatch_profile(dur, eff, float(deg), T._mtime("predictions.csv"))
     if len(prof):
         ch_h, dis_h = prof.mean().idxmin(), prof.mean().idxmax()
         with T.card(f"On average the battery charges around {ch_h}:00 and sells around {dis_h}:00",
-                    "Mean LightGBM-schedule dispatch per MW by month and hour · blue = buying, red = selling"):
+                    f"Mean dispatch per MW of the {_hero_name} forecast's schedule, by month and hour · blue = buying, red = selling"):
             lim = float(np.nanmax(np.abs(prof.values)))
             fig = go.Figure(go.Heatmap(z=prof.values, x=[f"{h:02d}" for h in prof.columns], y=[m.strftime("%b %y") for m in prof.index], xgap=2, ygap=2,
                                        zmin=-lim, zmax=lim, colorscale=T.DIV, colorbar=dict(title=dict(text="MW", side="right")),
@@ -223,14 +227,14 @@ c1, c2 = st.columns([1.5, 1])
 d = daily.copy()
 d["month"] = pd.to_datetime(d["delivery_day"]).dt.to_period("M").dt.to_timestamp()
 mo = d.groupby("month")[list(strategies)].sum() / power
-with c1, T.card("Monthly revenue per MW", "Perfect foresight (outline) vs the LightGBM schedule (filled)",
-                T.legend_html([("Perfect foresight", T.TEXT_2), ("LightGBM forecast", T.ACCENT)], "box")):
+with c1, T.card("Monthly revenue per MW", f"Perfect foresight (outline) vs the {_hero_name} forecast's schedule (filled)",
+                T.legend_html([("Perfect foresight", T.TEXT_2), (LABEL[HERO], T.ACCENT)], "box")):
     fig = go.Figure()
     fig.add_trace(go.Bar(x=mo.index, y=mo["perfect_foresight"], marker=dict(color="rgba(0,0,0,0)", line=dict(color=T.TEXT_2, width=1.2),
                          cornerradius=4), name="perfect", hovertemplate="perfect <b>€%{y:,.0f}</b><extra></extra>"))
-    fig.add_trace(go.Bar(x=mo.index, y=mo["forecast_lightgbm"], marker=dict(color=T.ACCENT, cornerradius=4), name="LightGBM",
-                         customdata=100 * mo["forecast_lightgbm"] / mo["perfect_foresight"],
-                         hovertemplate="LightGBM <b>€%{y:,.0f}</b> (%{customdata:.0f}% of perfect)<extra></extra>"))
+    fig.add_trace(go.Bar(x=mo.index, y=mo[HERO], marker=dict(color=T.ACCENT, cornerradius=4), name=LABEL[HERO],
+                         customdata=100 * mo[HERO] / mo["perfect_foresight"],
+                         hovertemplate=LABEL[HERO] + " <b>€%{y:,.0f}</b> (%{customdata:.0f}% of perfect)<extra></extra>"))
     fig.update_layout(barmode="overlay")
     fig.update_yaxes(title="EUR / MW", tickprefix="€")
     fig.update_xaxes(tickformat="%b %y")
@@ -254,7 +258,7 @@ if sens is not None:
         dspread.index = dspread.index.tz_localize(None)
         j = d.set_index(pd.to_datetime(d["delivery_day"]))["perfect_foresight"].to_frame().join(dspread.rename("spread")).dropna()
         qs = j.groupby(pd.qcut(j["spread"], 4, labels=["Q1 low", "Q2", "Q3", "Q4 high"]), observed=True)["perfect_foresight"].mean() / power
-        T.takeaway(f"Longer batteries capture more of the value with a forecast ({', '.join(f'{int(r.duration_h)} h: {r.pct_of_perfect:.0f}%' for r in fl.itertuples())} "
+        T.takeaway(f"Longer batteries capture more of the value with a forecast (LightGBM schedule: {', '.join(f'{int(r.duration_h)} h: {r.pct_of_perfect:.0f}%' for r in fl.itertuples())} "
                    f"at 90 % efficiency). Revenue is driven by the daily spread: €{qs.iloc[0]:,.0f} per MW on low-spread days vs "
                    f"<b>€{qs.iloc[-1]:,.0f}</b> on the highest-spread quarter of days.")
 
@@ -319,7 +323,7 @@ T.section("Costs and investment view", anchor="costs", subtitle="What wear costs
 dg, fl = T.load_csv("battery_degradation.csv"), T.load_csv("battery_filter.csv")
 c1, c2 = st.columns(2)
 if dg is not None:
-    with c1, T.card("Degradation sensitivity", "Net revenue per MW-year for the 1 MW / 2 h / 90 % base case by wear cost per MWh",
+    with c1, T.card("Degradation sensitivity", "Net revenue per MW-year for the 1 MW / 2 h / 90 % base case by wear cost per MWh · forecast = LightGBM schedule",
                     T.legend_html([(LABEL[n], COLOR[n]) for n in ("perfect_foresight", "forecast_lightgbm", "naive_yesterday")])):
         fig = go.Figure()
         for name in ("perfect_foresight", "forecast_lightgbm", "naive_yesterday"):
@@ -351,7 +355,7 @@ if dg is not None and fl is not None:
                "The confidence filter changes nothing: Bulgarian daily spreads are large enough that the best threshold on the CV months is "
                "<b>zero</b>, i.e. the battery should trade every day.")
 
-net_year = float(s.loc["forecast_lightgbm", "eur_per_mw_year"]) if "forecast_lightgbm" in s.index else float(s.iloc[0]["eur_per_mw_year"])
+net_year = float(s.loc[HERO, "eur_per_mw_year"]) if HERO in s.index else float(s.iloc[0]["eur_per_mw_year"])
 with T.controls("Investment assumptions (illustrative, not market quotes)"):
     i1, i2, i3, i4 = st.columns(4)
     capex = i1.slider("Capex (EUR per kWh installed)", 100, 700, 300, 10)
@@ -361,7 +365,7 @@ with T.controls("Investment assumptions (illustrative, not market quotes)"):
 case = B.investment_case(net_year / power, power, dur, float(capex), float(opex), int(life), disc / 100)
 if True:
     k = st.columns(5)
-    T.kpi(k[0], "Net revenue", f"€{net_year / power / 1000:,.0f}k", "per MW-year (LightGBM schedule)", accent=True)
+    T.kpi(k[0], "Net revenue", f"€{net_year / power / 1000:,.0f}k", f"per MW-year ({LABEL[HERO].lower()} schedule)", accent=True)
     T.kpi(k[1], "Simple payback", f"{case['payback_years']:.1f} yr" if np.isfinite(case["payback_years"]) else "never", f"capex €{case['capex_eur'] / 1e6:,.2f}M")
     T.kpi(k[2], "IRR", f"{100 * case['irr']:.1f}%" if np.isfinite(case["irr"]) else "n/a", f"vs {disc:.1f}% discount rate")
     T.kpi(k[3], "NPV", f"€{case['npv_eur'] / 1e6:,.2f}M", f"{life} years")

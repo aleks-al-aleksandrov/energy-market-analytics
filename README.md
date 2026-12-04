@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-156%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-157%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
@@ -40,10 +40,10 @@ tests, experiment tracking, drift monitoring).
 |---|---|
 | **Forecast skill** | The production forecast, an adaptive ensemble of four models, beats "same hour yesterday" by **26 %** over 25 walk-forward months (95 % interval 23 to 29 %). The previous single model managed 21 %; the gain is significant (Diebold-Mariano p < 0.001) |
 | **Uncertainty** | An adaptive 10 to 90 % band covers **80 %** of CV outcomes and keeps adjusting every day; its worst 30-day stretch is 71 % (fixed-window band: 67 %) |
-| **Battery value** | About **EUR 100k per MW-year** with a forecast-guided 1 MW / 2 MWh battery, **88 %** of perfect foresight (naive rule: 83 %) |
+| **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 156 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 157 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -61,6 +61,16 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
   production. Replayed on the 12 live days, no variant reaches 80 % (step 0.10: 60 %, production 62 %), because the live
   misses came from the forecast's level, not from the band's width.
+- **Dashboard pass: one set of numbers, no watermark.** Every headline now reports the model that actually runs (the adaptive
+  ensemble), not the older LightGBM or the static blend: home, Trader Brief, Forecast, Model Lab and Battery read the same
+  helpers (`theme.production_backtest()`, `theme.live_record()`), and every live figure leaves out the days whose forecast ran
+  with missing input prices, so the Trader Brief, Forecast and Guide pages agree (22 days, MAE €49.7 vs naive €54.0). The battery
+  study adds the production forecast's schedule (€101.5k per MW-year, 89 % of perfect). The watermark, copy guard and blur are
+  now off by default (see [Screen-capture deterrents](#screen-capture-deterrents)). Smaller fixes: the weather page no longer
+  says perfect weather "improves" the error (it was €0.09 worse, within noise); Model Lab marks a significantly *worse* model
+  as worse instead of "not significant"; the daily TTF figure uses the daily snapshots (it had stopped at 8 November);
+  signs use a real minus; the ensemble-member comparison waits for 7 common live days; and the Trader Brief's action list,
+  which had stayed in English, is translated into Bulgarian.
 - **Architecture decision: run reliability and data timing** ([ADR-0001](docs/adr/0001-daily-run-reliability-and-data-state.md)).
   The four live-record failures were orchestration and data-timing problems, not storage problems, so no database was added.
   *External trigger:* a free scheduler calls GitHub's dispatch API at fixed times ([setup](docs/ops/external-trigger.md));
@@ -92,8 +102,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   - *Hydro reservoir level:* new ENTSO-E download, published with a 14-day lag.
 
   **None passed** the usual rule (CV MAE at least €0.1/MWh lower and DM p < 0.05). The best, generation mix, was €0.13 better
-  on CV (p 0.36), and no variant cut the CV spike error by more than €1.3/MWh. In the October surge the production features
-  ran €29/MWh low on average, and the new inputs did not close that gap. Disclosed: the battery-storage feature had no data in
+  on CV (p 0.36), and no variant cut the CV spike error by more than €1.3/MWh. In the October surge the LightGBM member (production features) ran €29/MWh low on average, and the new inputs did not close that gap. Disclosed: the battery-storage feature had no data in
   the CV period, so generation mix effectively tested 7 features.
 - **Excel download of tomorrow's forecast**: hourly and 15-minute sheets plus an "About" sheet; it follows the same switch
   as the CSV downloads.
@@ -126,8 +135,8 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   cleanest hours are also the cheapest (`src/grid.py`). The idea of an hour-by-hour grid view comes from public grid maps such as
   Electricity Maps; the page, data and method here are this project's own.
 - **Security**: sign-in lock-out shared by every session (a page reload no longer resets it), doubling locks, a pause after a burst of
-  failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; screen-capture deterrents (see
-  [Screen-capture deterrents](#screen-capture-deterrents)), an optional switch to hide CSV downloads, three vulnerable pins bumped
+  failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; optional screen-capture deterrents,
+  off by default (see [Screen-capture deterrents](#screen-capture-deterrents)), an optional switch to hide CSV downloads, three vulnerable pins bumped
   (tornado, mlflow, soupsieve), a CI job with `pip-audit` and a gitleaks secret scan, and weekly Dependabot updates.
 
 ## What changed in November 2026
@@ -505,12 +514,13 @@ this:
 | Schedule | EUR per MW-year | % of perfect foresight |
 |---|---|---|
 | Perfect foresight | 113,700 | 100 % |
-| Ensemble forecast | 101,300 | 89 % |
-| LightGBM forecast | 100,400 | 88 % |
+| Production forecast (adaptive ensemble) | 101,500 | 89 % |
+| Static blend (LightGBM, Ridge, MLP) | 101,100 | 89 % |
+| LightGBM forecast (previous model) | 100,000 | 88 % |
 | Naive (yesterday's prices) | 94,900 | 83 % |
 
-The forecast is worth about **€5,400 per MW-year** over the naive rule. Sensitivity at 90 % efficiency:
-1 h → 61k (forecast captures 86 %), 4 h → 194k (92 %). Revenue is driven by the daily spread: average daily
+The production forecast is worth about **€6,600 per MW-year** over the naive rule. Sensitivity at 90 % efficiency, LightGBM
+schedule: 1 h → 61k (forecast captures 86 %), 4 h → 194k (92 %). Revenue is driven by the daily spread: average daily
 revenue is €134 in the lowest spread quartile and €542 in the highest.
 
 **Monte Carlo revenue risk** (`src/montecarlo.py`, dashboard *Battery Simulation*): the battery schedule is fixed by the forecast; the
@@ -586,18 +596,19 @@ repository private (and use the host's own viewer allow-list) if the data matter
 
 ### Screen-capture deterrents
 
-After sign-in every page carries a faint watermark with the viewer's name, the date and time, and a short session tag; the same tag is
-written to the server log at sign-in (`access user=... tag=...`), so a leaked screenshot can be traced to a session. Printing and
-*Save as PDF* produce a blank page, copying and the right-click menu are off, and the page blurs while the browser window is not in
-focus (`app/protect.py`). A web page cannot stop the operating system, a screen recorder or a phone camera from capturing the screen, so
-these make a capture traceable and less useful; they do not make it impossible. The blur also blurs your own screen share whenever
-another window has focus: turn it off with `EMA_PROTECT_BLUR=0`, or in Secrets:
+All deterrents are **off by default** (`app/protect.py`). Every sign-in still writes an access line with a short session tag to
+the server log (`access user=... tag=...`). Each deterrent can be switched on in Secrets or with an environment variable:
 
 ```toml
 [protect]
-blur_on_unfocus = false
+watermark = true         # faint name / time / session tag over every page (EMA_PROTECT_WATERMARK=1)
+copy_guard = true        # blank print and Save as PDF, no copy or right-click menu (EMA_PROTECT_COPY=1)
+blur_on_unfocus = true   # blur the page while the window is not in focus (EMA_PROTECT_BLUR=1)
 downloads = false        # optional: hide every "Download CSV" button
 ```
+
+A web page cannot stop the operating system, a screen recorder or a phone camera from capturing the screen, so these make a capture
+traceable and less useful; they do not make it impossible. The blur also blurs your own screen share whenever another window has focus.
 
 Sessions sign out after 30 minutes without activity and after 12 hours in any case (`EMA_SESSION_IDLE_MIN`, `EMA_SESSION_MAX_H`).
 Failed sign-ins lock that account for every session, doubling up to 15 minutes; a burst of failures across accounts pauses sign-in briefly.
@@ -701,7 +712,7 @@ src/
   export_api.py        writes the payloads to reports/api/v1/ for static hosting
 api/                   FastAPI service over the same payloads (optional API key; refuses to start open in hosted mode)
 web/                   Next.js front end: Tomorrow, Battery, Track record, Market, Model (English/Bulgarian, dark/light, sign-in gate)
-app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (sign-in), protect.py (watermark, no print/copy, blur when unfocused), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
+app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (sign-in), protect.py (optional watermark, copy guard and blur; all off by default), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
 notebooks/             01 data quality · 02 insights · 03 forecasting · 04 ML deep dive · 04b weather · 05 battery
 reports/               all results the dashboard reads (CSV / Parquet / figures)
 tests/                 leakage, evaluation maths, walk-forward, battery, Monte Carlo, validation, translation and palette checks, dashboard smoke (every page in English/dark and Bulgarian/light)

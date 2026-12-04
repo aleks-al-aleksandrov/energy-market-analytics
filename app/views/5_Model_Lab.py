@@ -16,15 +16,15 @@ from i18n import tr
 
 T.setup("Model Lab")
 top = st.container()
-_mc, _mh = T.load_csv("metrics_cv.csv"), T.load_csv("metrics_holdout.csv")
+_pb = T.production_backtest()
 _head = ""
-if _mc is not None and _mh is not None:
-    _a, _b = _mc.set_index("model"), _mh.set_index("model")
-    _nb = _a["MAE"].idxmin()
-    _hb = _b["MAE"].idxmin()
-    _head = (f"On walk-forward CV the best model is <b>{T.MODEL_LABEL.get(_nb, _nb)}</b> (MAE €{_a.loc[_nb, 'MAE']:.2f}, "
-             f"{100 * _a.loc[_nb, 'skill_vs_best_naive']:+.1f}% vs naive). On the final holdout the best is <b>{T.MODEL_LABEL.get(_hb, _hb)}</b> "
-             f"(€{_b.loc[_hb, 'MAE']:.2f}, {100 * _b.loc[_hb, 'skill_vs_best_naive']:+.1f}%): the ranking changes when the price regime does.")
+if "cv" in _pb:
+    _cv = _pb["cv"]
+    _head = (f"The model in production, an <b>adaptive ensemble of four</b>, misses by <b>€{_cv['mae']:.2f}/MWh</b> on 25 walk-forward months: "
+             f"<b>{100 * _cv['skill']:.1f}%</b> less than the naive baseline (95% CI {100 * _cv['lo']:.1f}% to {100 * _cv['hi']:.1f}%)")
+    if "holdout" in _pb:
+        _ho = _pb["holdout"]
+        _head += f". On Aug–Oct 2026 (inspected, shown for information): €{_ho['mae']:.2f}, {100 * _ho['skill']:.1f}% less."
 with top:
     T.header("Models", "Model lab",
              "Every model that was tried, including the ones that lost, evaluated on 25 walk-forward months and a final "
@@ -70,28 +70,26 @@ with tab1:
         T.kpi(k[0], "Best model", T.MODEL_LABEL.get(best, best), split.lower(), accent=True)
         T.kpi(k[1], "Best MAE", T.fmt_eur(mt.loc[best, "MAE"], 2), f"RMSE {mt.loc[best, 'RMSE']:.1f}")
         T.kpi(k[2], "Skill vs naive", f"{100 * mt.loc[best, 'skill_vs_best_naive']:+.1f}%", "1 − MAE / MAE(naive · yesterday)")
-        nsig = int(pd.Series(mt.get("significant_5pct")).fillna(False).astype(bool).sum())
+        nsig = int(((pd.to_numeric(mt["DM_p"], errors="coerce") < 0.05) & (mt["skill_vs_best_naive"] > 0)).sum())
         T.kpi(k[3], "Significant improvements", f"{nsig} / {len(mt) - 1}", "Diebold-Mariano, 5 % level")
         show = pd.DataFrame({
             "MAE": mt["MAE"], "RMSE": mt["RMSE"],
             "Fold MAE ± sd": [f"{a:.1f} ± {b:.1f}" for a, b in zip(mt["MAE_fold_mean"], mt["MAE_fold_std"].fillna(0))],
             "Skill": 100 * mt["skill_vs_best_naive"], "DM p": pd.to_numeric(mt["DM_p"], errors="coerce"),
-            "Significant": mt.get("significant_5pct"),
+            "Significant": [("baseline" if pd.isna(pv) else "worse" if pv < 0.05 and sk < 0 else "better" if pv < 0.05 else "not significant")
+                            for pv, sk in zip(pd.to_numeric(mt["DM_p"], errors="coerce"), mt["skill_vs_best_naive"])],
             "Spike-hour MAE": mt["MAE_spike_hours"], "Negative-hour MAE": mt["MAE_negative_hours"]}).sort_values("MAE")
         sc = T.load_csv("skill_confidence.csv")
         if sc is not None:
             sc = sc[sc.split == ("cv" if split.startswith("Walk") else "holdout")].set_index("variant")
-            show["Skill 95% CI"] = [f"[{100 * sc.loc[i, 'skill_lo']:+.0f}%, {100 * sc.loc[i, 'skill_hi']:+.0f}%]" if i in sc.index and pd.notna(sc.loc[i, "skill_lo"]) else "—"
+            show["Skill 95% CI"] = [f"[{100 * sc.loc[i, 'skill_lo']:+.0f}%, {100 * sc.loc[i, 'skill_hi']:+.0f}%]".replace("-", "−") if i in sc.index and pd.notna(sc.loc[i, "skill_lo"]) else "—"
                                     for i in show.index]
         show.index = [T.MODEL_LABEL.get(i, i) for i in show.index]
         show.index.name = "Model"
 
         def sig(v):
-            if v is True or v == "True":
-                return "✓ better", "good"
-            if v is False or v == "False":
-                return "not significant", "neutral"
-            return "baseline", "neutral"
+            t, k = {"better": ("✓ better", "good"), "worse": ("✗ worse", "bad"), "not significant": ("not significant", "neutral")}.get(v, ("baseline", "neutral"))
+            return tr(t), k
 
         T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": "{:.3g}",
                            "Spike-hour MAE": "{:.1f}", "Negative-hour MAE": "{:.1f}"},
@@ -143,7 +141,7 @@ with tab1:
                 ab = ab.iloc[1:].sort_values("delta_MAE")
                 fig = go.Figure(go.Bar(y=ab["dropped"].str.replace("_", " "), x=ab["delta_MAE"], orientation="h",
                                        marker=dict(color=np.where(ab["delta_MAE"] > 0, T.UP, T.DOWN), cornerradius=4),
-                                       text=[f"{v:+.2f}" for v in ab["delta_MAE"]], textposition="outside",
+                                       text=[f"{v:+.2f}".replace("-", "−") for v in ab["delta_MAE"]], textposition="outside",
                                        textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
                                        hovertemplate="drop %{y}: <b>%{x:+.2f}</b><extra></extra>"))
                 fig.update_layout(hovermode="closest")
@@ -202,7 +200,7 @@ with tab1:
             verdict = ("adopted" if fc_ and fc_.get("use_fuels") else "not adopted")
             T.takeaway(f"Fuel and carbon features were <b>{verdict}</b> by the pre-set rule (CV MAE with €{fc_['cv_mae_with_fuels']:.2f} vs without "
                        f"€{fc_['cv_mae_without_fuels']:.2f}). Across {len(order)} encodings the best change versus no fuel data is "
-                       f"<b>{best['delta_vs_none']:+.2f} €/MWh</b> ({best['variant']}, {best['model']}). Price lags and neighbour prices already carry "
+                       f"<b>{'+' if best['delta_vs_none'] > 0 else ''}{T.fmt_eur(best['delta_vs_none'], 2)}/MWh</b> ({best['variant']}, {best['model']}). Price lags and neighbour prices already carry "
                        "the fuel level, and the daily TTF history is only 16 months deep with a single high-gas episode that tree models cannot extrapolate "
                        "to. Re-test once a year of daily TTF has accumulated.", "warning")
         rm_, re_ = T.load_csv("robust_metrics.csv"), T.load_csv("robust_episodes.csv")

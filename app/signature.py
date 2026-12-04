@@ -123,16 +123,16 @@ def answer(q: str, nd: pd.DataFrame) -> dict:
         return dict(hi={int(k) for k in np.where(net < -1e-6)[0]}, hi2={int(k) for k in np.where(net > 1e-6)[0]},
                     text=(f"A 1 MW / 2 MWh battery would charge at <b>{_ranges(ch)}</b> and discharge at <b>{_ranges(dis)}</b>, "
                           f"earning about <b>{T.fmt_eur(val, 0)}</b> at the forecast prices.{qtxt}{rng}"))
-    sc = T.load_csv("skill_confidence.csv")
-    if sc is not None:
-        g = sc[sc["variant"] == "lightgbm"].set_index("split")
-        if {"cv", "holdout"} <= set(g.index):
-            c, h = g.loc["cv"], g.loc["holdout"]
-            return dict(hi=set(), hi2=set(),
-                        text=(f"On the validation months the model beat the \"same as yesterday\" baseline by <b>{100 * c['skill']:.0f}%</b> "
-                              f"(95% interval {100 * c['skill_lo']:.0f} to {100 * c['skill_hi']:.0f}%). On the last three months (a price surge) the edge shrank to "
-                              f"<b>{100 * h['skill']:.0f}%</b> (interval {100 * h['skill_lo']:.0f} to {100 * h['skill_hi']:.0f}%), which includes zero. "
-                              f"So treat the shape of the day as reliable and the exact level with care."))
+    bt, live = T.production_backtest(), T.live_record()
+    if "cv" in bt:
+        c = bt["cv"]
+        txt = (f"Over 25 test months the model beat the \"same as yesterday\" baseline by <b>{100 * c['skill']:.0f}%</b> "
+               f"(95% interval {100 * c['lo']:.0f} to {100 * c['hi']:.0f}%).")
+        if live:
+            txt += (f" Live, over {live['days']} days of real forecasts, the edge is <b>{100 * live['skill']:.0f}%</b> and the model was closer on "
+                    f"{live['closer']} of {live['days']} days; the range caught {100 * live['coverage']:.0f}% of hours against 80% intended.")
+        txt += " So treat the shape of the day as reliable and the exact level with care, most of all when prices jump."
+        return dict(hi=set(), hi2=set(), text=txt)
     return dict(hi=set(), hi2=set(), text="Skill statistics are not available yet.")
 
 

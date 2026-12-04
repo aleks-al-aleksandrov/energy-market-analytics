@@ -18,7 +18,7 @@ T.header("About", "Method, data and limitations",
 steps = [("01", "Ingest", "ENTSO-E prices, load, wind/solar forecasts, generation, flows · Open-Meteo weather · monthly Parquet cache"),
          ("02", "Clean", "UTC index · 15-min → hourly mean · gaps ≤ 3 h interpolated · negative prices kept & flagged"),
          ("03", "Features", "Only what is known at 12:00 CET on D-1: price lags, neighbours D-1, ENTSO-E forecasts, D-1 weather, calendar"),
-         ("04", "Models", "Naive ×2 · Ridge · LightGBM (Optuna) · MLP · ensemble · quantiles · spike classifier"),
+         ("04", "Models", "Naive ×2 · Ridge · LightGBM (Optuna) · LEAR · MLP · adaptive ensemble · quantiles · spike classifier"),
          ("05", "Evaluate", "Expanding-window walk-forward · 3-month final holdout · MAE, skill, Diebold-Mariano"),
          ("06", "Value", "Battery LP settled at actual prices · SHAP · drift monitoring · next-day forecast")]
 st.markdown("<div class='flow'>" + "<span class='arrow'>→</span>".join(
@@ -48,7 +48,7 @@ fixed in advance on the walk-forward months. The holdout has been inspected whil
 15-minute shape model.</li>
 <li>Metrics: MAE, RMSE, skill vs best naive, Diebold-Mariano, pinball loss and coverage, PR-AUC with a cost-based threshold.</li></ul></div>
 <div class='info-card'><h3>Limitations</h3><ul>
-<li>No hydro reservoir levels. Interconnector capacities, REMIT outages, and fuel and carbon prices (monthly gas, daily TTF, Brent,
+<li>Hydro reservoir levels, regional price stress and the generation mix were tested in December 2026 and did not pass the rule. Interconnector capacities, REMIT outages, and fuel and carbon prices (monthly gas, daily TTF, Brent,
 a carbon proxy) were tested and did not improve the forecast (capacity and fuels failed the pre-set CV-only adoption rule, so they are not used). Daily TTF history is only 16 months deep.</li>
 <li>ENTSO-E wind/solar day-ahead forecasts may be published after gate closure (legal deadline 18:00 D-1); treated as
 available because traders hold equivalent vendor forecasts.</li>

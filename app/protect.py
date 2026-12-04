@@ -1,12 +1,17 @@
-"""Screen-capture deterrents: a per-viewer watermark, no printing, no copying, and a blur when the window loses focus.
+"""Optional screen-capture deterrents: a per-viewer watermark, no printing or copying, and a blur when the window loses focus.
 
 What this can and cannot do: a web page cannot stop the operating system, a screen recorder or a phone camera from
 capturing the screen. These measures make a capture less useful and traceable to the viewer (the watermark carries
 the signed-in name, the time and a session tag that is also written to the server log); they do not make it impossible.
 
+All of them are OFF by default (December 2026: they got in the way of reading and sharing the app). Every sign-in still writes
+an access line with a session tag to the server log.
+
 Settings (Streamlit secrets `[protect]` or environment variables):
-    blur_on_unfocus / EMA_PROTECT_BLUR = true | false   blur the page while the browser window is not focused (default true;
-                                                        turn it off while you share your own screen, or the share blurs too)
+    watermark / EMA_PROTECT_WATERMARK = true | false    faint per-viewer watermark over every page (default false)
+    copy_guard / EMA_PROTECT_COPY = true | false        block printing, copying and the right-click menu (default false)
+    blur_on_unfocus / EMA_PROTECT_BLUR = true | false   blur the page while the browser window is not focused (default false;
+                                                        it also blurs your own screen share whenever another window has focus)
     downloads / EMA_PROTECT_DOWNLOADS = true | false    show the "Download CSV" buttons (default true; false keeps the data on screen)
 """
 from __future__ import annotations
@@ -67,20 +72,23 @@ def watermark_svg(text: str, mode: str) -> str:
     return f'url("data:image/svg+xml,{quote(svg)}")'
 
 
-def css(text: str, mode: str, blur: bool) -> str:
+def css(text: str, mode: str, blur: bool, watermark: bool = True, copy_guard: bool = True) -> str:
     blur_rule = ('html.ema-unfocused [data-testid="stApp"]{filter:blur(18px) !important;transition:filter .08s}'
                  'html.ema-unfocused body::after{content:"Content hidden while this window is not in focus";position:fixed;inset:0;'
                  'display:flex;align-items:center;justify-content:center;font:600 18px Inter,Arial,sans-serif;color:#d9a441;z-index:2147483647}'
                  if blur else "")
+    wm_rule = (f'[data-testid="stApp"]::after{{content:"";position:fixed;inset:0;pointer-events:none;z-index:999990;'
+               f'background-image:{watermark_svg(text, mode)};background-repeat:repeat}}' if watermark else "")
+    guard_rule = ('[data-testid="stApp"]{-webkit-user-select:none;user-select:none}'
+                  '[data-testid="stApp"] input,[data-testid="stApp"] textarea{-webkit-user-select:text;user-select:text}'
+                  '@media print{html,body{background:#fff !important}body>*{display:none !important}'
+                  'body::before{content:"Printing is disabled for this app.";display:block;padding:40px;font:600 20px Arial,sans-serif;color:#000}}'
+                  if copy_guard else "")
     return (
         "<style>"
-        f'[data-testid="stApp"]::after{{content:"";position:fixed;inset:0;pointer-events:none;z-index:999990;background-image:{watermark_svg(text, mode)};background-repeat:repeat}}'
+        f"{wm_rule}"
         'div[data-testid="stElementContainer"]:has(#ema-wm),div[data-testid="stElementContainer"]:has(#ema-protect){display:none !important}'
-        '[data-testid="stApp"]{-webkit-user-select:none;user-select:none}'
-        '[data-testid="stApp"] input,[data-testid="stApp"] textarea{-webkit-user-select:text;user-select:text}'
-        '@media print{html,body{background:#fff !important}body>*{display:none !important}'
-        'body::before{content:"Printing is disabled for this app.";display:block;padding:40px;font:600 20px Arial,sans-serif;color:#000}}'
-        f"{blur_rule}"
+        f"{guard_rule}{blur_rule}"
         '</style><span id="ema-wm"></span>'
     )
 
@@ -90,18 +98,18 @@ JS = """
 <div id="ema-protect"></div>
 <script>
 (function () {
-  if (window.__emaProtect) { window.__emaProtect.blur = %(blur)s; return; }
-  const P = window.__emaProtect = { blur: %(blur)s };
+  if (window.__emaProtect) { window.__emaProtect.blur = %(blur)s; window.__emaProtect.guard = %(guard)s; return; }
+  const P = window.__emaProtect = { blur: %(blur)s, guard: %(guard)s };
   const root = document.documentElement;
   const editable = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA)$/.test(el.tagName));
-  document.addEventListener("contextmenu", (e) => e.preventDefault(), true);
-  ["copy", "cut", "dragstart"].forEach((t) => document.addEventListener(t, (e) => { if (!editable(e.target)) e.preventDefault(); }, true));
+  document.addEventListener("contextmenu", (e) => { if (P.guard) e.preventDefault(); }, true);
+  ["copy", "cut", "dragstart"].forEach((t) => document.addEventListener(t, (e) => { if (P.guard && !editable(e.target)) e.preventDefault(); }, true));
   document.addEventListener("keydown", (e) => {
     const k = (e.key || "").toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && (k === "p" || k === "s")) { e.preventDefault(); e.stopPropagation(); }
+    if (P.guard && (e.ctrlKey || e.metaKey) && (k === "p" || k === "s")) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   document.addEventListener("keyup", (e) => {
-    if (e.key === "PrintScreen") {
+    if (P.guard && e.key === "PrintScreen") {
       try { navigator.clipboard.writeText(" "); } catch (err) {}
       root.classList.add("ema-unfocused"); setTimeout(() => { if (document.hasFocus()) root.classList.remove("ema-unfocused"); }, 1200);
     }
@@ -115,7 +123,7 @@ JS = """
   window.addEventListener("blur", hide);
   window.addEventListener("focus", show);
   document.addEventListener("visibilitychange", () => { document.hidden ? hide() : show(); });
-  window.addEventListener("beforeprint", () => root.classList.add("ema-unfocused"));
+  window.addEventListener("beforeprint", () => { if (P.guard) root.classList.add("ema-unfocused"); });
   window.addEventListener("afterprint", show);
 })();
 </script>
@@ -123,8 +131,12 @@ JS = """
 
 
 def apply(mode: str) -> None:
-    """Call once per run, after the sign-in gate, before the page renders."""
-    blur = setting("blur_on_unfocus", "EMA_PROTECT_BLUR", True)
-    text = label(st.session_state.get("_auth_user"), session_tag())
-    st.markdown(css(text, mode, blur), unsafe_allow_html=True)
-    st.html(JS % {"blur": "true" if blur else "false"}, unsafe_allow_javascript=True)
+    """Call once per run, after the sign-in gate, before the page renders. Every deterrent is opt-in (see the module docstring)."""
+    blur = setting("blur_on_unfocus", "EMA_PROTECT_BLUR", False)
+    watermark = setting("watermark", "EMA_PROTECT_WATERMARK", False)
+    guard = setting("copy_guard", "EMA_PROTECT_COPY", False)
+    text = label(st.session_state.get("_auth_user"), session_tag())     # the access log line is written either way
+    if not (blur or watermark or guard):
+        return
+    st.markdown(css(text, mode, blur, watermark, guard), unsafe_allow_html=True)
+    st.html(JS % {"blur": "true" if blur else "false", "guard": "true" if guard else "false"}, unsafe_allow_javascript=True)

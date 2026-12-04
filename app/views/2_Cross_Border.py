@@ -44,7 +44,8 @@ with top:
              "Bulgaria is part of the single day-ahead coupling (SDAC). When interconnectors have spare capacity the zones clear at the same price; "
              f"when they congest, prices split. Coupled = |spread| below €{T.COUPLED_TOL:.0f}/MWh.",
              headline=(f"In the selected period BG cleared at the same price as <b>{NAME[best]}</b> in <b>{shares[best]:.0f}%</b> of hours but only "
-                       f"<b>{shares[worst]:.0f}%</b> with {NAME[worst]}; coupling with Romania is <b>{shares.get('RO', np.nan) - hist.get('RO', np.nan):+.0f} pp</b> versus its full history."
+                       f"<b>{shares[worst]:.0f}%</b> with {NAME[worst]}. Coupling with Romania is <b>{abs(shares['RO'] - hist['RO']):.0f} percentage points "
+                       f"{'below' if shares['RO'] < hist['RO'] else 'above'}</b> its full-history average."
                        if "RO" in shares else ""))
 
 # --- KPIs --------------------------------------------------------------------------------------------------------------------
@@ -54,7 +55,7 @@ for col, z in zip(k, nb):
           delta=T.delta_chip(shares[z] - hist[z], " pp", good_when_up=True, digits=0), help=f"Share of hours with |BG − {z}| below €{T.COUPLED_TOL:.0f}/MWh.")
 if "net_import" in m:
     ni = m["net_import"].loc[start:]
-    T.kpi(k[-1], "Net position", f"{ni.mean():+,.0f} MW", "importer" if ni.mean() > 0 else "net exporter", spark=m["net_import"].resample("W").mean().tail(60), spark_color=T.AQUA,
+    T.kpi(k[-1], "Net position", f"{ni.mean():+,.0f} MW".replace("-", "−"), "net importer" if ni.mean() > 0 else "net exporter", spark=m["net_import"].resample("W").mean().tail(60), spark_color=T.AQUA,
           help="Average physical net import into Bulgaria (positive) or export (negative).")
 
 # --- map + price lines ----------------------------------------------------------------------------------------------------------
@@ -111,7 +112,7 @@ with T.card(f"On average BG was {abs(mean_sp[max(mean_sp, key=lambda z: abs(mean
 
 c1, c2 = st.columns(2)
 mo = 100 * coupled.resample("MS").mean()
-with c1, T.card(f"Coupling with Romania {'fell' if mo['RO'].iloc[-1] < mo['RO'].dropna().iloc[:-1].tail(12).mean() else 'held'} to {mo['RO'].iloc[-1]:.0f}% in the latest month"
+with c1, T.card(f"Coupling with Romania {'fell to' if mo['RO'].iloc[-1] < mo['RO'].dropna().iloc[:-1].tail(12).mean() else 'held at'} {mo['RO'].iloc[-1]:.0f}% in the latest month"
                 if "RO" in mo else "Market coupling convergence", f"Share of hours each month with |BG − neighbour| < €{T.COUPLED_TOL:.0f}",
                 T.legend_html([(z, T.ZONE[z]) for z in nb])):
     fig = go.Figure()
@@ -157,7 +158,8 @@ if "net_import" in m and flows:
     T.section("Physical flows", "ENTSO-E cross-border physical flows (MW)")
     c1, c2 = st.columns([1.6, 1])
     ni_w = m["net_import"].loc[start:].resample("W" if period != "Last 30 days" else "D").mean()
-    with c1, T.card(f"Bulgaria was a net {'importer' if ni_w.mean() > 0 else 'exporter'} on average ({ni_w.mean():+,.0f} MW)", "Net physical import into Bulgaria · weekly average · above zero = importing",
+    ni_mean = m["net_import"].loc[start:].mean()                       # hourly mean, the same number as the KPI above
+    with c1, T.card(f"Bulgaria was a net {'importer' if ni_mean > 0 else 'exporter'} on average ({ni_mean:+,.0f} MW)".replace("(-", "(−"), "Net physical import into Bulgaria · weekly average · above zero = importing",
                     T.legend_html([("Import", T.UP), ("Export", T.DOWN)], "box")):
         fig = go.Figure(go.Bar(x=ni_w.index, y=ni_w, name="net import", marker=dict(color=np.where(ni_w > 0, T.UP, T.DOWN), cornerradius=2),
                                hovertemplate="%{x|%d %b %Y}: <b>%{y:+,.0f} MW</b><extra></extra>"))
