@@ -124,6 +124,8 @@ def entsoe_jobs(client) -> dict[str, Callable]:
     jobs[f"load_forecast/{bg}"] = lambda s, e: client.query_load_forecast(bg, start=s, end=e)
     jobs[f"wind_solar_forecast/{bg}"] = lambda s, e: client.query_wind_and_solar_forecast(bg, start=s, end=e)
     jobs[f"generation/{bg}"] = lambda s, e: client.query_generation(bg, start=s, end=e)
+    # weekly reservoir and hydro storage level (MWh), published 3 working days after the week (surge experiment, Step 3b)
+    jobs[f"hydro_storage/{bg}"] = lambda s, e: client.query_aggregate_water_reservoirs_and_hydro_storage(bg, start=s, end=e)
     # day-ahead net transfer capacities (published before the auction) on the two SDAC-coupled borders
     for n in ("RO", "GR"):
         jobs[f"ntc/{n}_to_{bg}"] = lambda s, e, n=n: client.query_net_transfer_capacity_dayahead(n, bg, start=s, end=e)

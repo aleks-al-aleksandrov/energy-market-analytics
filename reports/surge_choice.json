@@ -1,0 +1,66 @@
+{
+  "winner": null,
+  "passing": [],
+  "stage": "none passed",
+  "next_step": "production unchanged",
+  "rule": "CV MAE at least 0.1 EUR/MWh lower than base and Diebold-Mariano p < 0.05; lowest CV MAE wins",
+  "cv_months": "2024-07..2026-07",
+  "preregistration": "docs/experiments/2026-12-surge-signals.md",
+  "cv": {
+    "base": {
+      "mae": 22.861,
+      "spike_mae": 97.93,
+      "dm_p": null
+    },
+    "stress": {
+      "mae": 22.879,
+      "spike_mae": 96.66,
+      "dm_p": 0.8285
+    },
+    "genmix": {
+      "mae": 22.729,
+      "spike_mae": 97.84,
+      "dm_p": 0.3609
+    },
+    "hydro": {
+      "mae": 23.017,
+      "spike_mae": 98.22,
+      "dm_p": 0.1629
+    },
+    "all": {
+      "mae": 22.786,
+      "spike_mae": 97.53,
+      "dm_p": 0.5752
+    }
+  },
+  "features": {
+    "stress": [
+      "reg_d1_mean_max",
+      "reg_d1_max",
+      "reg_momentum",
+      "bg_momentum",
+      "reg_d1_spread",
+      "coupled_RO_d1",
+      "coupled_GR_d1"
+    ],
+    "genmix": [
+      "gen_d2_nuclear",
+      "gen_d2_lignite",
+      "gen_d2_gas",
+      "gen_d2_hydro_res",
+      "gen_d2_hydro_ror",
+      "gen_d2_storage_net",
+      "gen_d2_nuclear_avail",
+      "gen_d2_lignite_avail"
+    ],
+    "hydro": [
+      "hydro_storage",
+      "hydro_storage_chg4w"
+    ]
+  },
+  "coverage_min": {
+    "stress": 1.0,
+    "genmix": 0.0,
+    "hydro": 1.0
+  }
+}

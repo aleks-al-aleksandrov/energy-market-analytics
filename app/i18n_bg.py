@@ -1487,3 +1487,25 @@ for _k, _v in {
         '<b>Пиковите часове са мястото, където моделът на живо изостава.</b> В историческия тест ансамбълът превъзхождаше наивната прогноза с {0}% общо и с {1}% в най-скъпите 5 % от часовете. За {2} дни на живо е {3}% общо и {4}% в тези часове (грешка €{5}/MWh). По-доброто справяне със скоковете е следващата цел, оценявана по тази таблица.',
 }.items():
     BG[_k] = _v
+
+# --- surge-signal test (src/surge_experiment.py) --------------------------------------------------------------------------------
+for _k, _v in {
+    'Test: new signals for price surges': 'Тест: нови сигнали за ценови скокове',
+    'Regional tightness, generation mix and hydro storage added to LightGBM; rules registered and committed before the run, CV months only':
+        'Регионално напрежение, производствен микс и водни запаси, добавени към LightGBM; правилата са записани и публикувани преди изпълнението, само месеците от кръстосаната проверка',
+    'Production features': 'Текущи признаци',
+    '+ regional tightness (7)': '+ регионално напрежение (7)',
+    '+ generation mix two days back (8)': '+ производствен микс отпреди два дни (8)',
+    '+ hydro storage (2)': '+ водни запаси (2)',
+    '+ all three': '+ и трите',
+    'Variant': 'Вариант',
+    'CV spike error (€)': 'CV грешка при пикове (€)',
+    'Oct 2026 MAE (€)': 'MAE окт. 2026 (€)',
+    'Nov 2026 MAE (€)': 'MAE ноем. 2026 (€)',
+    '<b>No new signal adopted.</b> The best variant, {}, was €{}/MWh better on the CV months, but the difference is not significant (p = {}). None of the variants lowered the error on the most expensive hours by more than €{}/MWh, and in the October surge the production features still ran €{}/MWh too low on average. Surges are not explained by these inputs; the next step is a band whose upper side reaches them.':
+        '<b>Не е приет нов сигнал.</b> Най-добрият вариант, {0}, беше по-добър с €{1}/MWh в месеците от кръстосаната проверка, но разликата не е значима (p = {2}). Нито един вариант не намали грешката в най-скъпите часове с повече от €{3}/MWh, а при скока през октомври текущите признаци пак бяха средно с €{4}/MWh твърде ниско. Скоковете не се обясняват с тези входове; следващата стъпка е интервал, чиято горна граница ги достига.',
+    '<b>Stage 1 passed: {}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.':
+        '<b>Първият етап е преминат: {0}.</b> Следва втори етап, тест в целия ансамбъл, преди промяна в текущия модел.',
+    'Surge signals (regional tightness, generation mix, hydro)': 'Сигнали за скокове (регионално напрежение, производствен микс, водни запаси)',
+}.items():
+    BG[_k] = _v

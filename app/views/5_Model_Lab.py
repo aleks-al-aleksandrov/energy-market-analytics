@@ -513,6 +513,35 @@ with tab3:
         else:
             _nm = _ll[lec["level_correction"]]
             T.takeaway(tr(f"<b>Adopted: {_nm}</b>, by the rule fixed before the run.").replace(_nm, tr(_nm)), "action")
+    se, sec = T.load_csv("surge_experiment.csv"), T.load_json("surge_choice.json")
+    if se is not None and sec is not None:
+        T.section("Test: new signals for price surges", anchor="surge-test",
+                  subtitle="Regional tightness, generation mix and hydro storage added to LightGBM; rules registered and committed before the run, CV months only")
+        _sl = {"base": "Production features", "stress": "+ regional tightness (7)", "genmix": "+ generation mix two days back (8)",
+               "hydro": "+ hydro storage (2)", "all": "+ all three"}
+        _w = {"cv": "CV Jul 2024 - Jul 2026", "oct": "Surge Oct 2026", "nov": "Nov 2026"}
+        _p = se.pivot(index="variant", columns="window", values=["mae", "spike_mae", "dm_p"])
+        out = pd.DataFrame({"CV MAE (€)": _p[("mae", _w["cv"])], "CV spike error (€)": _p[("spike_mae", _w["cv"])],
+                            "CV p-value": _p[("dm_p", _w["cv"])], "Oct 2026 MAE (€)": _p[("mae", _w["oct"])],
+                            "Nov 2026 MAE (€)": _p[("mae", _w["nov"])]}).reindex(list(_sl))
+        out.index = [tr(_sl[i]) for i in out.index]
+        out.index.name = tr("Variant")
+        T.table(out, fmt={"CV MAE (€)": "{:.2f}", "CV spike error (€)": "{:.1f}", "CV p-value": "{:.3f}",
+                          "Oct 2026 MAE (€)": "{:.1f}", "Nov 2026 MAE (€)": "{:.1f}"},
+                highlight=tr(_sl.get(sec["winner"] or "base", "")))
+        _cv = se[se.window == _w["cv"]].set_index("variant")
+        _oct = se[se.window == _w["oct"]].set_index("variant")
+        if not sec["winner"]:
+            _best = _cv.drop(index="base")["mae"].idxmin()
+            _bn = _sl[_best]
+            T.takeaway(tr(f"<b>No new signal adopted.</b> The best variant, {_bn}, was €{-_cv.loc[_best, 'delta_vs_base']:.2f}/MWh "
+                          f"better on the CV months, but the difference is not significant (p = {_cv.loc[_best, 'dm_p']:.2f}). None of the "
+                          f"variants lowered the error on the most expensive hours by more than €{(_cv.loc['base', 'spike_mae'] - _cv['spike_mae'].min()):.1f}/MWh, "
+                          f"and in the October surge the production features still ran €{-_oct.loc['base', 'bias']:.0f}/MWh too low on average. "
+                          "Surges are not explained by these inputs; the next step is a band whose upper side reaches them.").replace(_bn, tr(_bn)), "insight")
+        else:
+            _nm = _sl[sec["winner"]]
+            T.takeaway(tr(f"<b>Stage 1 passed: {_nm}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.").replace(_nm, tr(_nm)), "action")
 
 # ================================================================== classifier
 with tab4:
@@ -682,7 +711,8 @@ with tab6:
             ("battery_uncertainty_choice.json", "Battery schedule using the band", lambda j: "rejected" if j.get("schedule_on") == "forecast" else "adopted", "rule"),
             ("band_retest_choice.json", "Band re-test after the live alarm", lambda j: "no change" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
             ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule"),
-            ("level_choice.json", "Daily level correction after the live slump", lambda j: "rejected" if j["level_correction"] == "production" else f"adopted: {j['level_correction']}", "rule")]
+            ("level_choice.json", "Daily level correction after the live slump", lambda j: "rejected" if j["level_correction"] == "production" else f"adopted: {j['level_correction']}", "rule"),
+            ("surge_choice.json", "Surge signals (regional tightness, generation mix, hydro)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)
