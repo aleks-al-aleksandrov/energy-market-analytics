@@ -10,7 +10,6 @@ sys.path.insert(0, str(HERE))
 import streamlit as st
 
 import auth
-import protect
 import theme as T
 from i18n import tr
 
@@ -18,7 +17,6 @@ T.bootstrap()
 auth.gate(T.login_page)
 
 st.set_page_config(page_title=tr("BG Power"), page_icon="⚡", layout="wide", initial_sidebar_state="collapsed")
-protect.apply(T.mode())          # watermark, no print/copy, blur when unfocused (deterrents, see app/protect.py)
 P = HERE / "views"
 nav = st.navigation({
     tr("Start"): [st.Page(HERE / "home.py", title=tr("Home"), icon=":material/home:", default=True),

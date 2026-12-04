@@ -1,10 +1,12 @@
 """Optional sign-in for the dashboard.
 
-Access control is on by default and fails closed: until credentials are configured nobody can sign in. For local development set EMA_AUTH_DISABLED=1 (never on a hosted copy). To turn it on,
+Access control is OFF by default (single user; the host's viewer sign-in keeps the app private). Switch it on with
+EMA_AUTH_REQUIRED=1 or `required = true` under [auth]; it then fails closed until credentials are configured. To configure it,
 put either a shared password or per-user entries in `.streamlit/secrets.toml` (Streamlit Community Cloud: App settings -> Secrets)
 or in environment variables:
 
     [auth]
+    required = true
     password = "pbkdf2_sha256$..."              # one shared password, or
     users = { alice = "pbkdf2_sha256$...", bob = "pbkdf2_sha256$..." }
 
@@ -80,10 +82,21 @@ def configured() -> bool:
     return bool(c["password"] or c["users"])
 
 
+def _required_setting() -> bool:
+    raw = os.getenv("EMA_AUTH_REQUIRED")
+    if raw is None:
+        try:
+            raw = st.secrets.get("auth", {}).get("required")
+        except Exception:       # no secrets file
+            raw = None
+    return raw is not None and str(raw).strip().lower() in ("1", "true", "yes", "on")
+
+
 def enabled() -> bool:
-    """Access control is ON unless explicitly disabled for local development. Fail closed: with no credentials configured
-    nobody gets in, so a forgotten secret can never leave a hosted copy open."""
-    return os.getenv("EMA_AUTH_DISABLED") != "1"
+    """The app's own sign-in is OFF unless switched on (EMA_AUTH_REQUIRED=1 or `required = true` under [auth]).
+    December 2026: the app has a single user and already sits behind the host's viewer sign-in (Streamlit Community Cloud,
+    private app). Once switched on it fails closed: with no credentials configured nobody gets in."""
+    return os.getenv("EMA_AUTH_DISABLED") != "1" and _required_setting()
 
 
 def verify(username: str, password: str) -> bool:

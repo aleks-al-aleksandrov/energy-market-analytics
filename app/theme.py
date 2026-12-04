@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import html
 import json
+import os
 import re
 from pathlib import Path
 
@@ -641,9 +642,14 @@ def missing(name: str) -> None:
 
 
 def downloads_allowed() -> bool:
-    """CSV downloads can be switched off for the hosted copy ([protect] downloads = false, or EMA_PROTECT_DOWNLOADS=0)."""
-    import protect
-    return protect.setting("downloads", "EMA_PROTECT_DOWNLOADS", True)
+    """CSV downloads can be switched off ([protect] downloads = false in the secrets, or EMA_PROTECT_DOWNLOADS=0)."""
+    raw = os.getenv("EMA_PROTECT_DOWNLOADS")
+    if raw is None:
+        try:
+            raw = st.secrets.get("protect", {}).get("downloads")
+        except Exception:                                    # no secrets file locally
+            raw = None
+    return True if raw is None else str(raw).strip().lower() in ("1", "true", "yes", "on")
 
 
 def download(df: pd.DataFrame, name: str, label: str = "Download CSV", key: str | None = None) -> None:

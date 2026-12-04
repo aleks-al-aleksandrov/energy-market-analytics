@@ -12,6 +12,23 @@ sys.path.insert(0, str(APP))
 import auth                                   # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _sign_in_switched_on(monkeypatch):
+    """The sign-in is off by default (single user); these tests cover it once it is switched on."""
+    monkeypatch.setenv("EMA_AUTH_REQUIRED", "1")
+
+
+def test_sign_in_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("EMA_AUTH_REQUIRED", raising=False)
+    monkeypatch.delenv("EMA_AUTH_DISABLED", raising=False)
+    monkeypatch.setattr(auth, "st", type("S", (), {"secrets": {}})())
+    assert not auth.enabled()
+    monkeypatch.setenv("EMA_AUTH_REQUIRED", "true")
+    assert auth.enabled()
+    monkeypatch.setenv("EMA_AUTH_DISABLED", "1")                          # local development override still wins
+    assert not auth.enabled()
+
+
 def test_hash_roundtrip_and_salting():
     h1, h2 = auth.make_hash("correct horse battery"), auth.make_hash("correct horse battery")
     assert h1 != h2                                           # random salt

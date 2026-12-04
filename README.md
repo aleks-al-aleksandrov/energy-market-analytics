@@ -14,7 +14,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 ![tests](https://img.shields.io/badge/tests-159%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-**[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
+**[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
 [Model card](MODEL_CARD.md) · [Notebooks](notebooks/)
 
 <img src="reports/figures/dashboard_home.png" alt="Home page of the dashboard: tomorrow's forecast price, headline numbers and an hour-by-hour skyline" width="900">
@@ -66,7 +66,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   helpers (`theme.production_backtest()`, `theme.live_record()`), and every live figure leaves out the days whose forecast ran
   with missing input prices, so the Trader Brief, Forecast and Guide pages agree (22 days, MAE €49.7 vs naive €54.0). The battery
   study adds the production forecast's schedule (€101.5k per MW-year, 89 % of perfect). The watermark, copy guard and blur are
-  now off by default (see [Screen-capture deterrents](#screen-capture-deterrents)). Smaller fixes: the weather page no longer
+  now off by default (and later removed; see [Access](#access)). Smaller fixes: the weather page no longer
   says perfect weather "improves" the error (it was €0.09 worse, within noise); Model Lab marks a significantly *worse* model
   as worse instead of "not significant"; the daily TTF figure uses the daily snapshots (it had stopped at 8 November);
   signs use a real minus; the ensemble-member comparison waits for 7 common live days; and the Trader Brief's action list,
@@ -144,9 +144,12 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   generation mix, its production-based carbon intensity (IPCC life-cycle factors) and its renewable and carbon-free shares, plus whether the
   cleanest hours are also the cheapest (`src/grid.py`). The idea of an hour-by-hour grid view comes from public grid maps such as
   Electricity Maps; the page, data and method here are this project's own.
+- **Access, simplified (single user):** the app's own sign-in is now off by default and the screen-capture deterrents
+  (watermark, copy block, blur) are removed; the private Streamlit app and private repository remain the access control.
+  The page background is flat, without the glow. See [Access](#access).
 - **Security**: sign-in lock-out shared by every session (a page reload no longer resets it), doubling locks, a pause after a burst of
-  failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; optional screen-capture deterrents,
-  off by default (see [Screen-capture deterrents](#screen-capture-deterrents)), an optional switch to hide CSV downloads, three vulnerable pins bumped
+  failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; optional screen-capture deterrents
+  (since removed), an optional switch to hide CSV downloads, three vulnerable pins bumped
   (tornado, mlflow, soupsieve), a CI job with `pip-audit` and a gitleaks secret scan, and weekly Dependabot updates.
 
 ## What changed in November 2026
@@ -234,10 +237,10 @@ More in [Dashboard details](#dashboard-details).
 git clone https://github.com/aleks-al-aleksandrov/energy-market-analytics.git
 cd energy-market-analytics
 pip install -r app/requirements.txt
-EMA_AUTH_DISABLED=1 streamlit run app/dashboard.py        # Windows PowerShell: $env:EMA_AUTH_DISABLED=1; streamlit run app/dashboard.py
+streamlit run app/dashboard.py
 ```
 
-`EMA_AUTH_DISABLED=1` switches the sign-in off for local work only. Never set it on a hosted copy.
+The app's own sign-in is off unless you switch it on (see [Access](#access)).
 
 **Run the web app or the API** (both read the same published payloads):
 
@@ -589,40 +592,23 @@ from the forecast and light up the dial and ribbon. A month-by-month animation s
 is a small game: schedule a 1 MW / 2 MWh battery for a past day, then see it settled against LightGBM, the naive forecaster and perfect
 foresight; the scoreboard warns that a handful of rounds proves nothing.
 
-### Sign-in
+### Access
 
-On by default and **fail-closed** (`app/auth.py`): until credentials exist in Secrets (or `EMA_AUTH_*` variables) nobody can sign in, so a
-forgotten secret never leaves a hosted copy open. Create a hash with `python -m src.make_password_hash` and put it in
-`.streamlit/secrets.toml` (Streamlit Community Cloud: *App settings, Secrets*):
+The app has a single user, so it relies on the host's access control: the repository is private and the Streamlit Community
+Cloud app only opens for viewers its owner has invited (Streamlit's own sign-in). There is no watermark, copy block or blur.
+
+The app's own password screen (`app/auth.py`) is **off by default**. To share the app more widely, switch it on in
+`.streamlit/secrets.toml` (Streamlit Community Cloud: *App settings, Secrets*) with a hash from `python -m src.make_password_hash`:
 
 ```toml
 [auth]
+required = true
 users = { alice = "pbkdf2_sha256$...", bob = "pbkdf2_sha256$..." }   # or: password = "pbkdf2_sha256$..." for one shared password
 ```
 
-Passwords are checked as salted PBKDF2-SHA256 hashes (240,000 iterations) with a constant-time comparison; failed attempts are slowed down and
-locked for 60 s after five. This keeps casual visitors out. It does **not** hide files that are in a public repository, so keep the
-repository private (and use the host's own viewer allow-list) if the data matters. `.streamlit/secrets.toml` is git-ignored.
-
-### Screen-capture deterrents
-
-All deterrents are **off by default** (`app/protect.py`). Every sign-in still writes an access line with a short session tag to
-the server log (`access user=... tag=...`). Each deterrent can be switched on in Secrets or with an environment variable:
-
-```toml
-[protect]
-watermark = true         # faint name / time / session tag over every page (EMA_PROTECT_WATERMARK=1)
-copy_guard = true        # blank print and Save as PDF, no copy or right-click menu (EMA_PROTECT_COPY=1)
-blur_on_unfocus = true   # blur the page while the window is not in focus (EMA_PROTECT_BLUR=1)
-downloads = false        # optional: hide every "Download CSV" button
-```
-
-A web page cannot stop the operating system, a screen recorder or a phone camera from capturing the screen, so these make a capture
-traceable and less useful; they do not make it impossible. The blur also blurs your own screen share whenever another window has focus.
-
-Sessions sign out after 30 minutes without activity and after 12 hours in any case (`EMA_SESSION_IDLE_MIN`, `EMA_SESSION_MAX_H`).
-Failed sign-ins lock that account for every session, doubling up to 15 minutes; a burst of failures across accounts pauses sign-in briefly.
-
+Once on, it fails closed (no credentials, nobody gets in), checks salted PBKDF2-SHA256 hashes with a constant-time comparison, locks
+an account for every session after repeated failures (doubling up to 15 minutes), and signs sessions out after 30 minutes idle or
+12 hours. `[protect] downloads = false` (or `EMA_PROTECT_DOWNLOADS=0`) hides the download buttons.
 
 ## Data
 
@@ -722,7 +708,7 @@ src/
   export_api.py        writes the payloads to reports/api/v1/ for static hosting
 api/                   FastAPI service over the same payloads (optional API key; refuses to start open in hosted mode)
 web/                   Next.js front end: Tomorrow, Battery, Track record, Market, Model (English/Bulgarian, dark/light, sign-in gate)
-app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (sign-in), protect.py (optional watermark, copy guard and blur; all off by default), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
+app/                   Streamlit dashboard: dashboard.py (router), home.py, overview.py, views/ (9 pages), auth.py (optional sign-in, off by default), theme.py (header, palettes), style.css + style_light.css, i18n.py + i18n_bg.py (English/Bulgarian), signature.py (market clock, ribbon, Ask the market)
 notebooks/             01 data quality · 02 insights · 03 forecasting · 04 ML deep dive · 04b weather · 05 battery
 reports/               all results the dashboard reads (CSV / Parquet / figures)
 tests/                 leakage, evaluation maths, walk-forward, battery, Monte Carlo, validation, translation and palette checks, dashboard smoke (every page in English/dark and Bulgarian/light)
