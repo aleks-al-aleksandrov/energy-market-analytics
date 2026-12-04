@@ -2,15 +2,15 @@
   "method": "aci",
   "gamma": 0.1,
   "window_days": 180,
-  "alpha_lo": 0.045,
+  "alpha_lo": 0.05499999999999999,
   "alpha_hi": 0.005,
   "alpha_range": [
     0.005,
     0.5
   ],
-  "a_lo": 12.376130266664958,
-  "a_hi": 141.58439547673117,
-  "as_of": "2026-12-03",
+  "a_lo": 8.507445038084853,
+  "a_hi": 186.05210282667477,
+  "as_of": "2026-12-04",
   "rule": "adaptive conformal inference; adopted on CV months (coverage within 1 point of 80 %, better worst 30 days)",
-  "live_days_applied": 2
+  "live_days_applied": 3
 }

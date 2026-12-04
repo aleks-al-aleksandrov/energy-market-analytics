@@ -1,10 +1,10 @@
 {
-  "delivery_day": "2026-12-04",
+  "delivery_day": "2026-12-05",
   "weights": {
-    "lightgbm": 0.2584,
-    "ridge": 0.2287,
-    "level": 0.2831,
-    "lear": 0.2298
+    "lightgbm": 0.2168,
+    "ridge": 0.2512,
+    "level": 0.2649,
+    "lear": 0.267
   },
   "window_days": 14,
   "rule": "weights proportional to 1 / MAE^2 over the last 14 published days"
