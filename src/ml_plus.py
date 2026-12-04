@@ -106,7 +106,8 @@ def fit_spike_model(f: pd.DataFrame, feats: list[str]):
     dev = f[TARGET] - f["price_d1_mean"]
     ok = f[TARGET].notna() & dev.notna()
     thr = float(dev[ok].quantile(C.SPIKE_QUANTILE))
-    return make_lgbm_classifier().fit(f.loc[ok, feats], (dev[ok] > thr).astype(int)), thr
+    # unweighted, so the output is a probability (CV Brier 0.0385 vs 0.0487 balanced; src/spike_calibration.py)
+    return make_lgbm_classifier(balanced=False).fit(f.loc[ok, feats], (dev[ok] > thr).astype(int)), thr
 
 
 def run_classifiers(f: pd.DataFrame, p: pd.DataFrame, feats: list[str], months, hold_set: set,

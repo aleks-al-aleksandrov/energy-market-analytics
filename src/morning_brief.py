@@ -49,7 +49,7 @@ def compose(nd: pd.DataFrame, alarm: dict | None = None, track: pd.DataFrame | N
         c, d = _window(f, 3, True), _window(f, 3, False)
         lines.append(("Cheapest / dearest 3 h", f"{_span(hrs, c, 3)} (€{f[c:c + 3].mean():.0f}) · {_span(hrs, d, 3)} (€{f[d:d + 3].mean():.0f})"))
     sp = float(nd["spike_probability"].max())
-    level = "high" if sp > 0.5 else "medium" if sp > 0.2 else "low"
+    level = C.spike_risk_level(sp)
     lines.append(("Spike risk", f"{level} ({100 * sp:.0f}% in the riskiest hour, {hrs[int(nd['spike_probability'].to_numpy().argmax())]})"))
     gap = int(pd.to_numeric(nd.get("price_gap_hours", pd.Series([0])), errors="coerce").fillna(0).max())
     if gap > 0:

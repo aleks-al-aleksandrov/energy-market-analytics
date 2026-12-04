@@ -600,6 +600,28 @@ with tab3:
             _nm = _sv[stc["winner"]]
             T.takeaway(tr(f"<b>Stage 1 passed: {_nm}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.").replace(_nm, tr(_nm)), "action")
 
+    sr, scc = T.load_csv("spike_reliability.csv"), T.load_json("spike_calibration_choice.json")
+    if sr is not None and scc is not None:
+        T.section("Test: is the spike probability a probability?", anchor="spike-calibration",
+                  subtitle="Hours grouped by the probability the model gave them, against how often a spike really followed; CV months, rule registered before the run")
+        _rp = sr.pivot(index="band", columns="candidate", values=["hours", "mean_predicted", "observed_rate"]).reindex(sr["band"].unique())
+        out = pd.DataFrame({"Hours (before)": _rp[("hours", "balanced")], "Said (before)": _rp[("mean_predicted", "balanced")],
+                            "Happened (before)": _rp[("observed_rate", "balanced")], "Hours (now)": _rp[("hours", "plain")],
+                            "Said (now)": _rp[("mean_predicted", "plain")], "Happened (now)": _rp[("observed_rate", "plain")]})
+        out.index.name = tr("Probability band")
+        T.table(out, fmt={"Hours (before)": "{:,.0f}", "Said (before)": "{:.0%}", "Happened (before)": "{:.0%}",
+                          "Hours (now)": "{:,.0f}", "Said (now)": "{:.0%}", "Happened (now)": "{:.0%}"})
+        _cvs = scc["cv"]
+        if scc.get("adopted"):
+            _top = sr[(sr.candidate == "balanced") & (sr.band == "50%+")]
+            T.takeaway(tr(f"<b>Adopted: the classifier without class weights.</b> The old model weighted spike hours 19 times more, "
+                          f"which helps ranking but inflates the number: hours it put above 50 % (on average {_top['mean_predicted'].iloc[0]:.0%}) "
+                          f"saw a spike only {_top['observed_rate'].iloc[0]:.0%} of the time. Without the weights the Brier score fell from "
+                          f"{_cvs['balanced']['brier']:.4f} to {_cvs['plain']['brier']:.4f} (p < 0.001) and the ranking stayed as good "
+                          f"(AUC {_cvs['plain']['auc']:.3f}). Risk levels on every page now use one scale: low below 10 %, medium 10–30 %, high 30 % and above."), "action")
+        else:
+            T.takeaway(tr("<b>No change.</b> No candidate beat the current classifier by the rule fixed before the run."), "insight")
+
 # ================================================================== classifier
 with tab4:
     cm = T.load_csv("classifier_metrics.csv")
@@ -772,7 +794,8 @@ with tab6:
             ("surge_choice.json", "Surge signals (regional tightness, generation mix, hydro)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
             ("band_tail_choice.json", "Band scaled by volatility, upper-tail anchor", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
             ("surge_training_choice.json", "Training aimed at surges (recency, two-step model)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
-            ("gas_choice.json", "Gas flows from ENTSOG (demand, storage)", lambda j: f"stage 1 passed ({'surge' if j.get('surge_rule') else 'point'} rule)" if j.get("passed") else "rejected", "rule")]
+            ("gas_choice.json", "Gas flows from ENTSOG (demand, storage)", lambda j: f"stage 1 passed ({'surge' if j.get('surge_rule') else 'point'} rule)" if j.get("passed") else "rejected", "rule"),
+            ("spike_calibration_choice.json", "Spike probability without class weights", lambda j: "adopted" if j.get("adopted") else "rejected", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

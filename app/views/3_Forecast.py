@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 import theme as T
+from src import config as C
 
 T.setup("Forecast")
 top = st.container()
@@ -55,7 +57,7 @@ if nd is not None and len(nd):
         T.kpi(k[4], "vs published price", T.fmt_eur(err.abs().mean()), f"MAE · bias {err.mean():+.0f} €/MWh", delta=T.delta_chip(100 * err.mean() / nd["actual_eur_mwh"].mean(), "%"))
     else:
         sp = nd["spike_probability"].max()
-        level = "high" if sp > 0.5 else "medium" if sp > 0.2 else "low"
+        level = C.spike_risk_level(sp)
         _defn = T.tr(f"P({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'price > ' + format(nd['spike_threshold_eur'].iloc[0], '.0f')})")
         T.kpi(k[4], "Spike risk", f"{100 * sp:.0f}%", f"<span style='color:{T.RISK[level]}' aria-hidden='true'>●</span> {T.tr(level)} · {_defn}")
     T.trust_strip()                                              # live alarm + last scored day, next to tomorrow's numbers
@@ -75,7 +77,7 @@ if nd is not None and len(nd):
         if has_actual:
             fig.add_trace(go.Scatter(x=hrs, y=nd["actual_eur_mwh"], name="published", line=dict(color=T.TEXT, width=1.8), hovertemplate="published <b>%{y:.1f}</b><extra></extra>"), 1, 1)
         sp_ = nd["spike_probability"]
-        fig.add_trace(go.Bar(x=hrs, y=sp_ * 100, name="spike prob.", marker=dict(color=[T.RISK["high"] if v > .5 else T.RISK["medium"] if v > .2 else T.RISK["low"] for v in sp_], cornerradius=2),
+        fig.add_trace(go.Bar(x=hrs, y=sp_ * 100, name="spike prob.", marker=dict(color=[T.RISK[C.spike_risk_level(v)] for v in sp_], cornerradius=2),
                              hovertemplate="spike prob. <b>%{y:.0f}%</b><extra></extra>"), 2, 1)
         fig.update_yaxes(title="EUR/MWh", row=1, col=1)
         fig.update_yaxes(title="spike %", range=[0, 100], dtick=50, row=2, col=1)

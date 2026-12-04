@@ -18,6 +18,7 @@ import streamlit as st
 import theme as T
 from i18n import tr
 from src import battery as B
+from src import config as C
 
 QUESTIONS = ["When is power cheapest?", "When should I avoid it?", "Is a price spike likely?", "What would a battery earn?", "Can I trust this?"]
 
@@ -96,7 +97,7 @@ def answer(q: str, nd: pd.DataFrame) -> dict:
                           f"{100 * (w / base - 1):.0f}% above the day's average of €{base:.0f}. Avoid flexible loads then."))
     if q == QUESTIONS[2]:
         j = int(sp.argmax())
-        hot = {int(k) for k in np.where(sp >= max(0.10, 0.5 * sp.max()))[0]}
+        hot = {int(k) for k in np.where(sp >= max(C.SPIKE_RISK_MEDIUM, 0.5 * sp.max()))[0]}
         thr = float(nd["spike_threshold_eur"].iloc[0]) if "spike_threshold_eur" in nd else float("nan")
         return dict(hi=hot, hi2=set(),
                     text=(f"The highest spike risk is <b>{100 * sp[j]:.0f}%</b> at <b>{hrs[j]}</b>"

@@ -50,11 +50,13 @@ def make_lgbm(params: dict | None = None, objective: str = "regression", alpha: 
     return lgb.LGBMRegressor(objective=objective, **p)
 
 
-def make_lgbm_classifier(params: dict | None = None):
+def make_lgbm_classifier(params: dict | None = None, balanced: bool = True):
+    """balanced=True weights the rare class up (better for ranking studies, over-states the probability); the production
+    spike model uses balanced=False, adopted in docs/experiments/2026-12-spike-calibration.md."""
     import lightgbm as lgb
 
     p = {**LGBM_DEFAULT, "n_estimators": 400, **(params or {})}
-    return lgb.LGBMClassifier(objective="binary", class_weight="balanced", **p)
+    return lgb.LGBMClassifier(objective="binary", class_weight="balanced" if balanced else None, **p)
 
 
 class LevelAdjusted:

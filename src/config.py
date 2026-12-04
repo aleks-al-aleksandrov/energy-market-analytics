@@ -51,4 +51,11 @@ FIRST_TEST_MONTH = "2024-07"  # first walk-forward test month (>= 12 months of t
 
 # --- Price events -----------------------------------------------------------
 SPIKE_QUANTILE = 0.95
+# Spike-risk levels on the calibrated (unweighted) spike probability, shared by every page and the morning brief
+# (docs/experiments/2026-12-spike-calibration.md): low < 10 % (up to twice the 5 % base rate), medium 10-30 %, high >= 30 %.
+SPIKE_RISK_MEDIUM, SPIKE_RISK_HIGH = 0.10, 0.30
+
+
+def spike_risk_level(p: float) -> str:
+    return "high" if p >= SPIKE_RISK_HIGH else "medium" if p >= SPIKE_RISK_MEDIUM else "low"
 

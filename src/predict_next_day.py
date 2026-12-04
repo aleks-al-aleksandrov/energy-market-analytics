@@ -128,6 +128,15 @@ def main() -> None:
     # the point forecast (now an ensemble) must sit inside its own band: an adjustment may only ever widen the band around it
     out["p10_eur_mwh"] = np.minimum(out["p10_eur_mwh"], out["forecast_eur_mwh"])
     out["p90_eur_mwh"] = np.maximum(out["p90_eur_mwh"], out["forecast_eur_mwh"])
+    if getattr(m["spike"], "class_weight", None) == "balanced":   # one-off: calibrated spike model before the next retrain
+        try:                                  # (docs/experiments/2026-12-spike-calibration.md), same rows as the bundle
+            from src.ml_plus import fit_spike_model
+            rows = f["delivery_day"] <= pd.Timestamp(bundle["trained_until"])
+            m["spike"], bundle["spike_excess_threshold_eur"] = fit_spike_model(f[rows], bundle["features"])
+            joblib.dump(bundle, bundle_path)
+            log.info("spike model refit without class weights (calibrated probability)")
+        except Exception as exc:
+            log.warning("spike model refit skipped, balanced model used: %s", str(exc)[:120])
     out["spike_probability"] = m["spike"].predict_proba(X)[:, 1]
     if "spike_excess_threshold_eur" in bundle:   # level-relative definition: yesterday's daily mean + the P95 excess
         out["spike_threshold_eur"] = X["price_d1_mean"].to_numpy() + bundle["spike_excess_threshold_eur"]

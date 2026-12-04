@@ -113,7 +113,7 @@ BG: dict[str, str] = {
     'Recent performance of this model on days it had not seen': 'Скорошни резултати на този модел върху дни, които не е виждал',
     'What the schedule earns and the Monte Carlo revenue range.': 'Какво печели графикът и диапазонът на приходите по Монте Карло.',
     'What the 2023–2026 data say, and what a trader or analyst can do about it': 'Какво показват данните за 2023–2026 и какво може да направи търговец или анализатор',
-    'Probability that the price exceeds recent level + the training-P95 excess · thresholds: 8 % medium, 20 % high': 'Вероятност цената да надхвърли скорошното ниво + превишението от P95 при обучението · прагове: 8 % средно, 20 % високо',
+    'Probability that the price exceeds recent level + the training-P95 excess · thresholds: 10 % medium, 30 % high': 'Вероятност цената да надхвърли скорошното ниво + превишението от P95 при обучението · прагове: 10 % средно, 30 % високо',
     'Forecast with 10–90 % band · shaded bars = where a 1 MW / 2 MWh battery would charge (blue) and discharge (red)': 'Прогноза с диапазон 10–90 % · оцветените колони = кога батерия 1 MW / 2 MWh би се зареждала (синьо) и разреждала (червено)',
     "<div class='takeaway action'><span class='ti'>→</span><div><b>{}.</b> {}<br><span style='color:var(--muted)'>{}</span></div></div>": "<div class='takeaway action'><span class='ti'>→</span><div><b>{0}.</b> {1}<br><span style='color:var(--muted)'>{2}</span></div></div>",
     'Expected base price <b>€{}/MWh</b> ({}% vs the last 7 days), cheapest at <b>{}</b> (€{}) and dearest at <b>{}</b> (€{}). Highest spike probability: {}% at {}.': 'Очаквана базова цена <b>€{0}/MWh</b> ({1}% спрямо последните 7 дни), най-ниска в <b>{2}</b> (€{3}) и най-висока в <b>{4}</b> (€{5}). Най-висока вероятност за скок: {6}% в {7}.',
@@ -1674,8 +1674,8 @@ for _k, _v in {                                       # Trader Brief: rule-based
     'Band is moderate (±{}%).': 'Диапазонът е умерен (±{0}%).',
     'The point forecast is usable for sizing; keep normal risk limits.': 'Точковата прогноза е използваема за определяне на обема; запазете нормалните лимити на риска.',
     'Spike watch': 'Наблюдение за скокове',
-    'Hours above 8 % spike probability: none.': 'Часове с вероятност за скок над 8 %: няма.',
-    'Hours above 8 % spike probability: {}.': 'Часове с вероятност за скок над 8 %: {0}.',
+    'Hours at 10 % spike probability or more: none.': 'Часове с вероятност за скок 10 % или повече: няма.',
+    'Hours at 10 % spike probability or more: {}.': 'Часове с вероятност за скок 10 % или повече: {0}.',
     'Spike = price more than the P95 excess ({}).': 'Скок = цена над превишението P95 ({0}).',
     'Cheapest hour': 'Най-евтин час',
     'Cheapest forecast hour is {} at €{}.': 'Най-евтиният прогнозен час е {0} при €{1}.',
@@ -1786,4 +1786,23 @@ BG.update({
     "Gas flows from ENTSOG (demand, storage)": "Газови потоци от ENTSOG (потребление, съхранение)",
     "stage 1 passed (point rule)": "първи етап преминат (точково правило)",
     "stage 1 passed (surge rule)": "първи етап преминат (правило за скокове)",
+})
+
+# --- spike calibration (Model Lab, docs/experiments/2026-12-spike-calibration.md) ---
+BG.update({
+    "Test: is the spike probability a probability?": "Тест: вероятността за скок наистина ли е вероятност?",
+    "Hours grouped by the probability the model gave them, against how often a spike really followed; CV months, rule registered before the run":
+        "Часовете, групирани по вероятността, която моделът им даде, срещу това колко често наистина последва скок; месеци от кръстосаната проверка, правилото е записано преди изпълнението",
+    "Probability band": "Интервал на вероятността",
+    "Hours (before)": "Часове (преди)",
+    "Said (before)": "Прогноза (преди)",
+    "Happened (before)": "Случило се (преди)",
+    "Hours (now)": "Часове (сега)",
+    "Said (now)": "Прогноза (сега)",
+    "Happened (now)": "Случило се (сега)",
+    "<b>Adopted: the classifier without class weights.</b> The old model weighted spike hours 19 times more, which helps ranking but inflates the number: hours it put above 50 % (on average {}%) saw a spike only {}% of the time. Without the weights the Brier score fell from {} to {} (p < 0.001) and the ranking stayed as good (AUC {}). Risk levels on every page now use one scale: low below 10 %, medium 10–30 %, high 30 % and above.":
+        "<b>Приет: класификаторът без тегла на класовете.</b> Старият модел даваше 19 пъти по-голяма тежест на часовете със скок, което помага за подреждането, но надува числото: часовете, които той постави над 50 % (средно {0}%), имаха скок само в {1}% от случаите. Без теглата оценката на Brier спадна от {2} на {3} (p < 0.001), а подреждането остана също толкова добро (AUC {4}). Нивата на риска на всяка страница вече използват една скала: ниско под 10 %, средно 10–30 %, високо 30 % и повече.",
+    "<b>No change.</b> No candidate beat the current classifier by the rule fixed before the run.":
+        "<b>Без промяна.</b> Нито един кандидат не надмина текущия класификатор по правилото, определено преди изпълнението.",
+    "Spike probability without class weights": "Вероятност за скок без тегла на класовете",
 })

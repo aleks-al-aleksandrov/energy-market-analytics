@@ -15,6 +15,7 @@ import streamlit as st
 import theme as T
 from i18n import tr
 from src import battery as B
+from src import config as C
 
 T.setup("Trader Brief")
 nd = T.load_csv("forecast_next_day.csv")
@@ -54,7 +55,7 @@ peak = f[7:19].mean() if len(f) >= 19 else f.mean()
 T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak), f"{(peak - base) / base * 100:+.0f}% vs base")
 T.kpi(k[2], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), f"{hrs[int(f.argmin())]} low → {hrs[int(f.argmax())]} high")
 T.kpi(k[3], "Uncertainty", f"±{band_rel * 50:.0f}%", f"10–90 % band is {np.mean(p90 - p10):.0f} EUR wide")
-level = "high" if spike.max() > 0.2 else "medium" if spike.max() > 0.08 else "low"
+level = C.spike_risk_level(spike.max())
 T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
 T.trust_strip()                                                  # how far to trust it, before the chart
 
@@ -77,13 +78,13 @@ with T.card(f"Tomorrow: a €{f.max() - f.min():.0f} intraday spread, {'enough' 
 
 
 # 24-hour risk strip: spike probability per hour, coloured by the same thresholds as the KPI
-with T.card("Spike risk by hour", "Probability that the price exceeds recent level + the training-P95 excess · thresholds: 8 % medium, 20 % high",
+with T.card("Spike risk by hour", "Probability that the price exceeds recent level + the training-P95 excess · thresholds: 10 % medium, 30 % high",
             T.legend_html([("Low", T.RISK["low"]), ("Medium", T.RISK["medium"]), ("High", T.RISK["high"])], "box")):
-    lvl_of = lambda v: "high" if v > 0.2 else "medium" if v > 0.08 else "low"
+    lvl_of = C.spike_risk_level
     fig = go.Figure(go.Bar(x=hrs, y=100 * spike, marker=dict(color=[T.RISK[lvl_of(v)] for v in spike], cornerradius=3),
                            customdata=[lvl_of(v) for v in spike],
                            hovertemplate="%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>"))
-    fig.add_hline(y=8, line=dict(color=T.MUTED, width=1, dash="dot"))
+    fig.add_hline(y=100 * C.SPIKE_RISK_MEDIUM, line=dict(color=T.MUTED, width=1, dash="dot"))
     fig.update_layout(hovermode="closest")
     fig.update_xaxes(title="hour (local)", type="category", dtick=2, showspikes=False)
     fig.update_yaxes(title="spike probability (%)", rangemode="tozero")
@@ -127,8 +128,8 @@ if band_rel > 0.25:
     actions.append(("Hedging", f"Wide band (±{band_rel * 50:.0f}% of the price).", "Do not rely on the point forecast; hedge more of the open position or cut size."))
 else:
     actions.append(("Hedging", f"Band is moderate (±{band_rel * 50:.0f}%).", "The point forecast is usable for sizing; keep normal risk limits."))
-hot = [hrs[i] for i in range(len(spike)) if spike[i] > 0.08]
-actions.append(("Spike watch", f"Hours above 8 % spike probability: {', '.join(hot) if hot else 'none'}.",
+hot = [hrs[i] for i in range(len(spike)) if spike[i] >= C.SPIKE_RISK_MEDIUM]
+actions.append(("Spike watch", f"Hours at 10 % spike probability or more: {', '.join(hot) if hot else 'none'}.",
                 f"Spike = price more than the P95 excess ({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'recent level + excess'})."))
 lowest = int(f.argmin())
 actions.append(("Cheapest hour", f"Cheapest forecast hour is {hrs[lowest]} at €{f[lowest]:.0f}.",

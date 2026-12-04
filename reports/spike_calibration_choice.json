@@ -1,0 +1,38 @@
+{
+  "spike_probability": "plain",
+  "adopted": true,
+  "risk_levels": {
+    "low": "< 10 %",
+    "medium": "10-30 %",
+    "high": ">= 30 %"
+  },
+  "rule": "lowest CV Brier score; replaces balanced only with Diebold-Mariano p < 0.05 (squared error, daily blocks)",
+  "cv_months": "2024-07..2026-07",
+  "preregistration": "docs/experiments/2026-12-spike-calibration.md",
+  "prior_ratio_last_fold": 0.05263,
+  "cv": {
+    "balanced": {
+      "brier": 0.04867,
+      "log_loss": 0.16488,
+      "auc": 0.94197,
+      "mean_p": 0.09801,
+      "event_rate": 0.06488
+    },
+    "balanced_prior": {
+      "brier": 0.04212,
+      "log_loss": 0.17757,
+      "auc": 0.94197,
+      "mean_p": 0.0308,
+      "event_rate": 0.06488,
+      "dm_p": 0.00641
+    },
+    "plain": {
+      "brier": 0.0385,
+      "log_loss": 0.13895,
+      "auc": 0.94513,
+      "mean_p": 0.05527,
+      "event_rate": 0.06488,
+      "dm_p": 0.0
+    }
+  }
+}
