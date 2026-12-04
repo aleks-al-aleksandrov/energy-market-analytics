@@ -824,6 +824,47 @@ def excluded_note(rec: dict) -> str:
                              else f"{n} days left out of the live scores: the forecasts ran with missing input prices.")
 
 
+def _pct(x: float) -> str:
+    return f"{x:+.0f}%".replace("-", "−")
+
+
+def trust_strip() -> None:
+    """Two tiles next to tomorrow's forecast: the pre-set live alarm (src/live_alarm.py) and the last scored live day.
+
+    Both read the same files as the live track record, so the numbers match the rest of the dashboard."""
+    al, live, bt = load_json("live_alarm.json") or {}, live_record(), production_backtest()
+    status = al.get("status")
+    if status not in ("ok", "watch", "retest") and not live:
+        return
+    global _card_n
+    _card_n += 1
+    with st.container(key=f"trust_{_card_n}"):
+        k = st.columns(2)
+    if status in ("ok", "watch", "retest"):
+        icon, word, color = {"ok": ("✓", "On track", P.STATUS["good"]), "watch": ("!", "Watch", P.STATUS["warning"]),
+                             "retest": ("✕", "Re-test", P.STATUS["critical"])}[status]
+        bts = f"{100 * al['backtest_skill']:.0f}%" if al.get("backtest_skill") is not None else "—"
+        facts = (tr(f"Live skill {_pct(100 * al['skill'])} vs naive over {al['days']} days (back-test {bts}).") + " "
+                 + tr(f"The band held {100 * al['coverage']:.0f}% of hours (target 80 %)."))
+        advice = {"ok": "Live errors are in line with the back-test.",
+                  "watch": "Use the band with care: it has been too narrow lately.",
+                  "retest": "Treat the band as too narrow and the point forecast as a rough guide; a re-test is under way."}[status]
+        kpi(k[0], "Confidence · live check", f"<span class='status-ic' style='color:{color};-webkit-text-fill-color:{color}' aria-hidden='true'>{icon}</span> {tr(word)}",
+            f"{facts} {tr(advice)}", help="A rule fixed on 2 Dec 2026, before it was computed on live data. Details in the live track record.")
+    if live:
+        last = live["frame"].sort_values("delivery_day").iloc[-1]
+        m, n = float(last["mae_model"]), float(last["mae_naive"])
+        b = float(last["bias"])
+        verdict = tr("closer to the price than the naive baseline") if m < n else tr("further from the price than the naive baseline")
+        side = tr(f"forecast €{abs(b):.0f} too low on average") if b > 0 else tr(f"forecast €{abs(b):.0f} too high on average")
+        sub = (f"{tr(f'naive €{n:.1f}')} · {verdict} · {side} · "
+               + tr(f"band held {100 * float(last['coverage_10_90']):.0f}% of hours"))
+        kpi(k[1], tr(f"Last scored day · {pd.Timestamp(last['delivery_day']):%a %d %b}"), fmt_eur(m), sub,
+            delta=delta_chip(100 * (m - n) / n, "% vs naive", good_when_up=False),
+            spark=live["frame"].sort_values("delivery_day")["mae_model"].tail(14).to_numpy(),
+            help="Mean absolute error of the live forecast on the most recent delivery day with published prices. The sparkline shows the last 14 scored days.")
+
+
 def load_json(name: str) -> dict | None:
     p = REPORTS / name
     return json.loads(p.read_text()) if p.exists() else None

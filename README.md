@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-157%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-159%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 157 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 159 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -104,6 +104,16 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **None passed** the usual rule (CV MAE at least €0.1/MWh lower and DM p < 0.05). The best, generation mix, was €0.13 better
   on CV (p 0.36), and no variant cut the CV spike error by more than €1.3/MWh. In the October surge the LightGBM member (production features) ran €29/MWh low on average, and the new inputs did not close that gap. Disclosed: the battery-storage feature had no data in
   the CV period, so generation mix effectively tested 7 features.
+- **Band that follows volatility and reaches surges, pre-registered, tested and rejected** (`src/band_tail_experiment.py`,
+  [registration](docs/experiments/2026-12-band-volatility-tail.md), committed before the run). Four variants ran through the
+  production adaptive update: scores scaled by last week's price volatility or by the ensemble's recent error, an upper edge
+  anchored at the highest member forecast, and both. Same rule as the earlier band tests (CV months only). **None passed**:
+  all reach 80 % on CV, but none lifts the worst 30-day coverage (best 73.2 % vs 73.1 %), and the scaled ones are 3–4 % wider.
+  On the most expensive 5 % of CV hours every variant covers only 55–58 %, and on the 12 live days with a logged band it is 0 %. So surges are a
+  forecast-level problem: a band built from past errors cannot reach them. Production unchanged.
+- **Trust signals next to tomorrow's forecast** (Forecast and Trader brief): a confidence tile driven by the pre-set live
+  alarm (on track / watch / re-test, with the live skill and band coverage behind it), and the last scored day's error
+  against the naive baseline with a 14-day trend. Both read the same files as the live track record.
 - **Excel download of tomorrow's forecast**: hourly and 15-minute sheets plus an "About" sheet; it follows the same switch
   as the CSV downloads.
 - **Two live-record failures found and fixed.**

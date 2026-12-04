@@ -1701,3 +1701,43 @@ for _k, _v in {
 _one_sentence = 'In the selected period BG cleared at the same price as <b>{}</b> in <b>{}%</b> of hours but only <b>{}%</b> with {}.'
 BG[_one_sentence] = BG.pop(_one_sentence)
 BG['Generated {}'] = BG.pop('Generated {}')
+for _k, _v in {                                       # band test: volatility scaling and upper-tail anchor (src/band_tail_experiment.py)
+    'Test: a band that follows volatility and reaches surges': 'Тест: диапазон, който следва волатилността и достига скоковете',
+    'Width scaled by recent volatility or recent error, upper edge anchored at the highest member; rules registered before the run, CV months only':
+        'Ширина, мащабирана по скорошната волатилност или грешка, горна граница при най-високия модел; правилата са записани преди изпълнението, само месеци от кръстосаната проверка',
+    'Production (step 0.10)': 'Текущ (стъпка 0.10)',
+    'Scaled by 7-day price volatility': 'Мащабиран по 7-дневната волатилност на цената',
+    'Scaled by 7-day forecast error': 'Мащабиран по 7-дневната грешка на прогнозата',
+    'Upper edge at the highest member': 'Горна граница при най-високия модел',
+    'Upper edge + error scaling': 'Горна граница + мащабиране по грешка',
+    'CV spike-hour coverage': 'CV покритие в пиковите часове',
+    '<b>No change.</b> No variant passed the rule on the CV months. Scaling by volatility or recent error made the band {}% wider without a better worst month, and the highest-member anchor barely moved it. On the most expensive 5 % of CV hours every variant held only {}–{}% of prices. On the {} live days none of the most expensive hours fell inside the band ({}%): the forecast\'s level is too low on those days, and no band rule built from past errors fixes that.':
+        '<b>Без промяна.</b> Нито един вариант не мина правилото в месеците от кръстосаната проверка. Мащабирането по волатилност или скорошна грешка направи диапазона с {0}% по-широк без по-добър най-лош месец, а котвата при най-високия модел почти не го промени. В най-скъпите 5 % от часовете при CV всеки вариант съдържаше само {1}–{2}% от цените. В {3}-те дни на живо нито един от най-скъпите часове не попадна в диапазона ({4}%): нивото на прогнозата в тези дни е твърде ниско и никое правило за диапазона, построено от минали грешки, не може да поправи това.',
+    'Band scaled by volatility, upper-tail anchor': 'Диапазон, мащабиран по волатилност, с котва за горната опашка',
+}.items():
+    BG[_k] = _v
+
+# --- trust strip (theme.trust_strip) ---
+BG.update({
+    "low": "ниско",
+    "medium": "средно",
+    "high": "високо",
+    "P(price > D-1 mean + {})": "P(цена > средната за D-1 + {0})",
+    "Confidence · live check": "Доверие · проверка на живо",
+    "On track": "В норма",
+    "Watch": "Наблюдение",
+    "Re-test": "Повторен тест",
+    "Live skill {} vs naive over {} days (back-test {}).": "Предимство на живо {0} спрямо наивния модел за {1} дни (исторически тест {2}).",
+    "The band held {} of hours (target 80 %).": "Диапазонът е обхванал {0} от часовете (цел 80 %).",
+    "Live errors are in line with the back-test.": "Грешките на живо съответстват на историческия тест.",
+    "Use the band with care: it has been too narrow lately.": "Използвайте диапазона внимателно: напоследък е твърде тесен.",
+    "Treat the band as too narrow and the point forecast as a rough guide; a re-test is under way.": "Приемайте диапазона като твърде тесен, а точковата прогноза като ориентир; тече повторен тест.",
+    "A rule fixed on 2 Dec 2026, before it was computed on live data. Details in the live track record.": "Правило, определено на 2 дек 2026, преди да бъде изчислено върху данни на живо. Подробности в резултатите на живо.",
+    "closer to the price than the naive baseline": "по-близо до цената от наивния модел",
+    "further from the price than the naive baseline": "по-далеч от цената от наивния модел",
+    "forecast €{} too low on average": "прогнозата е средно с €{0} твърде ниска",
+    "forecast €{} too high on average": "прогнозата е средно с €{0} твърде висока",
+    "Last scored day · {}": "Последен оценен ден · {0}",
+    "band held {} of hours": "диапазонът обхвана {0} от часовете",
+    "Mean absolute error of the live forecast on the most recent delivery day with published prices. The sparkline shows the last 14 scored days.": "Средна абсолютна грешка на прогнозата на живо за последния ден на доставка с публикувани цени. Мини графиката показва последните 14 оценени дни.",
+})

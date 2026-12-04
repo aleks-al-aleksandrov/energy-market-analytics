@@ -541,6 +541,33 @@ with tab3:
             _nm = _sl[sec["winner"]]
             T.takeaway(tr(f"<b>Stage 1 passed: {_nm}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.").replace(_nm, tr(_nm)), "action")
 
+    bt, btc = T.load_csv("band_tail.csv"), T.load_json("band_tail_choice.json")
+    if bt is not None and btc is not None:
+        T.section("Test: a band that follows volatility and reaches surges", anchor="band-tail",
+                  subtitle="Width scaled by recent volatility or recent error, upper edge anchored at the highest member; rules registered before the run, CV months only")
+        _tl = {"production": "Production (step 0.10)", "vol": "Scaled by 7-day price volatility", "err": "Scaled by 7-day forecast error",
+               "upper": "Upper edge at the highest member", "upper+err": "Upper edge + error scaling"}
+        tb = bt.pivot(index="variant", columns="split", values=["coverage", "worst_30d", "width", "spike_coverage"])
+        out = pd.DataFrame({"CV coverage": tb[("coverage", "cv")], "CV worst 30 days": tb[("worst_30d", "cv")], "CV width (€)": tb[("width", "cv")],
+                            "CV spike-hour coverage": tb[("spike_coverage", "cv")], "Holdout coverage": tb[("coverage", "holdout")],
+                            "Live coverage": tb[("coverage", "live")] if ("coverage", "live") in tb else np.nan}).reindex(list(_tl))
+        out.index = [tr(_tl[i]) for i in out.index]
+        out.index.name = tr("Band")
+        T.table(out, fmt={"CV coverage": "{:.1%}", "CV worst 30 days": "{:.1%}", "CV width (€)": "{:.1f}", "CV spike-hour coverage": "{:.1%}",
+                          "Holdout coverage": "{:.1%}", "Live coverage": "{:.1%}"}, highlight=tr(_tl.get(btc["band"], "")))
+        _cv = bt[bt.split == "cv"].set_index("variant")
+        _lv = bt[bt.split == "live"].set_index("variant")
+        if btc["band"] == "production":
+            T.takeaway(tr(f"<b>No change.</b> No variant passed the rule on the CV months. Scaling by volatility or recent error made the band "
+                          f"{100 * (_cv.loc['err', 'width'] / _cv.loc['production', 'width'] - 1):.0f}% wider without a better worst month, and "
+                          f"the highest-member anchor barely moved it. On the most expensive 5 % of CV hours every variant held only "
+                          f"{100 * _cv['spike_coverage'].min():.0f}–{100 * _cv['spike_coverage'].max():.0f}% of prices. On the {btc['live_days']} live days "
+                          f"none of the most expensive hours fell inside the band ({100 * (_lv['spike_coverage'].max() if len(_lv) else np.nan):.0f}%): the forecast's level "
+                          "is too low on those days, and no band rule built from past errors fixes that."), "insight")
+        else:
+            _nm = _tl[btc["band"]]
+            T.takeaway(tr(f"<b>Adopted: {_nm}</b>, by the rule fixed before the run.").replace(_nm, tr(_nm)), "action")
+
 # ================================================================== classifier
 with tab4:
     cm = T.load_csv("classifier_metrics.csv")
@@ -710,7 +737,8 @@ with tab6:
             ("band_retest_choice.json", "Band re-test after the live alarm", lambda j: "no change" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
             ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule"),
             ("level_choice.json", "Daily level correction after the live slump", lambda j: "rejected" if j["level_correction"] == "production" else f"adopted: {j['level_correction']}", "rule"),
-            ("surge_choice.json", "Surge signals (regional tightness, generation mix, hydro)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule")]
+            ("surge_choice.json", "Surge signals (regional tightness, generation mix, hydro)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
+            ("band_tail_choice.json", "Band scaled by volatility, upper-tail anchor", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

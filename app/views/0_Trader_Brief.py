@@ -56,6 +56,7 @@ T.kpi(k[2], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), f"{hrs[int(f.argmin
 T.kpi(k[3], "Uncertainty", f"±{band_rel * 50:.0f}%", f"10–90 % band is {np.mean(p90 - p10):.0f} EUR wide")
 level = "high" if spike.max() > 0.2 else "medium" if spike.max() > 0.08 else "low"
 T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
+T.trust_strip()                                                  # how far to trust it, before the chart
 
 # --- chart ------------------------------------------------------------------------------------------------------
 net = B.schedule_day(f, B.Battery())

@@ -56,8 +56,9 @@ if nd is not None and len(nd):
     else:
         sp = nd["spike_probability"].max()
         level = "high" if sp > 0.5 else "medium" if sp > 0.2 else "low"
-        T.kpi(k[4], "Spike risk", f"{100 * sp:.0f}%", f"<span style='color:{T.RISK[level]}' aria-hidden='true'>●</span> {level} · "
-              f"P({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'price > ' + format(nd['spike_threshold_eur'].iloc[0], '.0f')})")
+        _defn = T.tr(f"P({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'price > ' + format(nd['spike_threshold_eur'].iloc[0], '.0f')})")
+        T.kpi(k[4], "Spike risk", f"{100 * sp:.0f}%", f"<span style='color:{T.RISK[level]}' aria-hidden='true'>●</span> {T.tr(level)} · {_defn}")
+    T.trust_strip()                                              # live alarm + last scored day, next to tomorrow's numbers
     items = [("Forecast", T.ACCENT), ("10–90 % band (calibrated)", T.rgba(T.ACCENT, .4))] + ([("Level-adjusted cross-check", T.VIOLET)] if "forecast_level_eur_mwh" in nd else []) \
         + ([("Published price", T.TEXT)] if has_actual else [])
     with T.card("Tomorrow's hourly curve", "Point forecast with the calibrated 10–90 % band; bars below show the spike probability per hour",
