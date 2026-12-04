@@ -23,6 +23,8 @@ jupyter
 nbconvert
 nbformat
 openpyxl>=3.1
+# analytical store (src/warehouse.py, ADR-0002)
+duckdb>=1.1
 
 # dev
 pytest>=8
