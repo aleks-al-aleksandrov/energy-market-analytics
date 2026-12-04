@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-165%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-173%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 165 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 173 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -156,6 +156,18 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   failures across accounts, 30-minute idle and 12-hour absolute session limits, a sign-in log; optional screen-capture deterrents
   (since removed), an optional switch to hide CSV downloads, three vulnerable pins bumped
   (tornado, mlflow, soupsieve), a CI job with `pip-audit` and a gitleaks secret scan, and weekly Dependabot updates.
+- **Roadmap after the alarm** ([ADR-0002](docs/adr/0002-improvement-roadmap-december-2026.md)): six items, each its own
+  commit; model items are pre-registered first.
+- **Live battery profit tracker** (`src/live_battery.py`, Battery page → *Live days*). Each live forecast schedules a 1 MW /
+  2 MWh battery, settled at the published prices, next to yesterday's prices (naive) and perfect foresight. First reading
+  (22 counted days to 3 Dec): €2,520 per MW, **52 % of perfect** against 89 % in the back-test; naive €1,918; the forecast
+  earned more than naive on 10 of 22 days. The gap is the same surge problem the live alarm found.
+- **Morning brief** (`src/morning_brief.py`). After each daily run the workflow posts a short summary as a comment on one
+  open issue labelled `daily-brief` (GitHub notifies the owner): tomorrow's base, peak and band, the cheapest and dearest
+  3-hour windows, spike risk, the live alarm's reading, the last scored day against naive, and the live battery figure. One
+  comment per delivery day, so a re-run does not post twice; a failure never blocks the forecast. Close the issue to pause
+  the briefs (the next run opens a new one). **Telegram (optional):** create a bot with `@BotFather`, send it a message, and
+  add two repository secrets, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; the same brief then also arrives there.
 
 ## What changed in November 2026
 

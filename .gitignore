@@ -29,3 +29,5 @@ reports/phase1_predictions.csv
 
 # browser automation logs
 .playwright-mcp/
+reports/morning_brief.md
+reports/morning_brief.txt
