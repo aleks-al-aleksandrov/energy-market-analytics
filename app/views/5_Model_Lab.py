@@ -568,6 +568,38 @@ with tab3:
             _nm = _tl[btc["band"]]
             T.takeaway(tr(f"<b>Adopted: {_nm}</b>, by the rule fixed before the run.").replace(_nm, tr(_nm)), "action")
 
+    st_, stc = T.load_csv("surge_training_experiment.csv"), T.load_json("surge_training_choice.json")
+    if st_ is not None and stc is not None:
+        T.section("Test: training aimed at surges", anchor="surge-training",
+                  subtitle="Recent rows weighted more, and a two-step model for surge hours; rule registered and committed before the run, CV months only")
+        _sv = {"base": "Production LightGBM", "rw180": "Recent rows weighted more (half-life 180 days)",
+               "rw365": "Recent rows weighted more (half-life 365 days)", "rw730": "Recent rows weighted more (half-life 730 days)",
+               "mix": "Two-step: surge model blended in by surge probability"}
+        _w = {"cv": "CV Jul 2024 - Jul 2026", "oct": "Surge Oct 2026", "nov": "Nov 2026"}
+        _p = st_.pivot(index="variant", columns="window", values=["mae", "surge_mae", "surge_dm_p"])
+        out = pd.DataFrame({"CV MAE (€)": _p[("mae", _w["cv"])], "CV surge-hour error (€)": _p[("surge_mae", _w["cv"])],
+                            "Surge-hour p-value": _p[("surge_dm_p", _w["cv"])],
+                            "Oct 2026 surge-hour error (€)": _p[("surge_mae", _w["oct"])],
+                            "Nov 2026 MAE (€)": _p[("mae", _w["nov"])]}).reindex(list(_sv))
+        out.index = [tr(_sv[i]) for i in out.index]
+        out.index.name = tr("Variant")
+        T.table(out, fmt={"CV MAE (€)": "{:.2f}", "CV surge-hour error (€)": "{:.1f}", "Surge-hour p-value": "{:.3f}",
+                          "Oct 2026 surge-hour error (€)": "{:.1f}", "Nov 2026 MAE (€)": "{:.1f}"},
+                highlight=tr(_sv.get(stc["winner"] or "base", "")))
+        _cv = st_[st_.window == _w["cv"]].set_index("variant")
+        _oc = st_[st_.window == _w["oct"]].set_index("variant")
+        if not stc["winner"]:
+            T.takeaway(tr(f"<b>No change.</b> Weighting recent rows more made the most expensive hours worse, not better (half-life 180 "
+                          f"days: €{_cv.loc['rw180', 'delta_surge_mae']:.1f}/MWh worse, p = {_cv.loc['rw180', 'surge_dm_p']:.3f}). The two-step "
+                          f"model lowered the surge-hour error by €{-_cv.loc['mix', 'delta_surge_mae']:.1f}/MWh, but not significantly "
+                          f"(p = {_cv.loc['mix', 'surge_dm_p']:.2f}), and it cost €{_cv.loc['mix', 'delta_mae']:.2f}/MWh on all hours, more than "
+                          "the €0.10 the rule allows: it lifts the forecast whenever a surge looks possible, and most of those hours stay "
+                          f"ordinary. In the October surge it was €{-_oc.loc['mix', 'delta_surge_mae']:.1f}/MWh better on the most expensive "
+                          "hours (reported only)."), "insight")
+        else:
+            _nm = _sv[stc["winner"]]
+            T.takeaway(tr(f"<b>Stage 1 passed: {_nm}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.").replace(_nm, tr(_nm)), "action")
+
 # ================================================================== classifier
 with tab4:
     cm = T.load_csv("classifier_metrics.csv")
@@ -738,7 +770,9 @@ with tab6:
             ("gap_choice.json", "Fill missing recent prices by persistence", lambda j: "adopted" if j.get("choice") == "persist" else "rejected", "rule"),
             ("level_choice.json", "Daily level correction after the live slump", lambda j: "rejected" if j["level_correction"] == "production" else f"adopted: {j['level_correction']}", "rule"),
             ("surge_choice.json", "Surge signals (regional tightness, generation mix, hydro)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
-            ("band_tail_choice.json", "Band scaled by volatility, upper-tail anchor", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule")]
+            ("band_tail_choice.json", "Band scaled by volatility, upper-tail anchor", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
+            ("surge_training_choice.json", "Training aimed at surges (recency, two-step model)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
+            ("gas_choice.json", "Gas flows from ENTSOG (demand, storage)", lambda j: f"stage 1 passed ({'surge' if j.get('surge_rule') else 'point'} rule)" if j.get("passed") else "rejected", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

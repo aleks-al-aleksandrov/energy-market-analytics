@@ -168,7 +168,7 @@ jobs:
           day=$(head -1 reports/morning_brief.md | sed -n 's/^<!-- brief:\(.*\) -->$/\1/p')
           [ -n "$day" ] || { echo "no brief written"; exit 0; }
           gh label create daily-brief --repo "$GITHUB_REPOSITORY" --color 1D76DB --description "Morning summary of tomorrow's forecast" 2>/dev/null || true
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label daily-brief --json number -q '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label daily-brief --json number -q '.[].number' | head -1)
           if [ -z "$num" ]; then
             url=$(gh issue create --repo "$GITHUB_REPOSITORY" --label daily-brief --title "Daily brief"               --body "@$OWNER each morning's summary of tomorrow's forecast is posted here as a comment by the daily run (src/morning_brief.py). Close this issue to pause the briefs; the next run opens a new one.")
             num=${url##*/}

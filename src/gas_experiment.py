@@ -67,6 +67,8 @@ def main() -> None:
     (C.REPORTS / "gas_choice.json").write_text(json.dumps(dict(
         **verdict, stage="stage 1 (LightGBM member)" if verdict["passed"] else "did not pass",
         next_step="stage 2: gas features in every ensemble member, same rule" if verdict["passed"] else "production unchanged",
+        rule=(f"CV MAE at least {MIN_GAIN} EUR/MWh lower and DM p < {ALPHA}, or CV surge-hour MAE at least {SURGE_GAIN} lower with "
+              f"DM p < {ALPHA} on those hours and overall MAE at most {OVERALL_GUARD} worse"),
         features=GAS, lag_gas_days=entsog.LAG_DAYS, cv_months=f"{CV[0]}..{CV[-1]}",
         preregistration="docs/experiments/2026-12-gas-flows.md",
         cv={v: dict(mae=round(float(cv.loc[v, "mae"]), 3), surge_mae=round(float(cv.loc[v, "surge_mae"]), 2),

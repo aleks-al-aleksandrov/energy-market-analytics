@@ -1766,3 +1766,24 @@ BG.update({
     "On the live days the forecast's schedule captured <b>{}</b> of the perfect-foresight value, against {} in the back-test. That is in line with the back-test. With {} days this is an early reading, not a verdict.":
         "В дните на живо графикът по прогнозата е взел <b>{0}</b> от стойността при идеално предвиждане, срещу {1} в историческия тест. Това съответства на историческия тест. С {2} дни това е ранна оценка, не присъда.",
 })
+
+# --- surge-focused training and gas flows (Model Lab, ADR-0002 items 3-4) ---
+BG.update({
+    "Test: training aimed at surges": "Тест: обучение, насочено към скоковете",
+    "Recent rows weighted more, and a two-step model for surge hours; rule registered and committed before the run, CV months only":
+        "По-голяма тежест на скорошните редове и двустъпков модел за часовете със скок; правилото е записано преди изпълнението, само месеци от кръстосаната проверка",
+    "Production LightGBM": "Текущ LightGBM",
+    "Recent rows weighted more (half-life 180 days)": "По-голяма тежест на скорошните редове (полуживот 180 дни)",
+    "Recent rows weighted more (half-life 365 days)": "По-голяма тежест на скорошните редове (полуживот 365 дни)",
+    "Recent rows weighted more (half-life 730 days)": "По-голяма тежест на скорошните редове (полуживот 730 дни)",
+    "Two-step: surge model blended in by surge probability": "Двустъпков: модел за скокове, смесен според вероятността за скок",
+    "CV surge-hour error (€)": "CV грешка в часовете със скок (€)",
+    "Surge-hour p-value": "p-стойност в часовете със скок",
+    "Oct 2026 surge-hour error (€)": "Грешка в часовете със скок, окт. 2026 (€)",
+    "<b>No change.</b> Weighting recent rows more made the most expensive hours worse, not better (half-life 180 days: €{}/MWh worse, p = {}). The two-step model lowered the surge-hour error by €{}/MWh, but not significantly (p = {}), and it cost €{}/MWh on all hours, more than the €0.10 the rule allows: it lifts the forecast whenever a surge looks possible, and most of those hours stay ordinary. In the October surge it was €{}/MWh better on the most expensive hours (reported only).":
+        "<b>Без промяна.</b> По-голямата тежест на скорошните редове влоши най-скъпите часове, вместо да ги подобри (полуживот 180 дни: с €{0}/MWh по-лошо, p = {1}). Двустъпковият модел намали грешката в часовете със скок с €{2}/MWh, но не значимо (p = {3}), и струваше €{4}/MWh във всички часове, повече от €0.10, които правилото допуска: той вдига прогнозата винаги когато скок изглежда възможен, а повечето такива часове остават обикновени. При скока през октомври беше с €{5}/MWh по-добър в най-скъпите часове (само за информация).",
+    "Training aimed at surges (recency, two-step model)": "Обучение, насочено към скоковете (скорошност, двустъпков модел)",
+    "Gas flows from ENTSOG (demand, storage)": "Газови потоци от ENTSOG (потребление, съхранение)",
+    "stage 1 passed (point rule)": "първи етап преминат (точково правило)",
+    "stage 1 passed (surge rule)": "първи етап преминат (правило за скокове)",
+})
