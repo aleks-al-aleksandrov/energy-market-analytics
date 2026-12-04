@@ -1,0 +1,37 @@
+{
+  "winner": null,
+  "passing": [],
+  "stage": "none passed",
+  "next_step": "production unchanged",
+  "rule": "CV surge-hour MAE at least 2.0 EUR/MWh lower than base, Diebold-Mariano p < 0.05 on those hours, and overall CV MAE at most 0.1 EUR/MWh worse; lowest CV surge-hour MAE wins",
+  "cv_months": "2024-07..2026-07",
+  "preregistration": "docs/experiments/2026-12-surge-training.md",
+  "cv": {
+    "base": {
+      "mae": 22.861,
+      "surge_mae": 97.93,
+      "surge_dm_p": null
+    },
+    "rw180": {
+      "mae": 23.096,
+      "surge_mae": 99.96,
+      "surge_dm_p": 0.0031
+    },
+    "rw365": {
+      "mae": 22.854,
+      "surge_mae": 98.76,
+      "surge_dm_p": 0.0921
+    },
+    "rw730": {
+      "mae": 22.885,
+      "surge_mae": 98.77,
+      "surge_dm_p": 0.0072
+    },
+    "mix": {
+      "mae": 23.594,
+      "surge_mae": 93.11,
+      "surge_dm_p": 0.4001
+    }
+  },
+  "runtime_min": 14.3
+}
