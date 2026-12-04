@@ -1,4 +1,6 @@
 # Continuous integration: Python tests, a headless smoke test of every Streamlit page, and lint + build of the web app.
+# Dependency caches are used on pushes to main only: each pull request saved its own ~660 MB pip cache, and on 3 Dec 2026 a
+# burst of Dependabot PRs pushed the repository past GitHub's 10 GB cache limit and evicted the daily pipeline's data.
 name: ci
 
 on:
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
+          cache: ${{ github.event_name == 'push' && 'pip' || '' }}
           cache-dependency-path: |
             requirements.txt
             app/requirements.txt
@@ -39,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ github.event_name == 'push' && 'npm' || '' }}
           cache-dependency-path: web/package-lock.json
       - name: Every interface string has a Bulgarian entry
         run: python3 scripts/check_i18n.py . check
@@ -58,7 +60,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
+          cache: ${{ github.event_name == 'push' && 'pip' || '' }}
       - name: Install the pinned pipeline dependencies
         run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
       - name: Every pipeline module imports

@@ -61,6 +61,11 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
   production. Replayed on the 12 live days, no variant reaches 80 % (step 0.10: 60 %, production 62 %), because the live
   misses came from the forecast's level, not from the band's width.
+- **Pipeline state no longer depends on the Actions cache.** On 3 December a night of twenty Dependabot pull requests, each
+  saving a ~660 MB pip cache, pushed the repository past GitHub's 10 GB cache limit. GitHub evicted the pipeline's raw data
+  and models, so the next run downloaded and retrained from scratch for 3.5 hours and missed gate closure by 10 minutes.
+  Now every successful run also stores both as assets of the pre-release `pipeline-state`, restored when the cache is empty.
+  CI saves dependency caches on pushes to main only, and Dependabot opens one grouped pull request per ecosystem.
 - **Daily-level correction, tested and rejected** (`src/level_experiment.py`). The live investigation split the error into
   the within-day shape, where the ensemble beats naive, and the daily level, where it lost. Seven corrections on top of the
   production forecast (remove the last 7 or 3 days' level bias in full or half, pull the level 25 % or 50 % toward yesterday's

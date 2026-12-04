@@ -1,6 +1,8 @@
 # Daily next-day forecast (stretch tier).
 # Needs the repository secret ENTSOE_API_KEY (and optionally OILPRICE_API_KEY). Raw data and trained models are kept in
-# the Actions cache, so only the latest month is re-downloaded on each run.
+# the Actions cache, so only the latest month is re-downloaded on each run. GitHub evicts caches when a repository passes
+# 10 GB (on 3 Dec 2026 Dependabot's CI caches pushed both out, and a cold start missed gate closure by 10 minutes), so every
+# successful run also stores both as assets of the pre-release `pipeline-state`, which is restored when the cache is empty.
 name: next-day-forecast
 
 on:
@@ -63,17 +65,33 @@ jobs:
           pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
+        id: cache_data
         uses: actions/cache/restore@v4
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
           restore-keys: ema-data-
       - name: Restore models
+        id: cache_models
         uses: actions/cache/restore@v4
         with:
           path: models
           key: ema-models-${{ github.run_id }}
           restore-keys: ema-models-
+      - name: Cache evicted? Restore the durable copy (pre-release pipeline-state)
+        if: steps.cache_data.outputs.cache-matched-key == '' || steps.cache_models.outputs.cache-matched-key == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for part in data models; do
+            if [ "$part" = data ]; then hit="${{ steps.cache_data.outputs.cache-matched-key }}"; else hit="${{ steps.cache_models.outputs.cache-matched-key }}"; fi
+            [ -n "$hit" ] && continue
+            if gh release download pipeline-state --repo "$GITHUB_REPOSITORY" -p "$part.tar.gz" -D "$RUNNER_TEMP" --clobber; then
+              tar -xzf "$RUNNER_TEMP/$part.tar.gz" && echo "restored $part from pipeline-state"
+            else
+              echo "::warning::no durable copy of $part yet; cold start"
+            fi
+          done
       - name: Download data (monthly Parquet cache; only new months are fetched)
         run: python -m src.run_all --ingest-only
       - name: Save raw data cache
@@ -112,6 +130,14 @@ jobs:
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
           git push
+      - name: Store data and models outside the cache (pre-release pipeline-state, replaced every run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf "$RUNNER_TEMP/data.tar.gz" data/raw
+          tar -czf "$RUNNER_TEMP/models.tar.gz" models
+          gh release view pipeline-state --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||             gh release create pipeline-state --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false               --title "Pipeline state (raw data + models)"               --notes "Written by the daily forecast workflow and restored when GitHub has evicted the Actions cache. Not a software release."
+          gh release upload pipeline-state "$RUNNER_TEMP/data.tar.gz" "$RUNNER_TEMP/models.tar.gz" --repo "$GITHUB_REPOSITORY" --clobber
       - name: Open an issue when the live alarm says re-test (once; src/live_alarm.py)
         env:
           GH_TOKEN: ${{ github.token }}
