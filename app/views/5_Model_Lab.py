@@ -622,6 +622,30 @@ with tab3:
         else:
             T.takeaway(tr("<b>No change.</b> No candidate beat the current classifier by the rule fixed before the run."), "insight")
 
+    T.section("Shadow forecasts on live days", anchor="shadow",
+              subtitle="Two near-misses run next to production every day, unpublished, and are judged once at 60 counted days by a rule registered before the first shadow day")
+    shs = T.load_json("shadow_summary.json")
+    _names = {"mix": "Two-step surge blend vs production", "gas_lgbm": "LightGBM with gas flows vs production LightGBM"}
+    if shs is None:
+        T.takeaway(tr("<b>Starting.</b> The first shadow forecasts are made by the next daily run; results appear here once their delivery days have published prices."), "insight")
+    else:
+        n, need = int(shs.get("counted_days", 0)), int(shs.get("decision_days", 60))
+        rows = []
+        for k, lbl in _names.items():
+            v = shs.get(k)
+            if not v:
+                continue
+            rows.append({"Comparison": tr(lbl), "MAE (€)": v["mae"], "Reference MAE (€)": v["mae_ref"], "Surge-hour error (€)": v["surge_mae"],
+                         "Reference surge-hour error (€)": v["surge_mae_ref"], "Status": tr(v["outcome"])})
+        if rows:
+            T.table(pd.DataFrame(rows).set_index("Comparison"),
+                    fmt={"MAE (€)": "{:.1f}", "Reference MAE (€)": "{:.1f}", "Surge-hour error (€)": "{:.1f}", "Reference surge-hour error (€)": "{:.1f}"})
+        if shs.get("final"):
+            T.takeaway(tr(f"<b>Decision reached</b> on {n} counted days ({shs['first_day']} to {shs['last_day']}). See the status column."), "action")
+        else:
+            T.takeaway(tr(f"<b>Collecting: {n} of {need} counted days</b> (logging since {shs.get('logging_since', '—')}). Running numbers do not move "
+                          "the decision date; with few days, one surge can swing them either way."), "insight")
+
 # ================================================================== classifier
 with tab4:
     cm = T.load_csv("classifier_metrics.csv")

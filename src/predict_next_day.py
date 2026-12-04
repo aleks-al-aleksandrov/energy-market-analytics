@@ -195,6 +195,11 @@ def main() -> None:
         entsog.update()
     except Exception as exc:
         log.warning("ENTSOG gas flows skipped: %s", str(exc)[:120])
+    try:                                  # shadow forecasts, never published (docs/experiments/2026-12-shadow-forecasts.md)
+        from src import shadow
+        shadow.run_daily(f, X, out, bundle, day.tz_localize(None))
+    except Exception as exc:
+        log.warning("shadow forecasts skipped: %s", str(exc)[:120])
     try:                                  # point-in-time outage snapshot -> a leak-free outage history accumulates from now on
         from src import outages
         outages.record_point_in_time(day)

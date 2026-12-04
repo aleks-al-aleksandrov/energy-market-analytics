@@ -1806,3 +1806,26 @@ BG.update({
         "<b>Без промяна.</b> Нито един кандидат не надмина текущия класификатор по правилото, определено преди изпълнението.",
     "Spike probability without class weights": "Вероятност за скок без тегла на класовете",
 })
+
+# --- shadow forecasts (Model Lab, docs/experiments/2026-12-shadow-forecasts.md) ---
+BG.update({
+    "Shadow forecasts on live days": "Прогнози в сянка в дните на живо",
+    "Two near-misses run next to production every day, unpublished, and are judged once at 60 counted days by a rule registered before the first shadow day":
+        "Два почти успешни кандидата работят всеки ден до текущия модел, без да се публикуват, и се оценяват веднъж при 60 отчетени дни по правило, записано преди първия ден в сянка",
+    "Two-step surge blend vs production": "Двустъпкова смес за скокове срещу текущия модел",
+    "LightGBM with gas flows vs production LightGBM": "LightGBM с газови потоци срещу текущия LightGBM",
+    "Comparison": "Сравнение",
+    "Status": "Статус",
+    "Reference MAE (€)": "MAE на сравнението (€)",
+    "Surge-hour error (€)": "Грешка в часовете със скок (€)",
+    "Reference surge-hour error (€)": "Грешка на сравнението в часовете със скок (€)",
+    "collecting": "събиране",
+    "adopt": "приемане",
+    "stop": "спиране",
+    "<b>Starting.</b> The first shadow forecasts are made by the next daily run; results appear here once their delivery days have published prices.":
+        "<b>Начало.</b> Първите прогнози в сянка се правят при следващото дневно изпълнение; резултатите се появяват тук, щом дните им на доставка имат публикувани цени.",
+    "<b>Decision reached</b> on {} counted days ({} to {}). See the status column.":
+        "<b>Решението е взето</b> при {0} отчетени дни (от {1} до {2}). Вижте колоната със статуса.",
+    "<b>Collecting: {} of {} counted days</b> (logging since {}). Running numbers do not move the decision date; with few days, one surge can swing them either way.":
+        "<b>Събиране: {0} от {1} отчетени дни</b> (записва се от {2}). Текущите числа не местят датата на решението; при малко дни един скок може да ги обърне във всяка посока.",
+})
