@@ -1741,3 +1741,28 @@ BG.update({
     "band held {} of hours": "диапазонът обхвана {0} от часовете",
     "Mean absolute error of the live forecast on the most recent delivery day with published prices. The sparkline shows the last 14 scored days.": "Средна абсолютна грешка на прогнозата на живо за последния ден на доставка с публикувани цени. Мини графиката показва последните 14 оценени дни.",
 })
+
+# --- live battery (src/live_battery.py, Battery page) ---
+BG.update({
+    "Live days": "Дни на живо",
+    "Live days: what the forecast actually earned": "Дни на живо: какво реално спечели прогнозата",
+    "Fixed 1 MW / 2 MWh / 90 % battery scheduled on each forecast made before gate closure, settled at the published prices":
+        "Фиксирана батерия 1 MW / 2 MWh / 90 %, планирана по всяка прогноза, направена преди затварянето на пазара, и уредена по публикуваните цени",
+    "Live revenue · forecast": "Приход на живо · прогноза",
+    "{} days · {} to {}": "{0} дни · от {1} до {2}",
+    "Share of perfect foresight": "Дял от идеалното предвиждане",
+    "back-test {}": "исторически тест {0}",
+    "perfect foresight = 100 %": "идеално предвиждане = 100 %",
+    "Vs naive schedule": "Спрямо наивния график",
+    "naive €{} · forecast ahead on {} of {} days": "наивен €{0} · прогнозата води в {1} от {2} дни",
+    "Annualised": "Годишно",
+    "per MW-year at the live rate": "на MW годишно при темпото на живо",
+    "Live forecast": "Прогноза на живо",
+    "Cumulative live revenue per MW": "Натрупан приход на живо на MW",
+    "Each point adds one live day; days that ran with missing input prices are left out":
+        "Всяка точка добавя един ден на живо; дните, изчислени с липсващи входни цени, са изключени",
+    "On the live days the forecast's schedule captured <b>{}</b> of the perfect-foresight value, against {} in the back-test. The {}-point gap matches the live record: the forecast misses the daily shape and level more often than in the back-test. With {} days this is an early reading, not a verdict.":
+        "В дните на живо графикът по прогнозата е взел <b>{0}</b> от стойността при идеално предвиждане, срещу {1} в историческия тест. Разликата от {2} пункта съвпада с резултатите на живо: прогнозата по-често греши формата и нивото на деня, отколкото в историческия тест. С {3} дни това е ранна оценка, не присъда.",
+    "On the live days the forecast's schedule captured <b>{}</b> of the perfect-foresight value, against {} in the back-test. That is in line with the back-test. With {} days this is an early reading, not a verdict.":
+        "В дните на живо графикът по прогнозата е взел <b>{0}</b> от стойността при идеално предвиждане, срещу {1} в историческия тест. Това съответства на историческия тест. С {2} дни това е ранна оценка, не присъда.",
+})

@@ -15,6 +15,7 @@ import streamlit as st
 
 import theme as T
 from src import battery as B
+from src import live_battery as LB
 
 T.setup("Battery Simulation")
 top = st.container()
@@ -77,7 +78,7 @@ with top:
              headline=(f"A {power:g} MW / {power * dur:g} MWh battery earns <b>€{s.loc[HERO, 'eur_per_mw_year'] / 1000:,.0f}k per MW-year</b> on the {_hero_name} "
                        f"forecast's schedule, <b>{_pl:.0f}%</b> of the perfect-foresight value; the naive rule gets {_pn:.0f}%."))
 
-T.toc([("quarter", "15-minute trading"), ("day", "One day"), ("monthly", "Monthly & design"), ("risk", "Monte Carlo risk"), ("costs", "Costs & investment"), ("reserve", "Reserve")])
+T.toc([("live", "Live days"), ("quarter", "15-minute trading"), ("day", "One day"), ("monthly", "Monthly & design"), ("risk", "Monte Carlo risk"), ("costs", "Costs & investment"), ("reserve", "Reserve")])
 
 k = st.columns(len(s))
 for col, name in zip(k, strategies):
@@ -114,6 +115,40 @@ T.takeaway(f"A {power:g} MW / {power * dur:g} MWh battery at {eff:.0%} efficienc
            f"/MW-yr</b> with perfect foresight. The {_hero_name} forecast's schedule captures <b>{s.loc[HERO, 'pct_of_perfect']:.0f}%</b>, "
            f"the naive rule <b>{s.loc['naive_yesterday', 'pct_of_perfect']:.0f}%</b>: the forecast is worth <b>€{gain:,.0f} per MW-year</b>.",
            "action")
+
+# --- live days: the same battery scheduled on each live forecast (src/live_battery.py) -----------------------------
+_lb = T.load_csv("live_battery.csv")
+_ls = LB.summary(_lb) if _lb is not None else None
+if _ls:
+    T.section("Live days: what the forecast actually earned", anchor="live",
+              subtitle="Fixed 1 MW / 2 MWh / 90 % battery scheduled on each forecast made before gate closure, settled at the published prices")
+    _br = T.load_csv("battery_results.csv")
+    _bt = float(_br.set_index(_br.columns[0]).loc[HERO, "pct_of_perfect"]) if _br is not None and HERO in set(_br.iloc[:, 0]) else None
+    k = st.columns(4)
+    T.kpi(k[0], "Live revenue · forecast", f"€{_ls['forecast_eur']:,.0f}", f"{_ls['days']} days · {pd.Timestamp(_ls['first']):%d %b} to {pd.Timestamp(_ls['last']):%d %b}", accent=True)
+    T.kpi(k[1], "Share of perfect foresight", f"{100 * _ls['capture']:.0f}%",
+          f"back-test {_bt:.0f}%" if _bt is not None else "perfect foresight = 100 %")
+    T.kpi(k[2], "Vs naive schedule", T.fmt_eur(_ls["forecast_eur"] - _ls["naive_eur"], 0), f"naive €{_ls['naive_eur']:,.0f} · forecast ahead on {_ls['beat_naive']} of {_ls['days']} days")
+    T.kpi(k[3], "Annualised", f"€{_ls['eur_per_mw_year'] / 1000:,.1f}k", "per MW-year at the live rate")
+    _u = _lb[~_lb["excluded"].astype(str).str.lower().eq("true")].copy()
+    _u["delivery_day"] = pd.to_datetime(_u["delivery_day"])
+    _lc = {"perfect": ("Perfect foresight", T.TEXT_2), "forecast": ("Live forecast", T.ACCENT), "naive": ("Naive (yesterday)", T.NEUTRAL)}
+    with T.card("Cumulative live revenue per MW", "Each point adds one live day; days that ran with missing input prices are left out",
+                T.legend_html([(v[0], v[1]) for v in _lc.values()])):
+        fig = go.Figure()
+        for key, (nm, col) in _lc.items():
+            fig.add_trace(go.Scatter(x=_u["delivery_day"], y=_u[f"{key}_eur"].cumsum(), name=nm, mode="lines+markers",
+                                     line=dict(color=col, width=2.6 if key == "forecast" else 1.6, dash="dot" if key == "perfect" else "solid"),
+                                     marker=dict(size=6), hovertemplate=nm + " <b>€%{y:,.0f}</b><extra></extra>"))
+        fig.update_yaxes(title="EUR / MW", tickprefix="€", rangemode="tozero")
+        T.chart(fig, 320, legend=False)
+    if _bt is not None:
+        _gap = _bt - 100 * _ls["capture"]
+        T.takeaway(f"On the live days the forecast's schedule captured <b>{100 * _ls['capture']:.0f}%</b> of the perfect-foresight value, "
+                   f"against {_bt:.0f}% in the back-test. " + (
+                       f"The {_gap:.0f}-point gap matches the live record: the forecast misses the daily shape and level more often than in the back-test. "
+                       if _gap > 10 else "That is in line with the back-test. ")
+                   + f"With {_ls['days']} days this is an early reading, not a verdict.", "insight" if _gap <= 10 else "warning")
 
 # --- 15-minute trading (src/battery_quarter.py) ---------------------------------------------------------
 bq, bqc = T.load_csv("battery_quarter.csv"), T.load_json("battery_quarter_choice.json")

@@ -176,6 +176,11 @@ def main() -> None:
         live_scores.update()
     except Exception as exc:
         log.warning("live detail scores skipped: %s", str(exc)[:120])
+    try:                                  # live battery: each live forecast's schedule settled at published prices (ADR-0002)
+        from src import live_battery
+        live_battery.update()
+    except Exception as exc:
+        log.warning("live battery skipped: %s", str(exc)[:120])
     try:                                  # point-in-time outage snapshot -> a leak-free outage history accumulates from now on
         from src import outages
         outages.record_point_in_time(day)
