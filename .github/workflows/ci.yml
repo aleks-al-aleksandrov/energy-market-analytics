@@ -21,10 +21,10 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             app/requirements.txt
-      - name: Install light dependencies
+      - name: Install light dependencies (pinned by the lock, so a new upstream release cannot break CI unseen)
         run: |
-          pip install -r app/requirements.txt
-          pip install holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx
+          pip install -r app/requirements.txt -c requirements-lock.txt
+          pip install holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb -c requirements-lock.txt
       - name: Unit tests (no-leakage, fuels, live track record, battery, data checks)
         run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q
       - name: Dashboard smoke test (every page runs against the committed reports/)
