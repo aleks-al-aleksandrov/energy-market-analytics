@@ -66,6 +66,6 @@ DM p < 0.05 on those hours, **and** overall CV MAE at most €0.10/MWh worse. Th
 1. [x] `src/live_battery.py`, tests, Battery page section (first reading: 52 % of perfect foresight over 22 live days, back-test 89 %)
 2. [x] `src/morning_brief.py`, tests, workflow step, Telegram option documented
 3. [x] `docs/experiments/2026-12-surge-training.md` committed, then `src/surge_training_experiment.py` run: none passed, production unchanged
-4. [x] `src/entsog.py` ingest with tests and a revision log; registration `docs/experiments/2026-12-gas-flows.md`, run by `src/gas_experiment.py`
+4. [x] `src/entsog.py` ingest with tests and a revision log; registration `docs/experiments/2026-12-gas-flows.md`, run by `src/gas_experiment.py`: did not pass, flows stay logged
 5. [x] `src/warehouse.py` with tests; its SQL live record matches the dashboard (22 days, MAE 49.7 vs naive 54.0)
 6. [x] Workflow wiring, README, Model Lab decision rows

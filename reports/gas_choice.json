@@ -1,0 +1,30 @@
+{
+  "point_rule": false,
+  "surge_rule": false,
+  "passed": false,
+  "stage": "did not pass",
+  "next_step": "production unchanged",
+  "rule": "CV MAE at least 0.1 EUR/MWh lower and DM p < 0.05, or CV surge-hour MAE at least 2.0 lower with DM p < 0.05 on those hours and overall MAE at most 0.1 worse",
+  "features": [
+    "gas_demand",
+    "gas_demand_anom",
+    "gas_storage_net"
+  ],
+  "lag_gas_days": 3,
+  "cv_months": "2024-07..2026-07",
+  "preregistration": "docs/experiments/2026-12-gas-flows.md",
+  "cv": {
+    "base": {
+      "mae": 22.861,
+      "surge_mae": 97.93,
+      "mae_dm_p": null,
+      "surge_dm_p": null
+    },
+    "gas": {
+      "mae": 22.822,
+      "surge_mae": 97.88,
+      "mae_dm_p": 0.6514,
+      "surge_dm_p": 0.3573
+    }
+  }
+}

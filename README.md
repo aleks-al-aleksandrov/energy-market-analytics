@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-173%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-186%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 173 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 186 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -168,6 +168,25 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   comment per delivery day, so a re-run does not post twice; a failure never blocks the forecast. Close the issue to pause
   the briefs (the next run opens a new one). **Telegram (optional):** create a bot with `@BotFather`, send it a message, and
   add two repository secrets, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; the same brief then also arrives there.
+- **Training aimed at surges, pre-registered, tested and rejected** (`src/surge_training_experiment.py`,
+  [registration](docs/experiments/2026-12-surge-training.md)). Rule fixed before the run (ADR-0002): CV surge-hour MAE at
+  least €2 lower with DM p < 0.05 on those hours, and overall CV MAE at most €0.10 worse. Recency weighting made surges
+  *worse* (half-life 180 days: +€2.0 on surge hours, p 0.003; 730 days: +€0.85); the 90-day version had already failed in
+  October. A two-step model (a level-adjusted surge model trained on surge hours, blended in by a calibrated surge
+  probability) cut the surge-hour error by €4.8 (97.9 → 93.1), but not significantly (p 0.40), and cost €0.73 on all hours.
+  Production is unchanged. A three-month smoke run checked the code before the full run; the rule was not changed.
+- **ENTSOG gas flows** (`src/entsog.py`): Bulgartransgaz daily physical flows from the public ENTSOG API (national demand,
+  Chiren storage, TurkStream, Serbia, Greece, IGB), cached from Dec 2022 and refreshed in the daily run. A gas day is first
+  published around 10:00–12:30 CET the next day and revised for days, so every new or revised value is logged with its
+  publication time (`reports/entsog_vintage.csv`) and the backtest uses gas day D−3. **As inputs, pre-registered, tested
+  and rejected** (`src/gas_experiment.py`, [registration](docs/experiments/2026-12-gas-flows.md)): demand, its 7-day anomaly
+  and net storage withdrawal changed CV MAE by −€0.04 (p 0.65) and surge-hour error by −€0.04 (p 0.36). Reported only: they
+  helped in the October surge (−€1.5) and November (−€1.7 overall, but +€4.8 on surge hours); those months were inspected
+  before, so they cannot decide. The flows stay logged.
+- **DuckDB analytical store** (`src/warehouse.py`): one read-only file (`data/processed/warehouse.duckdb`) with the live
+  record, prices and gas flows, rebuilt from the Parquet cache and `reports/` each run and attached to the `pipeline-state`
+  release. Its SQL views recompute the live record independently and agree with the dashboard (22 days, MAE €49.7 vs naive
+  €54.0). Query it with `python -m src.warehouse "SELECT * FROM live_monthly"`.
 
 ## What changed in November 2026
 
