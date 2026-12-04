@@ -36,7 +36,7 @@ jobs:
     outputs:
       done: ${{ steps.check.outputs.done }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
       - id: check
@@ -52,10 +52,10 @@ jobs:
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -66,14 +66,14 @@ jobs:
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
         id: cache_data
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
           restore-keys: ema-data-
       - name: Restore models
         id: cache_models
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -96,7 +96,7 @@ jobs:
         run: python -m src.run_all --ingest-only
       - name: Save raw data cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
@@ -106,7 +106,7 @@ jobs:
         run: python -m src.run_all --skip-ingest --plus
       - name: Save models cache
         if: steps.retrain.conclusion == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: models
           key: ema-models-${{ github.run_id }}
