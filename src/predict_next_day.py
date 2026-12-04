@@ -181,6 +181,11 @@ def main() -> None:
         live_battery.update()
     except Exception as exc:
         log.warning("live battery skipped: %s", str(exc)[:120])
+    try:                                  # ENTSOG gas flows + their revision log (ADR-0002 item 4; not a model input yet)
+        from src import entsog
+        entsog.update()
+    except Exception as exc:
+        log.warning("ENTSOG gas flows skipped: %s", str(exc)[:120])
     try:                                  # point-in-time outage snapshot -> a leak-free outage history accumulates from now on
         from src import outages
         outages.record_point_in_time(day)
