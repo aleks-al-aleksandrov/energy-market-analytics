@@ -645,6 +645,28 @@ with tab6:
                    "auction closes, so the git history shows when each forecast existed.")
     else:
         T.missing("Model version log")
+    sc = T.load_csv("scorecard.csv")
+    if sc is not None and len(sc):
+        T.section("Scorecard: the same windows for every model and version", anchor="scorecard",
+                  subtitle="Spike error = error on the most expensive 5 % of hours of each window; skill compares with \"same hour yesterday\" on the same hours")
+        _sc = sc.copy()
+        _sc["window"] = _sc["window"].map(lambda w: tr("Live, model trained to {}").replace("{}", w.rsplit(" ", 1)[-1])
+                                          if w.startswith("Live, model trained to ") else tr(w))
+        _sc["model"] = _sc["model"].map(tr)
+        out = _sc.rename(columns={"window": "Window", "model": "Model", "days": "Days", "mae": "MAE (€)", "rmse": "RMSE (€)",
+                                  "bias": "Bias (€)", "spike_mae": "Spike error (€)", "skill": "Skill", "spike_skill": "Spike skill"})
+        out = out[["Window", "Model", "Days", "MAE (€)", "RMSE (€)", "Bias (€)", "Spike error (€)", "Skill", "Spike skill"]].set_index("Window")
+        out.index.name = tr("Window")
+        T.table(out, fmt={"Days": "{:.0f}", "MAE (€)": "{:.1f}", "RMSE (€)": "{:.1f}", "Bias (€)": "{:+.1f}", "Spike error (€)": "{:.1f}",
+                          "Skill": "{:+.0%}", "Spike skill": "{:+.0%}"})
+        _cv = sc[(sc.source == "backtest") & sc.window.str.startswith("CV") & (sc.model == "Production ensemble")]
+        _lv = sc[(sc.source == "live") & (sc.window == "All live days")]
+        if len(_cv) and len(_lv):
+            _c, _l = _cv.iloc[0], _lv.iloc[0]
+            T.takeaway(tr(f"<b>The spike hours are where the live model falls short.</b> In the back-test the ensemble beat naive by "
+                          f"{100 * _c.skill:.0f}% overall and by {100 * _c.spike_skill:.0f}% on the most expensive 5 % of hours. Over "
+                          f"{int(_l.days)} live days it is {100 * _l.skill:+.0f}% overall and {100 * _l.spike_skill:+.0f}% on those hours "
+                          f"(error €{_l.spike_mae:.0f}/MWh). Better surge handling is the next target, judged on this table."), "insight")
     T.section("Every decision and the rule behind it", anchor="decisions",
               subtitle="Each experiment fixed its rule before the result was seen; rejected ideas stay listed")
     _dec = [("phase1_choice.json", "Point forecast", lambda j: "adopted: ensemble of four models" if j.get("point_forecast") == "ada4" else f"adopted: {j['point_forecast']}", "rule"),

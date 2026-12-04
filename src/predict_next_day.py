@@ -59,6 +59,11 @@ def main() -> None:
     zone_cols = [c for c in (f"price_{z}" for z in C.PRICE_ZONES) if c in h]
     recent = h.loc[h.index >= d_start - pd.Timedelta(days=90), zone_cols].dropna(how="all").round(2)
     recent.to_csv(C.REPORTS / "market_recent.csv", index_label="timestamp_utc")
+    try:                                  # what was visible at this run, with revisions (src/vintage.py, ADR-0001)
+        from src import vintage
+        vintage.record(h, d_start, d_end)
+    except Exception as exc:              # a log problem must never stop the forecast
+        log.warning("input vintage skipped: %s", str(exc)[:120])
     # gate-closure information set: no prices of day D (or later) may be visible
     price_cols = [c for c in h.columns if c.startswith("price_")]
     h.loc[h.index >= d_start, price_cols] = np.nan
@@ -161,6 +166,11 @@ def main() -> None:
         live_alarm.update()
     except Exception as exc:
         log.warning("live alarm skipped: %s", str(exc)[:120])
+    try:                                  # fixed-window scorecard with spike error (src/scorecard.py, ADR-0001)
+        from src import scorecard
+        scorecard.update()
+    except Exception as exc:
+        log.warning("scorecard skipped: %s", str(exc)[:120])
     try:                                  # per-model and 15-minute live scores (reports/live_detail.csv)
         from src import live_scores
         live_scores.update()

@@ -1459,3 +1459,31 @@ for _k, _v in {
     'Daily level correction after the live slump': 'Корекция на дневното ниво след спада на живо',
 }.items():
     BG[_k] = _v
+
+# --- scorecard (src/scorecard.py, ADR-0001) ---------------------------------------------------------------------------------------
+for _k, _v in {
+    'Scorecard: the same windows for every model and version': 'Карта с резултати: едни и същи периоди за всеки модел и версия',
+    'Spike error = error on the most expensive 5 % of hours of each window; skill compares with "same hour yesterday" on the same hours':
+        'Грешка при пикове = грешка в най-скъпите 5 % от часовете на всеки период; умението се сравнява с „същия час вчера“ за същите часове',
+    'CV Jul 2024 - Jul 2026': 'Кръстосана проверка юли 2024 – юли 2026',
+    'Holdout Aug - Oct 2026': 'Отложен период авг. – окт. 2026',
+    'Surge Oct 2026': 'Скок на цените, окт. 2026',
+    'All live days': 'Всички дни на живо',
+    'Live, model trained to {}': 'На живо, модел, обучен до {0}',
+    'Production ensemble': 'Текущ ансамбъл',
+    'LightGBM (monthly refit)': 'LightGBM (месечно преобучение)',
+    'LEAR': 'LEAR',
+    'Same hour yesterday': 'Същият час вчера',
+    'Window': 'Период',
+    'Model': 'Модел',
+    'Days': 'Дни',
+    'MAE (€)': 'MAE (€)',
+    'RMSE (€)': 'RMSE (€)',
+    'Bias (€)': 'Отклонение (€)',
+    'Spike error (€)': 'Грешка при пикове (€)',
+    'Skill': 'Умение',
+    'Spike skill': 'Умение при пикове',
+    '<b>The spike hours are where the live model falls short.</b> In the back-test the ensemble beat naive by {}% overall and by {}% on the most expensive 5 % of hours. Over {} live days it is {}% overall and {}% on those hours (error €{}/MWh). Better surge handling is the next target, judged on this table.':
+        '<b>Пиковите часове са мястото, където моделът на живо изостава.</b> В историческия тест ансамбълът превъзхождаше наивната прогноза с {0}% общо и с {1}% в най-скъпите 5 % от часовете. За {2} дни на живо е {3}% общо и {4}% в тези часове (грешка €{5}/MWh). По-доброто справяне със скоковете е следващата цел, оценявана по тази таблица.',
+}.items():
+    BG[_k] = _v

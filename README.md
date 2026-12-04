@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-150%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-153%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (sign-in required, see [Sign-in](#sign-in)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 100k per MW-year** with a forecast-guided 1 MW / 2 MWh battery, **88 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 150 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 153 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -61,6 +61,16 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
   production. Replayed on the 12 live days, no variant reaches 80 % (step 0.10: 60 %, production 62 %), because the live
   misses came from the forecast's level, not from the band's width.
+- **Architecture decision: run reliability and data timing** ([ADR-0001](docs/adr/0001-daily-run-reliability-and-data-state.md)).
+  The four live-record failures were orchestration and data-timing problems, not storage problems, so no database was added.
+  *External trigger:* a free scheduler calls GitHub's dispatch API at fixed times ([setup](docs/ops/external-trigger.md));
+  GitHub's own schedules stay as a backup, and a dispatched run stops at the guard unless started with `force`.
+  *Input vintages* (`src/vintage.py`): every run logs when each recent price and each TSO forecast was first seen, and every
+  later revision, so a late ENTSO-E publication becomes a recorded fact. *Scorecard* (`src/scorecard.py`, Model Lab ›
+  History): fixed windows for every model and live model version, with MAE, RMSE, bias, skill and **spike error** (the most
+  expensive 5 % of hours). It shows where the live model falls short: +26 % skill in the CV back-test (+15 % on spike hours),
+  but +8 % over 22 live days and −26 % on spike hours. BigQuery is deferred to a read-only mirror once billing with a budget
+  alert exists.
 - **Pipeline state no longer depends on the Actions cache.** On 3 December a night of twenty Dependabot pull requests, each
   saving a ~660 MB pip cache, pushed the repository past GitHub's 10 GB cache limit. GitHub evicted the pipeline's raw data
   and models, so the next run downloaded and retrained from scratch for 3.5 hours and missed gate closure by 10 minutes.

@@ -1,0 +1,19 @@
+source,window,model,days,hours,mae,rmse,bias,spike_mae,spike_threshold,skill,spike_skill
+backtest,CV Jul 2024 - Jul 2026,Production ensemble,761,18262,21.3452,37.335,-0.2825,91.6928,211.3425,0.2626,0.1497
+backtest,CV Jul 2024 - Jul 2026,LightGBM (monthly refit),761,18262,22.8442,41.0405,-0.2395,98.0574,211.3425,0.2108,0.0907
+backtest,CV Jul 2024 - Jul 2026,LEAR,761,18262,21.613,38.1447,-3.1825,99.7623,211.3425,0.2533,0.0749
+backtest,CV Jul 2024 - Jul 2026,Same hour yesterday,761,18262,28.9456,49.8579,-0.0949,107.8344,211.3425,0.0,0.0
+backtest,Holdout Aug - Oct 2026,Production ensemble,92,2208,24.0639,31.9369,-7.7418,45.1987,296.5666,0.2196,0.166
+backtest,Holdout Aug - Oct 2026,LightGBM (monthly refit),92,2208,30.0154,39.4495,-14.8398,67.8972,296.5666,0.0266,-0.2529
+backtest,Holdout Aug - Oct 2026,LEAR,92,2208,26.8614,35.1641,-9.6791,55.8277,296.5666,0.1289,-0.0302
+backtest,Holdout Aug - Oct 2026,Same hour yesterday,92,2208,30.8363,43.4834,-1.721,54.1933,296.5666,0.0,0.0
+backtest,Surge Oct 2026,Production ensemble,31,744,27.5718,36.2257,-15.3543,56.6974,340.7311,0.1356,0.0536
+backtest,Surge Oct 2026,LightGBM (monthly refit),31,744,40.8073,51.2496,-29.1904,83.3779,340.7311,-0.2793,-0.3917
+backtest,Surge Oct 2026,LEAR,31,744,32.7214,42.1519,-18.7128,63.0036,340.7311,-0.0258,-0.0516
+backtest,Surge Oct 2026,Same hour yesterday,31,744,31.8981,43.9469,-4.8154,59.9116,340.7311,0.0,0.0
+live,All live days,Production ensemble,22,528,49.7061,75.8286,-2.6346,227.0145,460.0695,0.0803,-0.2593
+live,"Live, model trained to 2026-11-04",Production ensemble,3,72,38.5345,50.2387,5.4226,134.8623,467.9412,0.3674,0.3094
+live,"Live, model trained to 2026-11-08",Production ensemble,7,168,44.3949,58.5134,11.9928,122.2359,454.7964,0.2054,-0.6897
+live,"Live, model trained to 2026-11-15",Production ensemble,7,168,45.4712,58.7592,21.1165,16.4297,254.4752,-0.0209,0.2813
+live,"Live, model trained to 2026-11-22",Production ensemble,4,96,30.5684,42.3247,-19.8497,87.3481,351.93,0.1186,-1.4448
+live,"Live, model trained to 2026-11-27",Production ensemble,1,24,226.5946,252.2439,-226.5946,350.5758,620.0324,-0.3763,-0.3382
