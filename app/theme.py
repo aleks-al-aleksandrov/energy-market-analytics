@@ -34,7 +34,7 @@ LOCAL_TZ = "Europe/Sofia"
 # --- palettes: surfaces & ink, categorical slots (fixed order), sequential + diverging ramps --------------------------
 _DARK = dict(
     BG="#0B0E14", SURFACE="#121722", SURFACE_2="#181F2C", BORDER="#222B3A", GRID="#1F2735",
-    TEXT="#E8EBF0", TEXT_2="#A4ACBA", MUTED="#8A93A6", MUTED_DIM="#566074",       # contrast on surface: 15.0 / 7.8 / 5.8
+    TEXT="#E8EBF0", TEXT_2="#AEB5C2", MUTED="#9AA2B3", MUTED_DIM="#566074",       # text / text-2 / muted on surface: 15.0 / 8.7 / 7.0 (all surfaces >= 6.4); MUTED_DIM never for text
     BLUE="#3987e5", ORANGE="#d95926", AQUA="#199e70", YELLOW="#c98500", MAGENTA="#d55181", GREEN="#008300",
     VIOLET="#9085e9", RED="#e66767",
     ACCENT_UI="#F5A524", NEUTRAL="#5A6476", NAIVE_W1="#434C5C",
@@ -44,7 +44,7 @@ _DARK = dict(
 )
 _LIGHT = dict(
     BG="#F3F1EB", SURFACE="#FDFCFA", SURFACE_2="#F0EDE6", BORDER="#D9D4C8", GRID="#E4E0D6",
-    TEXT="#14161A", TEXT_2="#474B54", MUTED="#666B76", MUTED_DIM="#A4A7AF",       # contrast on surface: 17.7 / 8.5 / 5.2
+    TEXT="#14161A", TEXT_2="#3F434B", MUTED="#575C66", MUTED_DIM="#A4A7AF",       # text / text-2 / muted on surface: 17.7 / 9.7 / 6.6 (all surfaces >= 5.7); MUTED_DIM never for text
     BLUE="#2a78d6", ORANGE="#eb6834", AQUA="#1baf7a", YELLOW="#eda100", MAGENTA="#e87ba4", GREEN="#008300",
     VIOLET="#6250d6", RED="#e34948",
     ACCENT_UI="#A64A06", NEUTRAL="#7B8190", NAIVE_W1="#B3B7C0",
@@ -148,7 +148,7 @@ def _build_template(m: str) -> go.layout.Template:
         margin=dict(l=4, r=8, t=24, b=4),
         hoverlabel=dict(bgcolor=p["SURFACE_2"], bordercolor=p["BORDER"], font=dict(family=FONT, size=13, color=p["TEXT"])),
         hovermode="x unified", hoverdistance=40, bargap=0.2, bargroupgap=0.08,
-        coloraxis=dict(colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(size=11, color=p["MUTED"]))),
+        coloraxis=dict(colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(size=12, color=p["MUTED"]))),
     ))
 
 
@@ -445,10 +445,10 @@ def _mode_css() -> str:
     root = ":root{" + "".join(f"--{k.replace('_', '-')}:{x};" for k, x in v.items()) + f"--accent-rgb:{ar};}}"
     if mode() == "dark":
         return (root + ":root{--border-soft:#1A2230;--sidebar-bg:#090C11;--controls-bg:rgba(18,23,34,.55);--link:#8DB8F2;--shadow:rgba(0,0,0,.18);"
-                "--chip-red:#F5A9A9;--chip-blue:#9CC3F5;--chip-green:#6FDB6F;--glow-a:.055;--glow-b:.045;--focus:0 0 0 3px rgba(245,165,36,.55);}")
+                "--chip-red:#F5A9A9;--chip-blue:#9CC3F5;--chip-green:#6FDB6F;--glow-a:.055;--glow-b:.045;--good:#4CC94C;--warn:#FAB219;--crit:#F08080;--on-accent:#1A1203;--focus:0 0 0 3px rgba(245,165,36,.55);}")
     return (root + ":root{--border-soft:#E4E0D6;--sidebar-bg:#EAE6DC;--controls-bg:rgba(253,252,250,.7);--link:#1F5FBF;--shadow:rgba(60,50,30,.08);"
             "--chip-red:#A12828;--chip-blue:#1B4F9C;--chip-green:#0B6B0B;--glow-a:.10;--glow-b:.06;--focus:0 0 0 3px rgba(166,74,6,.5);"
-            "--good:#0a7a0a;--warn:#8a5a00;--crit:#b02a2a;color-scheme:light;}"
+            "--good:#0a7a0a;--warn:#8a5a00;--crit:#b02a2a;--on-accent:#FFFFFF;color-scheme:light;}"
             + (ROOT / "app" / "style_light.css").read_text(encoding="utf-8"))
 
 

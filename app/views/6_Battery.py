@@ -90,7 +90,7 @@ with c1, T.card(f"Forecasting recovers {100 * (_pl - _pn) / max(100 - _pn, 1e-9)
     names = list(strategies)
     vals = [s.loc[n, "eur_per_mw_year"] for n in names]
     fig = go.Figure(go.Bar(x=[LABEL[n] for n in names], y=vals, marker=dict(color=[COLOR[n] if n == HERO else T.NEUTRAL for n in names], cornerradius=5),
-                           text=[f"€{v / 1000:,.1f}k<br><span style='font-size:11px'>{s.loc[n, 'pct_of_perfect']:.0f}%</span>"
+                           text=[f"€{v / 1000:,.1f}k<br><span style='font-size:12px'>{s.loc[n, 'pct_of_perfect']:.0f}%</span>"
                                  for n, v in zip(names, vals)],
                            textposition="outside", textfont=dict(family=T.MONO, color=T.TEXT, size=12),
                            hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))

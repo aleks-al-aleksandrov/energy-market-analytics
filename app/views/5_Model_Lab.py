@@ -217,7 +217,7 @@ with tab1:
                     g = rm_[(rm_.split == split)].set_index("variant").reindex(variants)
                     fig.add_trace(go.Bar(x=[lab_[v] for v in variants], y=g["MAE"], name=nm, marker=dict(color=col, cornerradius=4),
                                          customdata=g["skill"], text=[f"{v:.1f}" for v in g["MAE"]], textposition="outside",
-                                         textfont=dict(family=T.MONO, size=10, color=T.TEXT_2),
+                                         textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
                                          hovertemplate="%{x}: MAE <b>%{y:.2f}</b> · skill %{customdata:+.1%}<extra>" + nm + "</extra>"))
                 fig.update_layout(barmode="group", hovermode="closest")
                 fig.update_yaxes(title="MAE (EUR/MWh)")
@@ -391,7 +391,7 @@ with tab3:
                                          line=dict(color=T.BLUE, width=2), marker=dict(size=5), customdata=100 * qh["coverage_10_90"],
                                          name="coverage", hovertemplate="coverage <b>%{customdata:.0f}%</b><extra></extra>"))
                 fig.add_hline(y=0.8 * qh["band_width"].max(), line=dict(color=T.BLUE, dash="dot", width=1),
-                              annotation_text="80 % coverage", annotation_font=dict(size=10, color=T.BLUE))
+                              annotation_text="80 % coverage", annotation_font=dict(size=12, color=T.TEXT_2))
                 fig.update_xaxes(title="hour (local)", dtick=3)
                 fig.update_yaxes(title="band width (EUR/MWh) · coverage scaled")
                 T.chart(fig, 380, legend=False)
