@@ -16,6 +16,11 @@ RULE (fixed before running), per variant against base on CV months 2024-07..2026
 
 Writes reports/surge_training_experiment.csv and reports/surge_training_choice.json; hourly predictions go to
 data/processed/surge_training_preds.parquet. Production is not changed.
+
+    python -m src.surge_training_experiment --scenario-check
+
+Display-only follow-up (not pre-registered, changes no model): would S work as an "if it spikes" price next to the
+forecast? Writes reports/surge_scenario_check.csv from the saved predictions.
 """
 from __future__ import annotations
 
@@ -106,6 +111,35 @@ def _mix_parts(f: pd.DataFrame, feats: list[str], months: list[pd.Period]) -> pd
     return pd.concat(out)
 
 
+def scenario_check(d: pd.DataFrame, medium: float = C.SPIKE_RISK_MEDIUM) -> pd.DataFrame:
+    """Could S be shown as an 'if it spikes' price? Its error on the hours that display would cover.
+
+    Display-only follow-up, run after the experiment and not pre-registered: it changes no model.
+    Per window: on hours with surge probability >= medium, S and the base forecast against the actual price,
+    split by whether the hour turned out to be a surge.
+    """
+    month = pd.PeriodIndex(d["delivery_day"], freq="M")
+    windows = {CV_NAME: month.isin(CV), **{k: month.isin(v) for k, v in REPORT.items() if k != "Surge Oct 2026"}}
+    rows = []
+    for win, mask in windows.items():
+        g = d[mask]
+        if not len(g):
+            continue
+        hit, flag = g["surge_label"] == 1, g["p"] >= medium
+        err = lambda c, k: float((g.loc[k, c] - g.loc[k, "actual"]).abs().mean()) if k.any() else np.nan
+        bias = lambda c, k: float((g.loc[k, c] - g.loc[k, "actual"]).mean()) if k.any() else np.nan
+        near = lambda c, k: float(((g.loc[k, c] - g.loc[k, "actual"]).abs() <= 0.25 * g.loc[k, "actual"].abs()).mean()) if k.any() else np.nan
+        rows.append(dict(window=win, hours=len(g), flagged_hours=int(flag.sum()),
+                         surge_rate_flagged=float(hit[flag].mean()) if flag.any() else np.nan,
+                         flagged_surged_hours=int((flag & hit).sum()),
+                         s_err_surged=err("S", flag & hit), base_err_surged=err("base", flag & hit),
+                         s_bias_surged=bias("S", flag & hit), base_bias_surged=bias("base", flag & hit),
+                         s_within25_surged=near("S", flag & hit), base_within25_surged=near("base", flag & hit),
+                         s_err_quiet=err("S", flag & ~hit), base_err_quiet=err("base", flag & ~hit),
+                         s_bias_quiet=bias("S", flag & ~hit), base_bias_quiet=bias("base", flag & ~hit)))
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     from src.clean import build_hourly
@@ -171,4 +205,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--scenario-check" in sys.argv:          # display-only follow-up on the saved predictions (seconds)
+        sc = scenario_check(pd.read_parquet(C.DATA_PROCESSED / "surge_training_preds.parquet"))
+        sc.round(4).to_csv(C.REPORTS / "surge_scenario_check.csv", index=False)
+        print(sc.round(1).T.to_string())
+    else:
+        main()

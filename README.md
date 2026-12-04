@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-197%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-198%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 197 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 198 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -200,6 +200,14 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   searching until something passes; instead they are judged once, at the first 60 counted live days (around early February
   2027), by the rules fixed in the registration. This is the only place where live days can change production, because
   every shadow day comes after the rule was written. Model Lab shows the running record, labelled as collecting.
+- **No "if it spikes" price** (`python -m src.surge_training_experiment --scenario-check`). Before showing the two-step
+  model's surge price next to the forecast, it was checked on the hours such a display would cover (spike probability
+  10 % or more). This check came after the experiment, decides only what is displayed and changes no model. On CV hours that did
+  spike it was €66.5 off against €70.1 for the forecast; on flagged hours that stayed ordinary (about half of them) it was
+  €94.0 too high; and in August–October and November it was worse than the forecast even on the spike hours (€53.6 vs
+  €31.0; €107.7 vs €67.2). So it is not shown; the reason is in Model Lab under "Training aimed at surges". The spike-alert
+  study in Model Lab now uses the same unweighted classifier as the live alert for the level-relative event; the other three
+  events keep their balanced weights. Its figures are refreshed by the next weekly retrain.
 
 ## What changed in November 2026
 

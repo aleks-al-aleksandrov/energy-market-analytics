@@ -333,7 +333,7 @@ BG: dict[str, str] = {
     'published <b>%{y:.1f}</b><extra></extra>': 'публикувана <b>%{y:.1f}</b><extra></extra>',
     'Up to four models keep the chart readable.': 'До четири модела държат графиката четлива.',
     'spike prob. <b>%{y:.0f}%</b><extra></extra>': 'вер. за скок <b>%{y:.0f}%</b><extra></extra>',
-    'Final holdout: the Aug–Oct 2026 price surge': 'Тестов период: никога не е използван за избор на модел',
+    'Final holdout: the Aug–Oct 2026 price surge': 'Краен тестов период: ценовият скок от авг.–окт. 2026',
     'Pick any window from the walk-forward back-test': 'Изберете произволен прозорец от бектеста с придвижване напред',
     'band %{y:.0f} – %{customdata:.0f}<extra></extra>': 'диапазон %{y:.0f} – %{customdata:.0f}<extra></extra>',
     '%{x}:00 · <b>%{y:+.1f}</b> EUR/MWh<extra></extra>': '%{x}:00 · <b>%{y:+.1f}</b> EUR/MWh<extra></extra>',
@@ -1828,4 +1828,22 @@ BG.update({
         "<b>Решението е взето</b> при {0} отчетени дни (от {1} до {2}). Вижте колоната със статуса.",
     "<b>Collecting: {} of {} counted days</b> (logging since {}). Running numbers do not move the decision date; with few days, one surge can swing them either way.":
         "<b>Събиране: {0} от {1} отчетени дни</b> (записва се от {2}). Текущите числа не местят датата на решението; при малко дни един скок може да ги обърне във всяка посока.",
+})
+
+# --- surge-price display check (Model Lab, src/surge_training_experiment.py --scenario-check) ---
+BG.update({
+    "Why no “if it spikes” price is shown": "Защо не се показва цена „ако има скок“",
+    "The two-step model's surge price on hours with spike probability 10 % or more · checked after the experiment, for display only":
+        "Цената за скок на двустъпковия модел в часовете с вероятност за скок 10 % или повече · проверено след експеримента, само за показване",
+    "Window": "Период",
+    "CV Jul 2024 - Jul 2026": "CV юли 2024 – юли 2026",
+    "Holdout Aug - Oct 2026": "Тестов период авг. – окт. 2026",
+    "Nov 2026": "Ноем. 2026",
+    "Flagged hours": "Отбелязани часове",
+    "Share that spiked": "Дял със скок",
+    "Surge price error when it spiked (€)": "Грешка на цената за скок при скок (€)",
+    "Forecast error when it spiked (€)": "Грешка на прогнозата при скок (€)",
+    "Surge price too high when it did not (€)": "Завишение на цената за скок без скок (€)",
+    "<b>Not shown.</b> On CV hours flagged at 10 % or more that did spike, the surge price was €{} off against €{} for the forecast: barely better. On flagged hours that stayed ordinary it was €{} too high. In August to October and in November it was worse than the forecast even on the hours that spiked (€{} vs €{}; €{} vs €{}, reported only). A second price that is often far too high would invite wrong trades, so the spike probability stays the signal.":
+        "<b>Не се показва.</b> В часовете от кръстосаната проверка с вероятност 10 % или повече, в които наистина имаше скок, цената за скок се отклони с €{0} срещу €{1} за прогнозата: почти без подобрение. В отбелязаните часове, които останаха обикновени, тя беше с €{2} по-висока. През август–октомври и през ноември беше по-лоша от прогнозата дори в часовете със скок (€{3} срещу €{4}; €{5} срещу €{6}, само за информация). Втора цена, която често е твърде висока, би подтикнала към грешни сделки, затова сигналът остава вероятността за скок.",
 })

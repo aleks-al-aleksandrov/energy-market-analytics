@@ -1,0 +1,4 @@
+window,hours,flagged_hours,surge_rate_flagged,flagged_surged_hours,s_err_surged,base_err_surged,s_bias_surged,base_bias_surged,s_within25_surged,base_within25_surged,s_err_quiet,base_err_quiet,s_bias_quiet,base_bias_quiet
+CV Jul 2024 - Jul 2026,18262,1954,0.4524,884,66.4563,70.1339,-8.1352,-50.4217,0.6708,0.6867,94.022,42.5492,94.022,39.8768
+Holdout Aug - Oct 2026,2208,327,0.3639,119,53.5842,31.0019,45.3462,-14.1337,0.7311,0.9412,102.3365,32.1395,102.3365,8.5491
+Nov 2026,720,104,0.2596,27,107.6899,67.1707,95.1794,-49.752,0.4815,0.7037,184.6769,48.1395,184.6769,36.1283

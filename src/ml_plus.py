@@ -80,7 +80,9 @@ def classifier_walk_forward(f: pd.DataFrame, feats: list[str], months, kind: str
             y = (f[TARGET] < 0).astype(int)
         if y[tr].sum() < 20:
             continue
-        clf = make_lgbm_classifier()
+        # spike_rel matches the production spike model (unweighted since Dec 2026, src/spike_calibration.py);
+        # the other three study-only events keep the balanced weighting they were built with
+        clf = make_lgbm_classifier(balanced=kind != "spike_rel")
         clf.fit(f.loc[tr, feats], y[tr])
         out.append(pd.DataFrame({"prob": clf.predict_proba(f.loc[te, feats])[:, 1],
                                  "y": y[te], "threshold_eur": thr}, index=f.index[te]))

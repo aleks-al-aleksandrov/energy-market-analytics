@@ -53,3 +53,15 @@ def test_surge_metrics_scores_the_most_expensive_hours():
     m = S.surge_metrics(actual, pred, naive, pred, day)
     assert m["surge_hours"] == 2 and np.isclose(m["surge_mae"], 150.0) and np.isclose(m["surge_skill"], 1 - 150 / 450)
     assert np.isnan(m["surge_dm_p"])                                    # a variant is not tested against itself
+
+
+def test_scenario_check_splits_flagged_hours_by_outcome():
+    # two CV hours flagged (p >= 10 %): one spiked, one stayed quiet; one unflagged hour is left out
+    d = pd.DataFrame({"delivery_day": pd.to_datetime(["2025-01-10"] * 3), "p": [0.5, 0.2, 0.05],
+                      "surge_label": [1, 0, 1], "actual": [300.0, 100.0, 250.0],
+                      "S": [280.0, 190.0, 0.0], "base": [200.0, 110.0, 0.0]})
+    r = S.scenario_check(d).set_index("window").loc[S.CV_NAME]
+    assert r.flagged_hours == 2 and r.flagged_surged_hours == 1 and r.surge_rate_flagged == 0.5
+    assert r.s_err_surged == 20.0 and r.base_err_surged == 100.0 and r.base_bias_surged == -100.0
+    assert r.s_bias_quiet == 90.0 and r.base_err_quiet == 10.0
+    assert r.s_within25_surged == 1.0 and r.base_within25_surged == 0.0

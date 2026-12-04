@@ -599,6 +599,26 @@ with tab3:
         else:
             _nm = _sv[stc["winner"]]
             T.takeaway(tr(f"<b>Stage 1 passed: {_nm}.</b> It goes to stage 2, a test inside the full ensemble, before production changes.").replace(_nm, tr(_nm)), "action")
+        ssc = T.load_csv("surge_scenario_check.csv")
+        if ssc is not None and {_w["cv"], "Holdout Aug - Oct 2026", "Nov 2026"} <= set(ssc.window):
+            _s = ssc.set_index("window")
+            with T.card("Why no “if it spikes” price is shown",
+                        "The two-step model's surge price on hours with spike probability 10 % or more · checked after the experiment, for display only"):
+                t = pd.DataFrame({"Flagged hours": _s["flagged_hours"], "Share that spiked": _s["surge_rate_flagged"],
+                                  "Surge price error when it spiked (€)": _s["s_err_surged"],
+                                  "Forecast error when it spiked (€)": _s["base_err_surged"],
+                                  "Surge price too high when it did not (€)": _s["s_bias_quiet"]})
+                t.index = [tr(i) for i in t.index]
+                t.index.name = tr("Window")
+                T.table(t, fmt={"Flagged hours": "{:,.0f}", "Share that spiked": "{:.0%}", "Surge price error when it spiked (€)": "{:.1f}",
+                                "Forecast error when it spiked (€)": "{:.1f}", "Surge price too high when it did not (€)": "{:.1f}"})
+            _c, _h, _n = _s.loc[_w["cv"]], _s.loc["Holdout Aug - Oct 2026"], _s.loc["Nov 2026"]
+            T.takeaway(tr(f"<b>Not shown.</b> On CV hours flagged at 10 % or more that did spike, the surge price was €{_c.s_err_surged:.1f} off "
+                          f"against €{_c.base_err_surged:.1f} for the forecast: barely better. On flagged hours that stayed ordinary it was "
+                          f"€{_c.s_bias_quiet:.1f} too high. In August to October and in November it was worse than the forecast even on the hours "
+                          f"that spiked (€{_h.s_err_surged:.1f} vs €{_h.base_err_surged:.1f}; €{_n.s_err_surged:.1f} vs €{_n.base_err_surged:.1f}, "
+                          "reported only). A second price that is often far too high would invite wrong trades, so the spike probability stays "
+                          "the signal."), "insight")
 
     sr, scc = T.load_csv("spike_reliability.csv"), T.load_json("spike_calibration_choice.json")
     if sr is not None and scc is not None:

@@ -68,3 +68,18 @@ All candidates use the production LightGBM features (`feature_columns()`), so ev
 ## What is not in this registration
 - Ensemble weights (3e) and solar bias (3c): their own registrations.
 - No new candidates after the first results unless disclosed as added later.
+
+## Follow-up after the run (display only, not part of the registration)
+Added on 4 December 2026, after the results were known. It decides only whether the two-step model's surge price `S`
+could be shown as an "if it spikes" figure next to the forecast; no model or rule changes. Hours with surge probability
+`p` of at least 10 % (the dashboard's medium level), from `data/processed/surge_training_preds.parquet`
+(`python -m src.surge_training_experiment --scenario-check`, `reports/surge_scenario_check.csv`):
+
+| Window | Flagged hours | Share that surged | `S` error when surged | Forecast error when surged | `S` too high when not |
+|---|---|---|---|---|---|
+| CV Jul 2024 – Jul 2026 | 1,954 | 45 % | €66.5 | €70.1 | €94.0 |
+| Holdout Aug – Oct 2026 (reported) | 327 | 36 % | €53.6 | €31.0 | €102.3 |
+| Nov 2026 (reported) | 104 | 26 % | €107.7 | €67.2 | €184.7 |
+
+Not shown: `S` is barely better than the forecast on CV hours that surged, far too high on flagged hours that did not, and
+worse than the forecast in the recent months even when a surge came.
