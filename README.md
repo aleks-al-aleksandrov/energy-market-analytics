@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-159%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-165%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,7 +43,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 159 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 165 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -144,6 +144,11 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   generation mix, its production-based carbon intensity (IPCC life-cycle factors) and its renewable and carbon-free shares, plus whether the
   cleanest hours are also the cheapest (`src/grid.py`). The idea of an hour-by-hour grid view comes from public grid maps such as
   Electricity Maps; the page, data and method here are this project's own.
+- **Readability pass (WCAG AA).** Every visible text element of all 13 pages was measured against its real background in
+  both themes. Fixed: muted text and secondary ink made stronger (now at least 5.7:1 everywhere), a 12 px floor for labels
+  and 14 px for supporting text, dark ink on amber multiselect tags (was white, 2:1), white text on the light theme's main
+  button (was 3.3:1), the hour ribbon on Market Overview in the light theme (a generic rule had put dark text on dark cells),
+  and 10 px chart labels. `tests/test_contrast.py` keeps every text colour at 4.5:1 or better on every surface.
 - **Access, simplified (single user):** the app's own sign-in is now off by default and the screen-capture deterrents
   (watermark, copy block, blur) are removed; the private Streamlit app and private repository remain the access control.
   The page background is flat, without the glow. See [Access](#access).
