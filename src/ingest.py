@@ -70,6 +70,7 @@ def cached(path: Path, fetch: Callable[[], pd.DataFrame | None], retries: int = 
         return pd.read_parquet(path)
     from entsoe.exceptions import NoMatchingDataError
 
+    empty_reply = 0       # entsoe-py raises AttributeError('NoneType' ... 'text') when ENTSO-E answers with an empty document
     for attempt in range(1, retries + 1):
         try:
             df = fetch()
@@ -79,12 +80,18 @@ def cached(path: Path, fetch: Callable[[], pd.DataFrame | None], retries: int = 
             df = pd.DataFrame()
             break
         except Exception as exc:  # network / 5xx / rate limit
+            empty_reply += isinstance(exc, AttributeError) and "'text'" in str(exc)
             wait = 5 * attempt
             log.warning("attempt %d failed for %s: %s (retry in %ds)", attempt, path.name, exc, wait)
             time.sleep(wait)
     else:
-        log.error("giving up: %s", path.name)
-        return None
+        if is_complete and empty_reply == retries:
+            # a finished month answered empty every time: store it as "no data" so later runs stop re-asking
+            log.warning("no data (empty reply on every attempt): %s", path.name)
+            df = pd.DataFrame()
+        else:
+            log.error("giving up: %s", path.name)
+            return None
     if is_complete:
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path)
@@ -254,7 +261,8 @@ def _get(url: str, retries: int = 4, **kw) -> requests.Response:
             r.raise_for_status()
             return r
         except Exception as exc:
-            if attempt == retries:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if attempt == retries or status in (401, 402, 403):      # a key or plan problem does not fix itself in a minute
                 raise
             log.warning("GET %s failed (%s), retry %d", url[:60], str(exc)[:60], attempt)
             time.sleep(5 * attempt)

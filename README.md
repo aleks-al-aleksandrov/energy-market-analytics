@@ -847,7 +847,11 @@ earlier years.
 * Forecasts are hourly (15-minute products are averaged); a quarter-hour model was not built.
 * The ENTSO-E wind/solar day-ahead forecast has a legal publication deadline of 18:00 on D-1, which can be
   after gate closure. It is treated as available because traders hold equivalent vendor forecasts at
-  12:00.
+  12:00. **The live forecast does not have it:** the run logs show that for Bulgaria it has not been published
+  by the time of any live run so far (checked 23 Nov to 5 Dec), so the live model runs with tomorrow's wind and
+  solar forecast missing (LightGBM takes its missing-value branch, Ridge and LEAR use the median). Runs before about
+  07:30 UTC also lack the load forecast. The back-test numbers therefore assume inputs the live run does not see;
+  the live track record is the fair measure.
 * The archived D-1 weather forecast exists only from February 2024. Earlier hours use a stitched
   short-lead forecast, flagged in `weather_fc_is_proxy` and excluded from the weather experiments.
 * Calibrated bands still under-cover in a regime shift (68 % on the holdout, target 80 %); the live track record
