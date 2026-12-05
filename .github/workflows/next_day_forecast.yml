@@ -41,7 +41,7 @@ jobs:
     outputs:
       done: ${{ steps.check.outputs.done }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
       - id: check
@@ -61,10 +61,10 @@ jobs:
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
       HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}     # optional dead man's switch (docs/ops/quality.md); unset = no ping
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -79,14 +79,14 @@ jobs:
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
         id: cache_data
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
           restore-keys: ema-data-
       - name: Restore models
         id: cache_models
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -109,7 +109,7 @@ jobs:
         run: python -m src.run_all --ingest-only
       - name: Save raw data cache
         if: always()
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
@@ -128,7 +128,7 @@ jobs:
           bash scripts/push_with_retry.sh
       - name: Save models cache
         if: steps.checksums.conclusion == 'success'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -162,7 +162,7 @@ jobs:
           bash scripts/push_with_retry.sh
       - name: Save models cache (models changed during the forecast, e.g. a declared upgrade or a shadow refit)
         if: steps.forecast.outputs.models_changed == 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}-${{ github.run_attempt }}-forecast
