@@ -849,8 +849,8 @@ earlier years.
   after gate closure. It is treated as available because traders hold equivalent vendor forecasts at
   12:00. **The live forecast does not have it:** the run logs show that for Bulgaria it has not been published
   by the time of any live run so far (checked 23 Nov to 5 Dec), so the live model runs with tomorrow's wind and
-  solar forecast missing (LightGBM takes its missing-value branch, Ridge and LEAR use the median). Runs before about
-  07:30 UTC also lack the load forecast. The back-test numbers therefore assume inputs the live run does not see;
+  solar forecast missing (LightGBM takes its missing-value branch, Ridge and LEAR use the median). Runs at 06:00 UTC
+  or earlier also lacked the load forecast (runs around 09:00 UTC had it). The back-test numbers therefore assume inputs the live run does not see;
   the live track record is the fair measure.
 * The archived D-1 weather forecast exists only from February 2024. Earlier hours use a stitched
   short-lead forecast, flagged in `weather_fc_is_proxy` and excluded from the weather experiments.
