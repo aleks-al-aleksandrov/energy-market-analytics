@@ -222,6 +222,11 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
     # gate-closure information set: no prices of day D (or later) may be visible
     price_cols = [c for c in h.columns if c.startswith("price_")]
     h.loc[h.index >= d_start, price_cols] = np.nan
+    # source quality gates (src/quality.py): values a source cannot produce are never fed to the model
+    run.step("source quality gates", _call, "quality", "gate", h, d_start, d_end, skippable=False)
+    if run.results[-1].error_type == "QualityGateError" and bundle is not None:
+        bundle = None
+        run.note(quality_gate="failed: backup forecast")
     # missing recent prices (ENTSO-E publishing late, as on 28-30 Nov 2026) would leave the newest price features empty
     from src import gaps
     gap_hours, gap_rule = gaps.recent_gap_hours(h, d_start, days=3), gaps.production_rule()
@@ -241,6 +246,9 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
         if bundle is not None and f is not None else None
     if res is not None:
         out, model_used, X = res
+        skew = run.step("train/live skew", _call, "skew", "check", f, bundle["features"], bundle["trained_until"], day)
+        if skew is not None:
+            run.note(skew_flagged=skew["flagged"])
     else:
         out = run.step("backup forecast (naive)", _naive, h, d_start, d_end, day, required=True)
     assert out is not None
@@ -256,6 +264,9 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
     out["price_gap_hours"] = gap_hours                    # BG price hours missing in the 72 h before delivery (0 = complete)
     out["gap_treatment"] = gap_rule if gap_hours else "none"
     out["generated_at"] = clock.now(C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
+    out.index.name = "timestamp_utc"
+    # data contract (src/contracts.py): a forecast that breaks it stops the run instead of reaching every reader
+    run.step("forecast contract", _call, "contracts", "require", "forecast_next_day.csv", out, required=True)
     run.step("write forecast", _write, out, required=True)
     run.note(model_used=model_used, model_trained_until=str(out["model_trained_until"].iloc[0]), price_gap_hours=int(gap_hours),
              hours=len(out), mean_forecast=round(float(out["forecast_eur_mwh"].mean()), 1),
