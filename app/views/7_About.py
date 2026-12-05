@@ -49,8 +49,10 @@ fixed in advance on the walk-forward months. The holdout has been inspected whil
 <div class='info-card'><h3>Limitations</h3><ul>
 <li>Hydro reservoir levels, regional price stress and the generation mix were tested in December 2026 and did not pass the rule. Interconnector capacities, REMIT outages, and fuel and carbon prices (monthly gas, daily TTF, Brent,
 a carbon proxy) were tested and did not improve the forecast (capacity and fuels failed the pre-set CV-only adoption rule, so they are not used). Daily TTF history is only 16 months deep.</li>
-<li>ENTSO-E wind/solar day-ahead forecasts may be published after gate closure (legal deadline 18:00 D-1); treated as
-available because traders hold equivalent vendor forecasts. The live runs so far did not have them (run logs), so live forecasts run without them and the back-test is optimistic on this point.</li>
+<li>ENTSO-E's day-ahead wind/solar forecast for Bulgaria comes after gate closure (missing on every live run). Until December 2026
+the back-test assumed it, which made it €3.42/MWh optimistic. Production now estimates wind/solar from the D-1 weather forecast,
+adopted by a pre-registered CV rule (CV MAE €21.41 with live inputs, against €24.76 before). It still needs ENTSO-E's load
+forecast, out by about 08:50 UTC (without it the error is €2.56 larger), so the run starts after that.</li>
 <li>The adaptive band holds 80 % of prices on the walk-forward months and widens itself after misses; the earlier fixed band held only 75 % in the autumn-2026 surge.</li>
 <li>Battery: day-ahead only, price-taker, no network fees or intraday revenue; degradation is a configurable cost and reserve capacity is indicative only.</li>
 <li><b>Design and accessibility:</b> chart colours are a validated colour-blind-safe palette with a fixed order, every chart has a table view and CSV download, text meets WCAG AA contrast, and charts carry screen-reader descriptions.</li></ul></div>""",

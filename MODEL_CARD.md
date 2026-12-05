@@ -4,7 +4,8 @@
 * **Task:** forecast the 24 hourly day-ahead prices of the Bulgarian bidding zone (EUR/MWh) for the next delivery day, at gate
   closure (12:00 CET on D-1).
 * **Headline model:** LightGBM regression (Optuna-tuned, 50 trials, seed 42) on 51 features: calendar, price lags and rolling
-  statistics, neighbour prices (RO, GR, HU) of D-1, ENTSO-E day-ahead load / wind / solar forecasts and residual load, net flows up
+  statistics, neighbour prices (RO, GR, HU) of D-1, the ENTSO-E day-ahead load forecast, wind / solar for D estimated from the D-1 weather
+  forecast (ENTSO-E's own wind/solar forecast comes after gate closure; `src/res_proxy.py`) and the residual load from them, net flows up
   to D-2, and archived D-1 weather forecasts. Probabilistic output: quantile LightGBM (10/50/90 %) with conformal recalibration.
   Spike probability: LightGBM classifier on a level-relative definition.
 * **Cross-checks shown next to it:** a level-adjusted LightGBM (target = price − yesterday's mean) and a 50/50 blend. These are
@@ -62,7 +63,14 @@ English and Bulgarian; the Bulgarian text has not been reviewed by a native spea
 * **Bands** under-cover in a regime shift (68 % on the holdout).
 * **Spikes and negative prices** are hard: error is several times larger in those hours; only 8 negative-price hours fall in the holdout.
 * **Missing drivers:** plant outages (not usable point-in-time), hydro reservoir levels, intra-day gas moves, announced capacity changes.
-* **Assumption:** the ENTSO-E day-ahead wind/solar forecast is treated as available at gate closure (its legal deadline is 18:00 on D-1). In practice it has not been published before any live run so far (run logs, 23 Nov to 5 Dec), so live forecasts run without it; the back-test is optimistic on this point.
+* **Inputs a live run lacks:** ENTSO-E's day-ahead wind/solar forecast for Bulgaria comes after gate closure (missing on every
+  live run, Nov-Dec 2026). Until 5 December 2026 the back-test assumed it, which made it €3.42/MWh optimistic (CV MAE of the
+  ensemble €21.34 vs €24.76 with live inputs). Production now estimates wind/solar from the D-1 weather forecast, adopted by
+  a pre-registered CV rule (€21.41 under live inputs; [study](docs/experiments/2026-12-live-res-forecast.md)). It still
+  needs ENTSO-E's **load forecast**, which was published between 05:52 and 08:50 UTC in the runs observed. Without it the CV
+  MAE is €2.56 worse, so the first run should start after it is out. The quantile band, the spike probability and the
+  15-minute shape model use the same inputs but were not tested separately; their back-tests are recomputed at the next
+  full retrain.
 * **Daily gas history** is only 16 months deep (free tier).
 * The Diebold-Mariano test is mildly liberal (5.5–7 % false positives at the 5 % level, Monte Carlo); borderline p-values on the holdout
   (0.07–0.1) should be read accordingly.

@@ -76,6 +76,46 @@ handled and how a result can be checked.
 
 ## What changed in December 2026
 
+- **The live forecast never had tomorrow's wind/solar forecast. Measured, and fixed by a rule fixed in advance**
+  ([pre-registration](docs/experiments/2026-12-live-res-forecast.md), `src/experiments/live_res_forecast.py`,
+  `reports/live_res_forecast*.csv|json`). ENTSO-E's day-ahead wind and solar forecast for Bulgaria comes out **after gate
+  closure**: it was missing in all 30 live runs from 6 November to 5 December (fetches from 04:18 to 16:51 UTC), the
+  11:10 UTC fetch of 3 December did not have it, and a query at 15:37 UTC on 5 December did. The live pipeline then
+  computed the residual load as the load itself, which is worse than leaving it missing. Replayed on the walk-forward CV
+  months (Jul 2024 – Jul 2026, weekly refits, every member of the production ensemble) with the inputs a ~09:00 UTC run
+  actually has, the cost is **€3.42/MWh of MAE**: €21.34 with complete inputs against **€24.76 live** (DM p < 0.001). LightGBM
+  went from €22.5 to €26.3, the level-adjusted member from €23.3 to €28.4, and LEAR from €21.6 to €27.1. Three fixes were
+  tested under the usual rule (CV MAE at least €0.10 lower than production under live inputs, Diebold-Mariano p < 0.05):
+
+  | Candidate (CV, live inputs) | MAE | vs production |
+  |---|---|---|
+  | production as it was | 24.76 | |
+  | (a) drop wind/solar and the residual-load features | 21.71 | −3.05, p < 0.001 |
+  | (b1) yesterday's wind/solar forecast for the same hour | 21.57 | −3.19, p < 0.001 |
+  | **(b2) wind/solar estimated from the D-1 weather forecast** | **21.41** | **−3.35, p < 0.001** |
+
+  All three pass. The rule picks the lowest CV MAE, **(b2)**, so it is now in production (`src/res_proxy.py`). It uses one
+  LightGBM per series on the Open-Meteo forecast already ingested, refitted each month on earlier months only, in training
+  and live alike. The model bundle is refit on it at the next run (registry schema 3). The realistic CV MAE of what runs is
+  now €21.41, close to the €21.34 the back-test used to report for inputs the live run never had. *Reported only:* holdout
+  Aug–Oct 2026 (not untouched) €24.17 vs €26.19, November 2026 €33.30 vs €35.66. There (a) was as good or slightly better
+  (€24.13, €32.80), so the three are close. *Disclosure:* a one-month timing smoke test (March 2026) printed member errors
+  before the pre-registration was committed; the rule had been written before it and was not changed.
+- **The load forecast and the run time.** The BG load forecast for D was missing in every fetch at or before 05:52 UTC
+  (7 runs) and present in every fetch at or after 08:50 UTC (18 runs). The logs have no fetch in between, and the legal
+  deadline (Reg. 543/2013 art. 6.1(b)) is two hours before gate closure, 10:00 Brussels time. Its last CET hour is always
+  missing: it belongs to the next Sofia day, which the TSO publishes a day later. With the old model a missing load forecast
+  did not matter on CV (€24.34 vs €24.76). With the weather-based wind/solar it costs **€2.56/MWh** (€23.97 vs €21.41).
+  Because the guard stops every run after the first one that publishes, the 05:40 UTC trigger, which published on 2, 4 and
+  5 December, locks in a forecast without the load. **Recommendation:** set the external triggers in Europe/Brussels time
+  at **09:40** (08:40 UTC in winter; its fetch at about 08:50 UTC had the load on all 18 days observed) and **10:10** as a
+  retry, which leaves about 2 hours before gate closure. Drop the 05:40 UTC trigger, and move or drop the GitHub backup
+  crons at 04:23 and 06:23 UTC for the same reason. The cost is less protection against a slow cold start, now rare since
+  the state is kept in the `pipeline-state` release. Summer timing (gate closure 10:00 UTC) has not been observed yet.
+- **Month-end ingest bug fixed** (`src/ingest.py`). On the 28th–31st, `run_all --ingest-only` (end = today) stored the running
+  month as finished (1st to today is at least 27 days), so the forecast step never downloaded it again. The live runs of
+  28–30 November had **no load, wind or solar forecast for D-1 or D** at all. Now only a whole calendar month that has
+  ended is stored for good, and a recent stored month whose data stop early is fetched again.
 - **Live alarm with a rule fixed in advance** (`src/live_alarm.py`). Every day it checks the last 30 scored live days (at
   least 20). *Re-test* if the model is clearly worse than naive (the 95 % bootstrap interval of its skill lies below 0) or the
   band covered less than 71 % (its worst 30-day stretch in the back-test); *watch* if skill is below 0 or coverage below
@@ -701,7 +741,7 @@ an account for every session after repeated failures (doubling up to 15 minutes)
 | ENTSO-E | Day-ahead prices BG, RO, GR, HU | target, neighbour features, spreads |
 | ENTSO-E | Actual total load | analysis, residual-load error |
 | ENTSO-E | Day-ahead load forecast | feature (known before gate closure) |
-| ENTSO-E | Day-ahead wind and solar forecast | feature, residual load |
+| ENTSO-E | Day-ahead wind and solar forecast | training target of the weather-based estimate (published after gate closure, so not a live input) |
 | ENTSO-E | Actual generation per type | analysis only (never a feature) |
 | ENTSO-E | Physical flows BG ↔ RO, GR, RS, MK, TR | net position (D-2 feature, analysis) |
 | Open-Meteo | Historical Weather API (observed / reanalysis) | ground truth, oracle experiment |
@@ -845,13 +885,11 @@ earlier years.
 * The headline model under-forecasts when the price level leaves the training range; the level-anchored variants help in the
   October-2026 episode but not in earlier level shifts, and no variant passed the pre-set rule.
 * Forecasts are hourly (15-minute products are averaged); a quarter-hour model was not built.
-* The ENTSO-E wind/solar day-ahead forecast has a legal publication deadline of 18:00 on D-1, which can be
-  after gate closure. It is treated as available because traders hold equivalent vendor forecasts at
-  12:00. **The live forecast does not have it:** the run logs show that for Bulgaria it has not been published
-  by the time of any live run so far (checked 23 Nov to 5 Dec), so the live model runs with tomorrow's wind and
-  solar forecast missing (LightGBM takes its missing-value branch, Ridge and LEAR use the median). Runs at 06:00 UTC
-  or earlier also lacked the load forecast (runs around 09:00 UTC had it). The back-test numbers therefore assume inputs the live run does not see;
-  the live track record is the fair measure.
+* ENTSO-E's day-ahead wind/solar forecast for Bulgaria is published after gate closure (it was missing on every live run,
+  Nov-Dec 2026). Until 5 December 2026 the back-test assumed it anyway, which made it €3.42/MWh too optimistic for the
+  model that ran. Production now uses an estimate from the D-1 weather forecast instead (see December 2026 above). The
+  load forecast must be published before the run: without it the CV MAE is €2.56 worse, so the run should start after
+  about 08:50 UTC in winter. The replay treats D-1's last CET hour as complete, although live its wind/solar comes a day later.
 * The archived D-1 weather forecast exists only from February 2024. Earlier hours use a stitched
   short-lead forecast, flagged in `weather_fc_is_proxy` and excluded from the weather experiments.
 * Calibrated bands still under-cover in a regime shift (68 % on the holdout, target 80 %); the live track record
