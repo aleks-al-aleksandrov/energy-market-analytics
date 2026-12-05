@@ -84,7 +84,7 @@ def _one(s: str) -> str | None:
         m = rx.fullmatch(s)
         if m:
             g = [_EXACT.get(x.strip(), x) for x in m.groups()]      # a captured word such as 'rose' or 'Hungary' is translated too
-            return _SLOT.sub(lambda k: g[int(k.group(1))] if int(k.group(1)) < len(g) else k.group(0), val)
+            return _SLOT.sub(lambda k, g=g: g[int(k.group(1))] if int(k.group(1)) < len(g) else k.group(0), val)
     return None
 
 

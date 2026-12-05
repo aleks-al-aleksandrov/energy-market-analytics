@@ -1,0 +1,64 @@
+# Operating the daily run after ADR-0003
+
+What changed for the person who runs this project, and the few steps only the owner can take. Decisions and reasons:
+[ADR-0003](../adr/0003-software-quality-upgrade.md).
+
+## Owner steps (once)
+
+1. **Watchdog in the external scheduler.** In cron-job.org (the same account that triggers the forecast,
+   [external-trigger.md](external-trigger.md)), add a job that calls the `workflow_dispatch` API of `watchdog.yml` at
+   **09:15 UTC** every day, with the same token setup as the forecast trigger. The workflow's own cron (09:20 UTC) is the
+   backup. If tomorrow has no complete live forecast by then, it opens an issue "No live forecast for YYYY-MM-DD yet".
+   09:15 UTC is 10:15 CET in winter and 11:15 CEST in summer, before the 12:00 gate closure in both.
+2. **Optional dead man's switch.** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
+   2 hours). Store its ping URL as the repository secret `HEALTHCHECK_URL`. The daily run pings it on success and calls
+   `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub runs nothing at all.
+3. **Pre-commit hooks.** Run `pre-commit install` once in your checkout (the dev container does it for you). Every commit
+   then runs ruff and a guard that refuses `.env`, `interview_prep/`, Streamlit secrets, keys and any value from your local
+   `.env`.
+4. **After merging this branch:** reboot the Streamlit app (it reads the new `app/data.py` and `app/model_lab/`).
+
+## What the daily run writes now
+
+| File | What it is |
+|---|---|
+| `reports/run_manifest.json` | the latest run: every step (ok / skipped / failed, seconds, error type), facts (model used, gate time, backup day) |
+| `reports/run_log.csv` | one row per step for every run |
+| `reports/state_checksums.json` | SHA-256 of every model file the pipeline wrote; a pickle is loaded only if its hash is listed |
+| `reports/slo.json` | reliability target: live forecast complete by 11:30 Brussels on D-1, 98 % of the last 30 days |
+| `reports/source_quality.csv` | per-source range, stuck and coverage checks on the window the forecast uses |
+| `reports/feature_skew.csv` | features whose live values look unlike training (missing, or outside the 0.5-99.5 % range) |
+
+`python -m src.steps` prints the latest manifest as a table. The job summary on GitHub shows the same table, and the
+failure issue quotes it.
+
+## When something goes wrong
+
+* **Backup forecast published** (`model_used = naive` in the forecast, a warning on the dashboard, a line in the morning
+  brief). The model bundle was missing, refused by its checksum, incompatible, or its inputs failed the quality gates. The
+  manifest's `load models` or `source quality gates` step says which. Model problems publish the backup at once, because a
+  retry would not fix them. Data problems wait for a later scheduled run until the last chance (gate closure minus 150 min).
+* **`IntegrityError` on a model file.** Its hash is not in `reports/state_checksums.json`. On the runner, this means the
+  restored cache or release does not match what git recorded. A retrain fixes it (dispatch with `retrain`). Locally, run
+  `git pull` then `python -m src.sync_state`, or trust a file you made yourself: `python -m src.registry --trust <path>`.
+* **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. Close the issue once the cause is fixed.
+  The next miss opens a new one.
+* **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class
+  weights). A bundle newer than the code is refused. Deploy the matching code, or retrain.
+
+## Working locally
+
+* `python -m src.sync_state` downloads the runner's raw data and models (needs `gh auth login`) and verifies the models.
+  `--parts warehouse` adds the DuckDB file.
+* `EMA_HOME=<folder>` moves data, reports and models elsewhere, as in a test or a what-if run. `EMA_NOW=<ISO time>` fixes
+  the clock. Local runs in the real checkout do not write the run manifest or run log: those are the workflow's record.
+* `python -m src.experiments.harness --audit` checks the pre-registration record. Register a new study before running it:
+  `python -m src.experiments.harness --register NAME --doc docs/experiments/x.md --study src/experiments/x.py --results ...`.
+* Studies can use `src.wfcache.cached_walk_forward` to skip refits when nothing changed (`EMA_WF_CACHE=0` turns it off).
+
+## Size of the repository (ADR-0003 #7)
+
+Measured on 5 Dec 2026: `.git` 70 MB (32 MB packed), `reports/` 25 MB in 134 files. The weekly rewrite of
+`reports/predictions.csv` (9 MB) and `market_hourly.parquet` (4 MB) is most of the growth. Tracked report files that no
+production code reads total about 0.5 MB; they are the registered studies' evidence, so they stay. Revisit moving generated
+data out of git when `.git` passes 500 MB (`git count-objects -vH`). That move needs a Streamlit token for the private repo.

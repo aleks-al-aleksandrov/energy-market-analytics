@@ -6,8 +6,8 @@ import pytest
 
 pytest.importorskip("streamlit")
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "app"))
-import theme                                   # noqa: E402
-from signature import ink_on                   # noqa: E402
+import theme  # noqa: E402
+from signature import ink_on  # noqa: E402
 
 
 def _lum(h: str) -> float:

@@ -191,7 +191,7 @@ def build_features(h: pd.DataFrame) -> pd.DataFrame:
 
 OPTIONAL_GROUPS = ["capacity", "fuels"]
 # Groups that are built and tested but held out of production whatever the automatic rule says. "regional" lowered CV error
-# (src/regional_experiment.py) yet made LightGBM far worse in the Aug-Oct 2026 price surge, so a person decides, not the rule.
+# (src/experiments/regional_experiment.py) yet made LightGBM far worse in the Aug-Oct 2026 price surge, so a person decides, not the rule.
 HELD_GROUPS = ["regional"]     # groups that must earn their place on the CV months (see run_all)
 
 

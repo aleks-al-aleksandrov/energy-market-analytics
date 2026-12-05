@@ -67,7 +67,7 @@ def _actual_prices() -> pd.Series:
     try:
         from src.ingest import load_raw
         return load_raw("prices/BG").iloc[:, 0].resample("1h").mean()
-    except Exception:                     # the dashboard / CI have no raw cache: use the published recent prices
+    except (IndexError, OSError, ValueError):   # the dashboard / CI have no raw cache: use the published recent prices
         m = pd.read_csv(C.REPORTS / "market_recent.csv", parse_dates=["timestamp_utc"]).set_index("timestamp_utc")
         return m["price_BG"].resample("1h").mean()
 

@@ -26,7 +26,8 @@ def test_strict_excludes_documents_created_after_gate_closure(monkeypatch):
 
 def test_overlapping_documents_of_one_unit_count_once(monkeypatch):
     d = _docs()
-    d["production_resource_id"] = "u1"; d["group"] = "lignite"
+    d["production_resource_id"] = "u1"
+    d["group"] = "lignite"
     monkeypatch.setattr(O, "load_docs", lambda: d)
     idx = pd.date_range("2026-03-12", periods=24, freq="1h", tz="UTC")
     assert (O.outage_frame(idx, "oracle")["outage_lignite_mw"] == 300.0).all()                    # max, not 100 + 300

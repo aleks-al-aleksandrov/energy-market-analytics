@@ -58,6 +58,7 @@ def test_negative_cash_flow_has_infinite_payback():
 
 def test_grid_fee_is_charged_on_energy_drawn_and_can_idle_the_battery():
     import numpy as np
+
     from src import battery as B
     prices = np.array([50] * 6 + [200] * 4 + [50] * 8 + [220] * 4 + [60] * 2, dtype=float)
     free = B.schedule_day(prices, B.Battery())

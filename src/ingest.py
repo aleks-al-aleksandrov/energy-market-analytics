@@ -13,8 +13,8 @@ import argparse
 import logging
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import pandas as pd
 import requests
@@ -70,6 +70,7 @@ def cached(path: Path, fetch: Callable[[], pd.DataFrame | None], retries: int = 
         return pd.read_parquet(path)
     from entsoe.exceptions import NoMatchingDataError
 
+    empty_reply = 0       # entsoe-py raises AttributeError('NoneType' ... 'text') when ENTSO-E answers with an empty document
     for attempt in range(1, retries + 1):
         try:
             df = fetch()
@@ -79,12 +80,18 @@ def cached(path: Path, fetch: Callable[[], pd.DataFrame | None], retries: int = 
             df = pd.DataFrame()
             break
         except Exception as exc:  # network / 5xx / rate limit
+            empty_reply += isinstance(exc, AttributeError) and "'text'" in str(exc)
             wait = 5 * attempt
             log.warning("attempt %d failed for %s: %s (retry in %ds)", attempt, path.name, exc, wait)
             time.sleep(wait)
     else:
-        log.error("giving up: %s", path.name)
-        return None
+        if is_complete and empty_reply == retries:
+            # a finished month answered empty every time: store it as "no data" so later runs stop re-asking
+            log.warning("no data (empty reply on every attempt): %s", path.name)
+            df = pd.DataFrame()
+        else:
+            log.error("giving up: %s", path.name)
+            return None
     if is_complete:
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path)
@@ -177,7 +184,7 @@ def ingest_entsoe(start: pd.Timestamp, end: pd.Timestamp, only: list[str] | None
             if not path.exists():
                 log.info("ENTSO-E %s %s", key, f"{s:%Y-%m}")
             conv = _to_frame_docs if key.startswith("unavail") else (lambda x: _to_frame(x, key.split("/")[0]))
-            df = cached(path, lambda: conv(fn(s, e)), is_complete=complete)
+            df = cached(path, lambda conv=conv, s=s, e=e: conv(fn(s, e)), is_complete=complete)
             if watch and complete and path.exists() and df is not None and (gap := price_gap_hours(df, s, e)):
                 log.warning("%s still misses %d hours: kept as partial, retried next run", path.name, gap)
                 path.replace(path.with_suffix(".partial.parquet"))
@@ -229,7 +236,7 @@ def ingest_weather(start: pd.Timestamp, end: pd.Timestamp, datasets: list[str] |
                 last = (e - pd.Timedelta(days=1)).strftime("%Y-%m-%d")
                 if not path.exists():
                     log.info("Open-Meteo %s %s %s", ds, name, f"{s:%Y-%m}")
-                cached(path, lambda: _om_fetch(url, suffix, lat, lon, s.strftime("%Y-%m-%d"), last),
+                cached(path, lambda url=url, suffix=suffix, lat=lat, lon=lon, s=s, last=last: _om_fetch(url, suffix, lat, lon, s.strftime("%Y-%m-%d"), last),
                        is_complete=complete)
 
 
@@ -254,7 +261,8 @@ def _get(url: str, retries: int = 4, **kw) -> requests.Response:
             r.raise_for_status()
             return r
         except Exception as exc:
-            if attempt == retries:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if attempt == retries or status in (401, 402, 403):      # a key or plan problem does not fix itself in a minute
                 raise
             log.warning("GET %s failed (%s), retry %d", url[:60], str(exc)[:60], attempt)
             time.sleep(5 * attempt)

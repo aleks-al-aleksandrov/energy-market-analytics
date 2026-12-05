@@ -1,7 +1,7 @@
 """Walk-forward validation, metrics and significance tests."""
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 import pandas as pd
@@ -94,7 +94,7 @@ def summarise(pred: pd.DataFrame, models: list[str], spike_threshold: float | No
     rows = []
     folds = pd.PeriodIndex(pred["delivery_day"], freq="M")
     for m in models:
-        fold_mae = pred.groupby(folds).apply(lambda g: mae(g["actual"], g[m]))
+        fold_mae = pred.groupby(folds).apply(lambda g, m=m: mae(g["actual"], g[m]))
         r = dict(model=m, MAE=mae(y, pred[m]), RMSE=rmse(y, pred[m]),
                  MAE_fold_mean=fold_mae.mean(), MAE_fold_std=fold_mae.std(), n_folds=len(fold_mae))
         if best_naive:
@@ -116,7 +116,7 @@ def summarise(pred: pd.DataFrame, models: list[str], spike_threshold: float | No
 
 def error_by(pred: pd.DataFrame, models: list[str], key: str) -> pd.DataFrame:
     g = pred.groupby(key)
-    return pd.DataFrame({m: g.apply(lambda d: mae(d["actual"], d[m])) for m in models})
+    return pd.DataFrame({m: g.apply(lambda d, m=m: mae(d["actual"], d[m])) for m in models})
 
 
 
@@ -131,8 +131,7 @@ def bootstrap_skill(pred: pd.DataFrame, model: str, naive: str, block_days: int 
     day = d["delivery_day"].dt.normalize()
     am = (d["actual"] - d[model]).abs().groupby(day).sum()
     an = (d["actual"] - d[naive]).abs().groupby(day).sum()
-    n_hours = d.groupby(day).size()
-    am, an, nh = am.to_numpy(), an.to_numpy(), n_hours.to_numpy()
+    am, an = am.to_numpy(), an.to_numpy()
     n = len(am)
     point = 1 - am.sum() / an.sum()
     if n < 2 * block_days:

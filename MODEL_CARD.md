@@ -62,7 +62,7 @@ English and Bulgarian; the Bulgarian text has not been reviewed by a native spea
 * **Bands** under-cover in a regime shift (68 % on the holdout).
 * **Spikes and negative prices** are hard: error is several times larger in those hours; only 8 negative-price hours fall in the holdout.
 * **Missing drivers:** plant outages (not usable point-in-time), hydro reservoir levels, intra-day gas moves, announced capacity changes.
-* **Assumption:** the ENTSO-E day-ahead wind/solar forecast is treated as available at gate closure (its legal deadline is 18:00 on D-1).
+* **Assumption:** the ENTSO-E day-ahead wind/solar forecast is treated as available at gate closure (its legal deadline is 18:00 on D-1). In practice it has not been published before any live run so far (run logs, 23 Nov to 5 Dec), so live forecasts run without it; the back-test is optimistic on this point.
 * **Daily gas history** is only 16 months deep (free tier).
 * The Diebold-Mariano test is mildly liberal (5.5–7 % false positives at the 5 % level, Monte Carlo); borderline p-values on the holdout
   (0.07–0.1) should be read accordingly.

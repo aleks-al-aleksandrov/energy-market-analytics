@@ -9,9 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import streamlit as st
-
 import signature as S
+import streamlit as st
 import theme as T
 
 T.setup("Market Overview")

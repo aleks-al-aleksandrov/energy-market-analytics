@@ -197,7 +197,7 @@ def nb_forecasting():
         md("**Honest conclusion.** The model beats the naive baselines clearly in normal hours, but its error is "
            "several times larger in spike and negative-price hours, and largest in the evening ramp. The missing "
            "drivers are known: plant outages (REMIT), hydro reservoir levels and interconnector capacities are not in the "
-           "data, and fuel/carbon prices (monthly gas, daily TTF, Brent, a carbon proxy) were tested in `src/fuel_experiment.py` "
+           "data, and fuel/carbon prices (monthly gas, daily TTF, Brent, a carbon proxy) were tested in `src/experiments/fuel_experiment.py` "
            "and did not improve the forecast. The model is a fundamentals-plus-persistence model, not an oracle."),
     ]
 

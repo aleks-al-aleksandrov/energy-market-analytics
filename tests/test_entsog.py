@@ -64,7 +64,7 @@ def test_vintage_log_keeps_only_new_or_revised_values():
 
 
 def test_gas_rule_passes_by_either_route_only():
-    from src.gas_experiment import passes
+    from src.experiments.gas_experiment import passes
     cv = lambda base, gas: pd.DataFrame([base, gas], index=["base", "gas"], columns=["mae", "mae_dm_p", "surge_mae", "surge_dm_p"])
     assert passes(cv([21.0, np.nan, 80.0, np.nan], [20.85, 0.01, 80.0, 0.9])) == dict(point_rule=True, surge_rule=False, passed=True)
     assert passes(cv([21.0, np.nan, 80.0, np.nan], [21.08, 0.30, 77.5, 0.02])) == dict(point_rule=False, surge_rule=True, passed=True)

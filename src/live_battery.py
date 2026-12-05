@@ -28,10 +28,8 @@ COLUMNS = ["delivery_day", "hours", "forecast_eur", "naive_eur", "perfect_eur", 
 
 
 def excluded_days(fl: pd.DataFrame, alarm: dict | None) -> set[str]:
-    days = set((alarm or {}).get("excluded_days", []))
-    if "price_gap_hours" in fl:
-        days |= set(fl.loc[pd.to_numeric(fl["price_gap_hours"], errors="coerce").fillna(0) > 0, "delivery_day"].astype(str))
-    return days
+    from src.readmodels import excluded_days as rule  # one rule for every reader (ADR-0003 #28)
+    return rule(fl, alarm)
 
 
 def settle(fl: pd.DataFrame, prices: pd.Series, b: B.Battery | None = None, excluded: set[str] | None = None) -> pd.DataFrame:
@@ -82,7 +80,7 @@ def _prices() -> pd.Series:
     try:
         from src.ingest import load_raw
         parts.append(load_raw("prices/BG").iloc[:, 0].resample("1h").mean())
-    except Exception as exc:                                    # no raw cache (a fresh checkout)
+    except (IndexError, OSError, ValueError) as exc:            # no raw cache (a fresh checkout): empty frame, unreadable file
         log.info("raw price cache unavailable: %s", str(exc)[:80])
     p = C.REPORTS / "market_recent.csv"
     if p.exists():

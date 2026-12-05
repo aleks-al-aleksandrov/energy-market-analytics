@@ -32,4 +32,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    from src.steps import as_step
+    as_step("export_api", main)          # one step of the run manifest (src/steps.py)

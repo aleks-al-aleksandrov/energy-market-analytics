@@ -10,15 +10,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
-
 import theme as T
+from plotly.subplots import make_subplots
+
 from src import config as C
 
 T.setup("Forecast")
 top = st.container()
 nd = T.load_csv("forecast_next_day.csv")
+T.model_notice(nd)
 p = T.load_predictions()
 
 rec_txt = ""

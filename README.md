@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-198%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-292%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,9 +43,36 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 198 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 292 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
+
+## Engineering upgrade (ADR-0003, December 2026)
+
+Decisions and reasons are in [ADR-0003](docs/adr/0003-software-quality-upgrade.md). The owner's how-to is in
+[docs/ops/quality.md](docs/ops/quality.md). None of this changes the model or its numbers. It changes how a bad day is
+handled and how a result can be checked.
+
+- **The daily run is a list of named steps** (`src/steps.py`). Each step is recorded with its status, time and error type
+  in `reports/run_manifest.json` and `reports/run_log.csv`, and the GitHub job summary shows them as a table. Optional
+  steps are skipped when time runs short before gate closure.
+- **A forecast is always published.** If the ensemble fails, the LightGBM model is used, and if that fails too, a naive
+  copy of the last week. The forecast file says which (`model_used`), and the dashboard and morning brief say so too.
+- **Model files are checked before loading** (`src/registry.py`). Every pickle's SHA-256 is recorded in git. A bundle
+  carries a schema number and its library versions, and an old bundle is upgraded in a declared way.
+- **Reliability target**: the live forecast is complete by 11:30 Brussels on D-1 on 98 % of the last 30 days
+  (`reports/slo.json`, Model Lab, Monitoring tab). A watchdog workflow opens an issue if tomorrow has no forecast by 09:20 UTC.
+- **Data checks before the model runs**: quality gates per source (`src/quality.py`), a check that live features look like
+  training (`src/skew.py`), contracts for the published files (`src/contracts.py`), and an as-of view over the input
+  vintages (`src/asof.py`).
+- **Pre-registered studies are audited** (`src/experiments/harness.py`). Git history shows each registration was committed
+  before its results. Settings are typed in one place (`src/settings.py`). A cache skips walk-forward refits that would give
+  the same result.
+- **One definition of the live record** (`src/readmodels.py`), used by the dashboard and the API. They used to disagree on
+  which days count.
+- **Tests**: 292 tests, now including an end-to-end daily run on synthetic data, golden features, property-based leakage
+  search, and Bulgarian translation coverage. A browser job in CI opens every dashboard page and runs an axe accessibility
+  check.
 
 ## What changed in December 2026
 
@@ -55,7 +82,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   75 %. Days that ran with missing prices are not counted. A *re-test* opens a GitHub issue and never changes the model by
   itself. First reading (21 days to 27 Nov): skill +15 % (95 % interval −8 % to +32 %, back-test 26 %), coverage 62 %, so
   **re-test, because of the band**.
-- **Band re-test after the alarm** (`src/band_retest.py`). Cause: the adaptive band carried its state over from the Aug–Oct
+- **Band re-test after the alarm** (`src/experiments/band_retest.py`). Cause: the adaptive band carried its state over from the Aug–Oct
   surge, so its lower edge sat too high when prices fell in November (27 % of live hours below the band), and with step 0.05
   it recovered about one point a day. Seven variants under the same pre-set CV rule as the earlier band experiment: only
   **step 0.10** passed (CV worst 30 days 73.1 % vs 71.0 %, width +1.7 %; step 0.20 was 5.5 % wider and failed). It is now in
@@ -86,7 +113,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   and models, so the next run downloaded and retrained from scratch for 3.5 hours and missed gate closure by 10 minutes.
   Now every successful run also stores both as assets of the pre-release `pipeline-state`, restored when the cache is empty.
   CI saves dependency caches on pushes to main only, and Dependabot opens one grouped pull request per ecosystem.
-- **Daily-level correction, tested and rejected** (`src/level_experiment.py`). The live investigation split the error into
+- **Daily-level correction, tested and rejected** (`src/experiments/level_experiment.py`). The live investigation split the error into
   the within-day shape, where the ensemble beats naive, and the daily level, where it lost. Seven corrections on top of the
   production forecast (remove the last 7 or 3 days' level bias in full or half, pull the level 25 % or 50 % toward yesterday's
   price, or take the level from the members with the best recent level), under the project's usual rule fixed before the run:
@@ -94,7 +121,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   significantly worse on the CV months (by €0.3–1.9/MWh), because in the back-test a day's level error carried over little to
   the next days. The level-weighted variant tied (€21.35 vs €21.35). On the 22 live days it would have been €3.4/MWh better,
   but live results are reported only, so it stays a candidate, not a change.
-- **Surge signals, pre-registered, tested and rejected** (`src/surge_experiment.py`,
+- **Surge signals, pre-registered, tested and rejected** (`src/experiments/surge_experiment.py`,
   [registration](docs/experiments/2026-12-surge-signals.md), committed before the run). Three new input groups were tried
   on the LightGBM member, all known at gate closure:
   - *Regional tightness:* neighbour price levels of D-1, their jump against the past week, and coupling with RO and GR.
@@ -104,7 +131,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   **None passed** the usual rule (CV MAE at least €0.1/MWh lower and DM p < 0.05). The best, generation mix, was €0.13 better
   on CV (p 0.36), and no variant cut the CV spike error by more than €1.3/MWh. In the October surge the LightGBM member (production features) ran €29/MWh low on average, and the new inputs did not close that gap. Disclosed: the battery-storage feature had no data in
   the CV period, so generation mix effectively tested 7 features.
-- **Band that follows volatility and reaches surges, pre-registered, tested and rejected** (`src/band_tail_experiment.py`,
+- **Band that follows volatility and reaches surges, pre-registered, tested and rejected** (`src/experiments/band_tail_experiment.py`,
   [registration](docs/experiments/2026-12-band-volatility-tail.md), committed before the run). Four variants ran through the
   production adaptive update: scores scaled by last week's price volatility or by the ensemble's recent error, an upper edge
   anchored at the highest member forecast, and both. Same rule as the earlier band tests (CV months only). **None passed**:
@@ -124,12 +151,12 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   - *Missing prices:* ENTSO-E had not published the prices for 28–30 November when the 1 December forecast ran. The newest price
     features were empty, and the forecast came out about €100/MWh too low in every hour. A recent month cached with missing
     price hours is now downloaded again, and missing recent prices are filled with the same hour of the newest day that has
-    one (`src/gaps.py`). That fill was tested first (`src/gap_experiment.py`, rule written before the run): over the 365 days
+    one (`src/gaps.py`). That fill was tested first (`src/experiments/gap_experiment.py`, rule written before the run): over the 365 days
     before the training cut-off, removing one to three days of prices raised the LightGBM error from €8.6 to €68–76 when the
     gaps were left empty, and only to €18–23 when they were filled. Those days are inside the training period, so the absolute
     errors are optimistic; both treatments use the same model on the same days. Every affected forecast now carries
     `price_gap_hours`, and the Forecast and Trader brief pages show a warning.
-- **Band from the ensemble's disagreement, tested and rejected** (`src/band_experiment.py`). Five bands ran through the same adaptive
+- **Band from the ensemble's disagreement, tested and rejected** (`src/experiments/band_experiment.py`). Five bands ran through the same adaptive
   update; the rule (CV coverage within 1 point of 80 %, worst 30-day coverage at least 1 point better, at most 5 % wider) was written
   before the first run. All reach about 80 % on CV and none improves the worst 30 days enough, so production stays. The four models
   tend to miss together, so their spread adds little.
@@ -168,7 +195,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   comment per delivery day, so a re-run does not post twice; a failure never blocks the forecast. Close the issue to pause
   the briefs (the next run opens a new one). **Telegram (optional):** create a bot with `@BotFather`, send it a message, and
   add two repository secrets, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; the same brief then also arrives there.
-- **Training aimed at surges, pre-registered, tested and rejected** (`src/surge_training_experiment.py`,
+- **Training aimed at surges, pre-registered, tested and rejected** (`src/experiments/surge_training_experiment.py`,
   [registration](docs/experiments/2026-12-surge-training.md)). Rule fixed before the run (ADR-0002): CV surge-hour MAE at
   least €2 lower with DM p < 0.05 on those hours, and overall CV MAE at most €0.10 worse. Recency weighting made surges
   *worse* (half-life 180 days: +€2.0 on surge hours, p 0.003; 730 days: +€0.85); the 90-day version had already failed in
@@ -179,7 +206,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   Chiren storage, TurkStream, Serbia, Greece, IGB), cached from Dec 2022 and refreshed in the daily run. A gas day is first
   published around 10:00–12:30 CET the next day and revised for days, so every new or revised value is logged with its
   publication time (`reports/entsog_vintage.csv`) and the backtest uses gas day D−3. **As inputs, pre-registered, tested
-  and rejected** (`src/gas_experiment.py`, [registration](docs/experiments/2026-12-gas-flows.md)): demand, its 7-day anomaly
+  and rejected** (`src/experiments/gas_experiment.py`, [registration](docs/experiments/2026-12-gas-flows.md)): demand, its 7-day anomaly
   and net storage withdrawal changed CV MAE by −€0.04 (p 0.65) and surge-hour error by −€0.04 (p 0.36). Reported only: they
   helped in the October surge (−€1.5) and November (−€1.7 overall, but +€4.8 on surge hours); those months were inspected
   before, so they cannot decide. The flows stay logged.
@@ -187,7 +214,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   record, prices and gas flows, rebuilt from the Parquet cache and `reports/` each run and attached to the `pipeline-state`
   release. Its SQL views recompute the live record independently and agree with the dashboard (22 days, MAE €49.7 vs naive
   €54.0). Query it with `python -m src.warehouse "SELECT * FROM live_monthly"`.
-- **Spike probability is now a probability** (`src/spike_calibration.py`,
+- **Spike probability is now a probability** (`src/experiments/spike_calibration.py`,
   [registration](docs/experiments/2026-12-spike-calibration.md)). The spike classifier was trained with balanced class
   weights, which over-states the number: hours it put above 50 % (81 % on average) spiked 49 % of the time. Rule fixed
   before the run: lowest CV Brier score, if it beats production with DM p < 0.05. The same classifier without weights won
@@ -200,7 +227,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
   searching until something passes; instead they are judged once, at the first 60 counted live days (around early February
   2027), by the rules fixed in the registration. This is the only place where live days can change production, because
   every shadow day comes after the rule was written. Model Lab shows the running record, labelled as collecting.
-- **No "if it spikes" price** (`python -m src.surge_training_experiment --scenario-check`). Before showing the two-step
+- **No "if it spikes" price** (`python -m src.experiments.surge_training_experiment --scenario-check`). Before showing the two-step
   model's surge price next to the forecast, it was checked on the hours such a display would cover (spike probability
   10 % or more). This check came after the experiment, decides only what is displayed and changes no model. On CV hours that did
   spike it was €66.5 off against €70.1 for the forecast; on flagged hours that stayed ordinary (about half of them) it was
@@ -213,7 +240,7 @@ Details, tables and the reasoning behind each number are in [Headline results](#
 
 The first version was honest but fragile: one model refitted monthly, a band that only refreshed weekly, and a dashboard as the
 only way to get at the numbers. Every change below was accepted or rejected by a rule written down before the result was known
-(`src/phase1_experiment.py`, `reports/phase1_metrics.csv`).
+(`src/experiments/phase1_experiment.py`, `reports/phase1_metrics.csv`).
 
 | Candidate | CV error (EUR/MWh) | CV skill | Aug–Oct 2026 skill (information only) | Verdict |
 |---|---|---|---|---|
@@ -228,7 +255,7 @@ only way to get at the numbers. Every change below was accepted or rejected by a
 * **Adaptive conformal band** (`src/calibrate.py`). Each side of the band widens after it misses and narrows when it is too
   cautious, every day, not only at the weekly retrain. In the first live week the old band held the price in only 48 % of hours;
   this is the fix for that.
-* **Battery on 15-minute prices** (`src/battery_quarter.py`). Same 1 MW / 2 MWh battery, every schedule settled at quarter-hour
+* **Battery on 15-minute prices** (`src/experiments/battery_quarter.py`). Same 1 MW / 2 MWh battery, every schedule settled at quarter-hour
   prices, January to July 2026: perfect foresight earns 104k per MW-year trading quarters against 94k trading hours, so the
   15-minute market is worth about 10 % more. Scheduling on the forecast plus its within-hour shape earns 82.8k against 79.3k for
   the hourly schedule (EUR 9.5 per day, 95 % interval 7.7 to 12.0), so quarter scheduling is adopted. These figures cover 2026
@@ -330,7 +357,7 @@ python -m src.battery_study                             # degradation, confidenc
 python -m src.montecarlo                                # Monte Carlo battery-revenue scenarios + calibration back-test
 python -m src.outage_experiment                         # optional: value of (leaky) outage knowledge, CV only
 python -m src.retest_optional [--groups]                # are outages testable yet? --groups re-runs capacity/fuels
-python -m src.fuel_experiment                           # optional: do fuel/carbon features help? (CV only)
+python -m src.experiments.fuel_experiment                           # optional: do fuel/carbon features help? (CV only)
 python -m src.predict_next_day                          # reports/forecast_next_day.csv
 mlflow ui --backend-store-uri sqlite:///mlflow.db       # experiment tracking
 ```
@@ -433,7 +460,7 @@ Other ML results:
 <details>
 <summary><b>Fuel and carbon prices: do they help?</b> (tested twice, adoption rule not met)</summary>
 
-Code: `src/fuels.py`, `src/fuel_experiment.py`.
+Code: `src/fuels.py`, `src/experiments/fuel_experiment.py`.
 
 ENTSO-E carries no fuel or carbon prices, and the autumn-2026 surge (TTF about €104/MWh, up from €71 at the end of
 September; Brent about $118) is exactly what the models missed, so this was tested properly, twice.
@@ -780,7 +807,7 @@ Makefile, Dockerfile   one-command targets; dashboard-only container
   gate closure (12:00 CET on D-1), and the first live forecast of an hour is never overwritten. Live forecasts are
   scored against the published day-ahead price and the naive baseline in `reports/live_track_record.csv`, shown on the
   Forecast page. The daily GitHub Action publishes both files, so this fills in from the first scheduled run.
-* **Tests** (`python -m pytest tests`, 91 tests, also verified in a brand-new environment built from `requirements.txt`):
+* **Tests** (`python -m pytest tests`, 292 tests, also verified in a brand-new environment built from `requirements.txt`):
   the whole feature builder is checked for leakage (changing any price on the delivery day or later, or any flow from D-1 on,
   must leave every feature of that day unchanged, plus a sanity test that yesterday's prices *do* change the lag features), the
   fuel and outage features are checked the same way, the evaluation maths (Diebold-Mariano size by Monte Carlo, pinball loss,
@@ -820,7 +847,11 @@ earlier years.
 * Forecasts are hourly (15-minute products are averaged); a quarter-hour model was not built.
 * The ENTSO-E wind/solar day-ahead forecast has a legal publication deadline of 18:00 on D-1, which can be
   after gate closure. It is treated as available because traders hold equivalent vendor forecasts at
-  12:00.
+  12:00. **The live forecast does not have it:** the run logs show that for Bulgaria it has not been published
+  by the time of any live run so far (checked 23 Nov to 5 Dec), so the live model runs with tomorrow's wind and
+  solar forecast missing (LightGBM takes its missing-value branch, Ridge and LEAR use the median). Runs at 06:00 UTC
+  or earlier also lacked the load forecast (runs around 09:00 UTC had it). The back-test numbers therefore assume inputs the live run does not see;
+  the live track record is the fair measure.
 * The archived D-1 weather forecast exists only from February 2024. Earlier hours use a stitched
   short-lead forecast, flagged in `weather_fc_is_proxy` and excluded from the weather experiments.
 * Calibrated bands still under-cover in a regime shift (68 % on the holdout, target 80 %); the live track record

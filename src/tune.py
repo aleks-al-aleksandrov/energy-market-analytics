@@ -10,7 +10,6 @@ import argparse
 import json
 import logging
 
-import numpy as np
 import pandas as pd
 
 from src import config as C
@@ -29,7 +28,7 @@ def tune(f: pd.DataFrame, n_trials: int = 50, n_folds: int = 4) -> dict:
     folds = cv[-n_folds:]  # the most recent CV months, all strictly before the holdout
     feats = feature_columns()
 
-    def objective(trial: "optuna.Trial") -> float:
+    def objective(trial: optuna.Trial) -> float:
         params = dict(
             num_leaves=trial.suggest_int("num_leaves", 15, 127, log=True),
             learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),

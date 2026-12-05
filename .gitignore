@@ -24,10 +24,15 @@ __pycache__/
 interview_prep/
 INTERVIEW_CONTEXT.md
 
-# large experiment output (regenerate with python -m src.phase1_experiment)
-reports/phase1_predictions.csv
 
 # browser automation logs
 .playwright-mcp/
 reports/morning_brief.md
 reports/morning_brief.txt
+
+# test coverage data
+.coverage
+coverage.xml
+scripts/ui/node_modules/
+scripts/ui/ui-report/
+scripts/ui/package-lock.json

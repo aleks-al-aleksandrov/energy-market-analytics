@@ -1,7 +1,7 @@
 """Physical constraints of the battery arbitrage optimiser (src/battery.py)."""
 import numpy as np
-import pytest
 import pandas as pd
+import pytest
 
 from src import battery as B
 

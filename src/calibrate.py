@@ -66,8 +66,8 @@ def coverage(g: pd.DataFrame, lo: str, hi: str) -> dict:
                 above=float((g["actual"] > g[hi]).mean()), width=float((g[hi] - g[lo]).mean()))
 
 
-ACI_GAMMA = 0.10                      # step of the adaptive miss-rate target: 0.05 (src/phase1_experiment.py) until 2 Dec 2026,
-                                      # then 0.10 by the pre-set rule in src/band_retest.py (CV worst 30 days 73.1 % vs 71.0 %)
+ACI_GAMMA = 0.10                      # step of the adaptive miss-rate target: 0.05 (src/experiments/phase1_experiment.py) until 2 Dec 2026,
+                                      # then 0.10 by the pre-set rule in src/experiments/band_retest.py (CV worst 30 days 73.1 % vs 71.0 %)
 ACI_WINDOW = 180
 TARGET_MISS = 1 - LEVEL               # each side of the band should be exceeded 10 % of the time
 ALPHA_RANGE = (0.005, 0.5)
@@ -211,7 +211,7 @@ def main() -> None:
     best = cv.loc[cv["gap"].idxmin(), "variant"].replace("conformal ", "")
     window = None if best == "expanding" else int(best.rstrip("d"))
     log.info("chosen window (CV only): %s", best)
-    # RULE (fixed in src/phase1_experiment.py before looking): the adaptive band replaces the fixed window if its CV coverage
+    # RULE (fixed in src/experiments/phase1_experiment.py before looking): the adaptive band replaces the fixed window if its CV coverage
     # is within 1 point of 80 % and its worst 30-day CV coverage is better. The holdout plays no part.
     fixed_cal = apply(base, offs[window])
     fixed_cal = fixed_cal[fixed_cal["delivery_day"] >= first_cal]

@@ -8,13 +8,12 @@ from __future__ import annotations
 import json
 import logging
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
-from src import config as C
 from src import battery as B
+from src import config as C
 from src import monitor as M
 from src import weather_study as W
 from src.evaluate import error_by, mae, pinball, summarise, test_months, walk_forward
@@ -80,7 +79,7 @@ def classifier_walk_forward(f: pd.DataFrame, feats: list[str], months, kind: str
             y = (f[TARGET] < 0).astype(int)
         if y[tr].sum() < 20:
             continue
-        # spike_rel matches the production spike model (unweighted since Dec 2026, src/spike_calibration.py);
+        # spike_rel matches the production spike model (unweighted since Dec 2026, src/experiments/spike_calibration.py);
         # the other three study-only events keep the balanced weighting they were built with
         clf = make_lgbm_classifier(balanced=kind != "spike_rel")
         clf.fit(f.loc[tr, feats], y[tr])
@@ -108,7 +107,7 @@ def fit_spike_model(f: pd.DataFrame, feats: list[str]):
     dev = f[TARGET] - f["price_d1_mean"]
     ok = f[TARGET].notna() & dev.notna()
     thr = float(dev[ok].quantile(C.SPIKE_QUANTILE))
-    # unweighted, so the output is a probability (CV Brier 0.0385 vs 0.0487 balanced; src/spike_calibration.py)
+    # unweighted, so the output is a probability (CV Brier 0.0385 vs 0.0487 balanced; src/experiments/spike_calibration.py)
     return make_lgbm_classifier(balanced=False).fit(f.loc[ok, feats], (dev[ok] > thr).astype(int)), thr
 
 
@@ -221,7 +220,7 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
 
     # ------------------------------------------------------------------ classifiers
     log.info("spike / negative-price classifiers ...")
-    cm = run_classifiers(f, p, feats, months, hold_set)
+    run_classifiers(f, p, feats, months, hold_set)
     p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
 
     # ------------------------------------------------------------------ final models (train on all pre-holdout + holdout)
@@ -248,13 +247,12 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     # members of the adaptive ensemble (src/ensemble.py): Ridge joins LightGBM and the level-adjusted model; LEAR is fitted
     # at forecast time. Their recent out-of-sample forecasts seed the weights.
     from src import ensemble
-    from src.models import make_ridge
     final["ridge"] = make_ridge(feats).fit(f.loc[allv, feats], f.loc[allv, TARGET])
     ensemble.seed_member_log(f, feats, params)
-    joblib.dump({"models": final, "features": feats, "spike_threshold_eur": thr_spike,
-                 "spike_excess_threshold_eur": thr_excess,
-                 "trained_until": str(f.loc[allv, "delivery_day"].max().date())},
-                C.MODELS_DIR / "final_models.joblib")
+    from src import registry  # checksum recorded for git, metadata for the compatibility check (ADR-0003)
+    registry.save_bundle({"models": final, "features": feats, "spike_threshold_eur": thr_spike,
+                          "spike_excess_threshold_eur": thr_excess,
+                          "trained_until": str(f.loc[allv, "delivery_day"].max().date())}, schema_version=registry.SCHEMA)
 
     # ------------------------------------------------------------------ quarter-hour shape model (src/quarter_hour.py)
     try:
@@ -381,16 +379,18 @@ if __name__ == "__main__":
     p = pd.read_csv(C.REPORTS / "predictions.csv", index_col=0, parse_dates=["timestamp_utc", "delivery_day"])
     p.index = pd.to_datetime(p.index, utc=True)
     if "--add-level-model" in sys.argv:        # add the level-adjusted cross-check model to the saved bundle
-        bundle = joblib.load(C.MODELS_DIR / "final_models.joblib")
+        from src import registry
+        bundle = registry.load_bundle()
         ok = f[TARGET].notna()
         params_ = _lgbm_params()
         bundle["models"]["level"] = LevelAdjusted(make_lgbm(params_)).fit(f.loc[ok, bundle["features"]], f.loc[ok, TARGET])
-        joblib.dump(bundle, C.MODELS_DIR / "final_models.joblib")
+        registry.save_bundle(bundle, note="level-adjusted model added")
         print("level-adjusted model added to the bundle")
     elif "--refit-spike" in sys.argv:            # swap the spike model inside the saved bundle for the level-relative one
-        bundle = joblib.load(C.MODELS_DIR / "final_models.joblib")
+        from src import registry
+        bundle = registry.load_bundle()
         bundle["models"]["spike"], bundle["spike_excess_threshold_eur"] = fit_spike_model(f, bundle["features"])
-        joblib.dump(bundle, C.MODELS_DIR / "final_models.joblib")
+        registry.save_bundle(bundle, note="spike model refit by hand")
         print("spike model refit; P95 excess over yesterday's mean =", round(bundle["spike_excess_threshold_eur"], 1), "EUR/MWh")
     elif "--classifiers-only" in sys.argv:       # refresh just the event classifiers (about 3 minutes)
         cv_, hold_ = test_months(f)

@@ -9,10 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
-
 import theme as T
+from plotly.subplots import make_subplots
 
 T.setup("Cross-Border")
 top = st.container()

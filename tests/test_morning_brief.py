@@ -62,3 +62,24 @@ def test_markdown_and_text_carry_the_same_lines():
     assert md.startswith("<!-- brief:2026-12-05 -->\n### BG day-ahead") and txt.startswith("BG day-ahead") and "- **Battery on live forecasts:** €2,520 per MW over 22 days = 52%" in md
     assert "• Battery on live forecasts: €2,520" in txt and M.APP_URL in md and M.APP_URL in txt
     assert "not trading advice" in md and "not trading advice" in txt
+
+
+def test_a_backup_forecast_is_named_and_has_no_spike_risk():
+    nd = _nd(spike=np.full(24, np.nan))
+    nd["model_used"], nd["backup_source_day"] = "naive", "2026-12-03"
+    d = _d(M.compose(nd))
+    assert "copies the BG prices of 2026-12-03" in d["Backup forecast"]
+    assert d["Spike risk"] == "not available with the backup forecast"
+
+
+def test_the_run_line_appears_only_when_something_went_wrong():
+    ok = {"status": "ok", "delivery_day": "2026-12-05", "parts": []}
+    bad = {"status": "degraded", "delivery_day": "2026-12-05",
+           "parts": [{"run_name": "predict_next_day", "steps": [{"name": "shadow forecasts", "status": "failed", "error_type": "KeyError"},
+                                                               {"name": "forecast", "status": "ok", "error_type": ""}]}]}
+    assert "Run" not in _d(M.compose(_nd(), run=ok))
+    assert _d(M.compose(_nd(), run=bad))["Run"] == "degraded: 2 steps: 1 ok, 1 failed (shadow forecasts: KeyError)"
+    assert "Run" not in _d(M.compose(_nd(), run={**bad, "delivery_day": "2026-12-04"}))     # an older run is not this one
+    nd = _nd()
+    nd["model_used"] = "lightgbm"
+    assert _d(M.compose(nd))["Model"].startswith("lightgbm alone")

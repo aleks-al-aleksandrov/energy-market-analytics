@@ -1,5 +1,5 @@
 """Missing recent prices (src/gaps.py), price-month gap detection (src/ingest.py) and the daily schedule guard."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
@@ -49,8 +49,8 @@ def test_price_gap_hours_handles_quarter_hours():
 
 
 def test_schedule_guard(tmp_path):
-    assert schedule_guard.delivery_day(datetime(2026, 12, 2, 23, 30, tzinfo=timezone.utc)) == "2026-12-04"   # 00:30 CET
-    assert schedule_guard.delivery_day(datetime(2026, 12, 2, 6, 0, tzinfo=timezone.utc)) == "2026-12-03"
+    assert schedule_guard.delivery_day(datetime(2026, 12, 2, 23, 30, tzinfo=UTC)) == "2026-12-04"   # 00:30 CET
+    assert schedule_guard.delivery_day(datetime(2026, 12, 2, 6, 0, tzinfo=UTC)) == "2026-12-03"
     log = tmp_path / "forecast_log.csv"
     assert not schedule_guard.live_forecast_exists("2026-12-03", log)
     rows = ["timestamp_utc,delivery_day,is_live"] + [f"t{i},2026-12-03,{'True' if i < 24 else 'False'}" for i in range(30)]

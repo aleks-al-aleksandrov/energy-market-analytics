@@ -1,0 +1,67 @@
+# Tool settings only (ADR-0003 #2, #12). The project is not installed as a package: run modules with `python -m src.<name>`.
+
+[tool.ruff]
+line-length = 160
+target-version = "py312"
+extend-exclude = ["notebooks", "web", ".venv", "interview_prep"]
+
+[tool.ruff.lint]
+# pyflakes, pycodestyle, import order, bugbear, pyupgrade
+select = ["E", "F", "W", "I", "B", "UP"]
+# E501: the code base uses wide lines (UI text, tables); a formatter pass would rewrite ~15k lines for no behaviour change.
+# E731: one-line lambdas for small local helpers are a deliberate style here.
+# B905: zip() over equal-length columns is the norm; strict= would be noise.
+ignore = ["E501", "E731", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/**" = ["E402"]          # pages put the repository root on sys.path before importing src
+"api/**" = ["E402"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "api"]
+
+[tool.mypy]
+python_version = "3.12"
+platform = "linux"              # the runner's platform, so local checks match CI
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+follow_imports = "silent"       # the older modules they import are used for types, not reported on (yet)
+# Typed from the start: the modules added by ADR-0003 and the small core of the daily path. Widen this list over time.
+files = [
+    "src/clock.py",
+    "src/settings.py",
+    "src/steps.py",
+    "src/registry.py",
+    "src/contracts.py",
+    "src/readmodels.py",
+    "src/asof.py",
+    "src/quality.py",
+    "src/slo.py",
+    "src/skew.py",
+    "src/fallback.py",
+    "src/sync_state.py",
+    "src/wfcache.py",
+    "src/schedule_guard.py",
+    "src/experiments/harness.py",
+]
+
+[[tool.mypy.overrides]]
+module = ["src.clock", "src.settings", "src.steps", "src.registry", "src.contracts", "src.readmodels", "src.asof",
+          "src.quality", "src.slo", "src.skew", "src.fallback", "src.sync_state", "src.wfcache", "src.experiments.harness"]
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+# one-off studies and manual tools are not part of the daily or weekly run
+omit = ["src/experiments/*", "src/build_notebooks.py", "src/tune.py", "src/make_password_hash.py"]
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = false

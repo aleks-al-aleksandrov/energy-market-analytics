@@ -5,9 +5,9 @@ import pytest
 
 pytest.importorskip("sklearn")
 
-from src.evaluate import walk_forward_blocks                                    # noqa: E402
-from src.models import AsinhTarget                                              # noqa: E402
-from src.phase1_experiment import aci_band, adaptive_ensemble, band_stats, lear_walk_forward   # noqa: E402
+from src.evaluate import walk_forward_blocks  # noqa: E402
+from src.experiments.phase1_experiment import aci_band, adaptive_ensemble, band_stats, lear_walk_forward  # noqa: E402
+from src.models import AsinhTarget  # noqa: E402
 
 
 def _frame(days=420, seed=0):
@@ -151,7 +151,9 @@ def test_lear_predicts_a_weekly_pattern_and_never_sees_the_target_day():
 
 def test_live_update_widens_the_band_after_misses_and_only_uses_published_days(tmp_path, monkeypatch):
     import json
-    from src import calibrate, config as C
+
+    from src import calibrate
+    from src import config as C
     monkeypatch.setattr(C, "REPORTS", tmp_path)
     p = _band_frame(days=200, shift_at=10_000)                                   # calm history
     off, state = calibrate.aci_offsets(p)
@@ -171,7 +173,8 @@ def test_live_update_widens_the_band_after_misses_and_only_uses_published_days(t
 
 
 def test_member_weights_follow_recent_errors_and_ignore_the_target_day(tmp_path, monkeypatch):
-    from src import config as C, ensemble as E
+    from src import config as C
+    from src import ensemble as E
     monkeypatch.setattr(C, "REPORTS", tmp_path)
     days = pd.date_range("2026-01-01", periods=20, freq="D")
     idx = pd.date_range("2026-01-01", periods=20 * 24, freq="1h", tz="UTC")

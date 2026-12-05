@@ -7,8 +7,8 @@ history shows the rules came first.
 - **The problem:** over the live days the 10-90 % band held only about 61 % of prices (target 80 %), and the forecast is
   worst on the most expensive hours (live spike skill -26 %; `reports/scorecard.csv`).
 - **What was already tried:** a faster adaptive step (gamma 0.05 to 0.10, adopted 2 Dec), a shorter window, bounded miss
-  rates and scaling by the price level (`src/band_retest.py`), and bands built from member disagreement
-  (`src/band_experiment.py`). New inputs for surges did not help either (`docs/experiments/2026-12-surge-signals.md`).
+  rates and scaling by the price level (`src/experiments/band_retest.py`), and bands built from member disagreement
+  (`src/experiments/band_experiment.py`). New inputs for surges did not help either (`docs/experiments/2026-12-surge-signals.md`).
 - **Hypothesis A (volatility):** a band whose width follows how much prices or errors have been moving lately keeps its
   coverage when the market turns, instead of waiting for the adaptive step to catch up.
 - **Hypothesis B (upper tail):** the members disagree most on the way up; anchoring the upper edge at the highest member

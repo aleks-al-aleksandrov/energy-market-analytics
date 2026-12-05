@@ -5,7 +5,7 @@ import pathlib
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest      # noqa: E402
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 PAGES = [APP / "home.py", APP / "overview.py", *sorted((APP / "views").glob("*.py"))]

@@ -28,8 +28,7 @@ on:
   # fixed times, because GitHub's own schedules started 8-12 hours late in late Nov 2026. The crons below are the backup.
 
 permissions:
-  contents: write
-  issues: write          # a failed run opens an issue (see the last step)
+  contents: read         # default for every job; the forecast job asks for what it needs
 
 concurrency:              # a second run waits for the first, then its guard sees the forecast the first one pushed
   group: next-day-forecast
@@ -42,7 +41,7 @@ jobs:
     outputs:
       done: ${{ steps.check.outputs.done }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
       - id: check
@@ -50,6 +49,9 @@ jobs:
 
   forecast:
     needs: guard
+    permissions:
+      contents: write    # publish the forecast commit and the pipeline-state release assets
+      issues: write      # morning brief, live alarm and failure issues
     # skip when tomorrow's live forecast is already out, except for the Monday retrain and forced or retraining manual runs
     if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || inputs.force || inputs.retrain
     runs-on: ubuntu-latest
@@ -57,14 +59,19 @@ jobs:
     env:
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
+      HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}     # optional dead man's switch (docs/ops/quality.md); unset = no ping
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
           cache: pip
+      - name: Git identity for the bot's commits
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
       - name: Install dependencies
         run: |
           # exact versions from requirements-lock.txt (the set the project was tested with); Windows-only pins are ignored on Linux
@@ -72,14 +79,14 @@ jobs:
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
         id: cache_data
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
           restore-keys: ema-data-
       - name: Restore models
         id: cache_models
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -102,7 +109,7 @@ jobs:
         run: python -m src.run_all --ingest-only
       - name: Save raw data cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
@@ -110,32 +117,55 @@ jobs:
         id: retrain
         if: github.event.schedule == '0 3 * * 1' || inputs.retrain || hashFiles('models/final_models.joblib') == ''
         run: python -m src.run_all --skip-ingest --plus
-      - name: Save models cache
+      # A model is cached or uploaded only after its checksum is in git: every later run verifies the restored files
+      # against reports/state_checksums.json before unpickling them (src/registry.py, ADR-0003 #22).
+      - name: Record the new models' checksums in git
+        id: checksums
         if: steps.retrain.conclusion == 'success'
-        uses: actions/cache/save@v4
+        run: |
+          git add -f reports/state_checksums.json
+          git commit -m "Model checksums $(date -u +%Y-%m-%d)" || echo "no change"
+          bash scripts/push_with_retry.sh
+      - name: Save models cache
+        if: steps.checksums.conclusion == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
       - name: Forecast next delivery day
+        id: forecast
+        timeout-minutes: 90
         run: python -m src.predict_next_day
+      # extras never block publishing the forecast (ADR-0003): a failure is recorded in reports/run_manifest.json
       - name: Monte Carlo revenue range for the new forecast
+        continue-on-error: true
+        timeout-minutes: 15
         run: python -m src.montecarlo
       - name: Export the API payloads (static JSON for the front end)
+        continue-on-error: true
+        timeout-minutes: 15
         run: python -m src.export_api
       - name: Re-check whether outage history is testable (weekly)
         if: github.event.schedule == '0 3 * * 1' || inputs.retrain
+        continue-on-error: true
+        timeout-minutes: 90
         run: python -m src.retest_optional
       - name: Publish forecast
+        id: publish
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f reports/forecast_next_day.csv reports/ttf_snapshots.csv reports/forecast_log.csv reports/live_track_record.csv reports/outage_pit.csv reports/mc_summary.json reports/retest_status.json reports/conformal_offsets.json
-          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/input_vintage.csv reports/scorecard.csv reports/live_battery.csv reports/entsog_vintage.csv reports/shadow_log.csv reports/shadow_scores.csv reports/shadow_summary.json reports/api; do [ -e "$f" ] && git add -f "$f"; done
+          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/input_vintage.csv reports/scorecard.csv reports/live_battery.csv reports/entsog_vintage.csv reports/shadow_log.csv reports/shadow_scores.csv reports/shadow_summary.json reports/run_manifest.json reports/run_log.csv reports/state_checksums.json reports/slo.json reports/source_quality.csv reports/feature_skew.csv reports/api; do [ -e "$f" ] && git add -f "$f"; done
           # After a retrain the dashboard's other inputs changed too (metrics, SHAP, battery study ...): publish all of reports/,
           # so a hosted copy that reads the repository shows current numbers. Weekly only, to keep the repository small.
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
-          git push
+          bash scripts/push_with_retry.sh
+      - name: Save models cache (models changed during the forecast, e.g. a declared upgrade or a shadow refit)
+        if: steps.forecast.outputs.models_changed == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: models
+          key: ema-models-${{ github.run_id }}-${{ github.run_attempt }}-forecast
       - name: Store data and models outside the cache (pre-release pipeline-state, replaced every run)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -154,6 +184,19 @@ jobs:
             if [ "$open" = "0" ]; then
               reason=$(python -c "import json;print(json.load(open('reports/live_alarm.json'))['reason'])")
               gh issue create --repo "$GITHUB_REPOSITORY" --title "Live alarm: re-test needed"                 --body "The pre-set live alarm (src/live_alarm.py) says re-test: $reason. See reports/live_alarm.json. A re-test follows the usual route: a rule fixed in advance, decided on the walk-forward CV months."
+            fi
+          fi
+      - name: Open an issue when the reliability target is missed (once; src/slo.py)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(python -c "import json;print(json.load(open('reports/slo.json'))['status'])" 2>/dev/null || echo none)
+          if [ "$status" = "missed" ]; then
+            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Reliability target in:title" --json number -q length)
+            if [ "$open" = "0" ]; then
+              summary=$(python -c "import json;d=json.load(open('reports/slo.json'));print(f\"{d['met']} of {d['days']} days on time; missed: {', '.join(d['missed_days'])}\")")
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "Reliability target missed (98 % on time, rolling 30 days)"                 --body "Live forecasts complete by 11:30 Brussels on D-1: $summary. See reports/slo.json and reports/run_log.csv. Close this issue once the cause is fixed; the next miss opens a new one."
             fi
           fi
       - name: Morning brief (comment on the "Daily brief" issue; Telegram when its secrets exist; never blocks the forecast)
@@ -187,9 +230,24 @@ jobs:
         run: |
           python -m src.warehouse
           gh release upload pipeline-state data/processed/warehouse.duckdb --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Health check ping (only when the HEALTHCHECK_URL secret exists)
+        if: always() && env.HEALTHCHECK_URL != ''
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then url="$HEALTHCHECK_URL"; else url="$HEALTHCHECK_URL/fail"; fi
+          curl -fsS -m 10 --retry 3 -o /dev/null "$url" || echo "health check ping failed"
+      - name: Publish the run log of a failed run
+        if: failure()
+        continue-on-error: true
+        run: |
+          for f in reports/run_manifest.json reports/run_log.csv; do [ -e "$f" ] && git add -f "$f"; done
+          git commit -m "Run log (failed run) $(date -u +%Y-%m-%d)" || echo "no change"
+          bash scripts/push_with_retry.sh
       - name: Open an issue when the run fails (so a missed forecast never goes unnoticed)
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh issue create --repo "$GITHUB_REPOSITORY"             --title "Daily forecast failed on $(date -u +%Y-%m-%d)"             --body "The next-day-forecast workflow failed, so no forecast was published for tomorrow. Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          { echo "The next-day-forecast workflow failed, so no forecast was published by this run. Later scheduled runs retry before gate closure; the watchdog opens its own issue if none succeeds."
+            echo; echo "Log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo
+            python -m src.steps 2>/dev/null || true; } > "$RUNNER_TEMP/failure.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Daily forecast failed on $(date -u +%Y-%m-%d)" --body-file "$RUNNER_TEMP/failure.md"

@@ -5,9 +5,9 @@ import json
 import pytest
 
 pytest.importorskip("fastapi")
-from fastapi.testclient import TestClient      # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
-from src import serving as S                   # noqa: E402
+from src import serving as S  # noqa: E402
 
 
 def test_forecast_payload_has_24ish_hours_and_an_ordered_band():
@@ -21,7 +21,7 @@ def test_forecast_payload_has_24ish_hours_and_an_ordered_band():
 
 
 def test_every_payload_is_strict_json():
-    for name, fn in S.PAYLOADS.items():
+    for _name, fn in S.PAYLOADS.items():
         json.dumps(fn(), allow_nan=False)
 
 

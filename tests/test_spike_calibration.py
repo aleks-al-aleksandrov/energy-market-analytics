@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src import spike_calibration as S
+from src.experiments import spike_calibration as S
 
 
 def test_prior_correction_recovers_the_true_rate_and_keeps_the_ranking():

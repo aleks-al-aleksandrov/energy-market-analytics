@@ -9,10 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
-
 import theme as T
+from plotly.subplots import make_subplots
 
 T.setup("Price Drivers")
 top = st.container()
@@ -63,7 +62,7 @@ with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[de
                 "Average hourly profile by season", T.legend_html([(k, SEASONS[k][1]) for k in sprof]),
                 help="The 'duck': a solar-driven midday dip followed by a steep evening ramp. Batteries earn the difference."):
     fig = go.Figure()
-    for name, (months, col) in SEASONS.items():
+    for name, (_months, col) in SEASONS.items():
         if name in sprof:
             fig.add_trace(go.Scatter(x=sprof[name].index, y=sprof[name], name=name, line=dict(color=col, width=2.2, shape="spline"),
                                      hovertemplate=name + " <b>%{y:.0f}</b><extra></extra>"))

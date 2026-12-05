@@ -23,6 +23,7 @@ import logging
 import numpy as np
 import pandas as pd
 
+from src import clock
 from src import config as C
 
 log = logging.getLogger("vintage")
@@ -72,7 +73,7 @@ def read() -> pd.DataFrame:
 
 
 def record(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp, seen_at: pd.Timestamp | None = None) -> dict:
-    seen_at = seen_at or pd.Timestamp.now(tz="UTC")
+    seen_at = seen_at or clock.now()
     old = read()
     out = merge(old, snapshot(h, d_start, d_end), seen_at)
     added = out.iloc[len(old):]

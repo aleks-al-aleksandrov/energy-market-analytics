@@ -1,12 +1,11 @@
 """Theme and language must survive page switches (Streamlit scopes widget state to the page that rendered it)."""
-import os
 import pathlib
 import sys
 
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest      # noqa: E402
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))

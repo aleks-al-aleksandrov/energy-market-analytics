@@ -36,8 +36,9 @@ def _span(hrs: list[str], i: int, n: int) -> str:
 
 
 def compose(nd: pd.DataFrame, alarm: dict | None = None, track: pd.DataFrame | None = None,
-            battery: dict | None = None, excluded: set[str] | None = None) -> list[tuple[str, str]]:
-    """The brief as (label, text) lines. `track`: live_track_record rows; `battery`: src.live_battery.summary()."""
+            battery: dict | None = None, excluded: set[str] | None = None, run: dict | None = None) -> list[tuple[str, str]]:
+    """The brief as (label, text) lines. `track`: live_track_record rows; `battery`: src.live_battery.summary();
+    `run`: this run's manifest (src/steps.py), mentioned only when something went wrong."""
     f = nd["forecast_eur_mwh"].to_numpy(float)
     hrs = nd["time_local"].astype(str).str[-5:].tolist()
     day = pd.Timestamp(str(nd["delivery_day"].iloc[0]))
@@ -48,9 +49,20 @@ def compose(nd: pd.DataFrame, alarm: dict | None = None, track: pd.DataFrame | N
     if len(f) >= 3:
         c, d = _window(f, 3, True), _window(f, 3, False)
         lines.append(("Cheapest / dearest 3 h", f"{_span(hrs, c, 3)} (€{f[c:c + 3].mean():.0f}) · {_span(hrs, d, 3)} (€{f[d:d + 3].mean():.0f})"))
-    sp = float(nd["spike_probability"].max())
-    level = C.spike_risk_level(sp)
-    lines.append(("Spike risk", f"{level} ({100 * sp:.0f}% in the riskiest hour, {hrs[int(nd['spike_probability'].to_numpy().argmax())]})"))
+    used = str(nd["model_used"].iloc[0]) if "model_used" in nd else "ensemble"
+    if used == "naive":                                # backup chain (src/fallback.py): say so first
+        src_day = str(nd["backup_source_day"].iloc[0]) if "backup_source_day" in nd else "the newest complete day"
+        lines.append(("Backup forecast", f"the models could not run, so this copies the BG prices of {src_day} hour by hour "
+                                         "(band from that rule's own recent errors)"))
+    elif used != "ensemble":
+        lines.append(("Model", f"{used} alone: the adaptive ensemble failed on this run"))
+    spike = pd.to_numeric(nd["spike_probability"], errors="coerce")
+    if spike.notna().any():
+        sp = float(spike.max())
+        level = C.spike_risk_level(sp)
+        lines.append(("Spike risk", f"{level} ({100 * sp:.0f}% in the riskiest hour, {hrs[int(spike.fillna(-1).to_numpy().argmax())]})"))
+    else:
+        lines.append(("Spike risk", "not available with the backup forecast"))
     gap = int(pd.to_numeric(nd.get("price_gap_hours", pd.Series([0])), errors="coerce").fillna(0).max())
     if gap > 0:
         lines.append(("Data gap", f"{gap} of the last 72 hourly prices were missing when this ran; treat it with extra caution"))
@@ -67,6 +79,9 @@ def compose(nd: pd.DataFrame, alarm: dict | None = None, track: pd.DataFrame | N
     if battery:
         lines.append(("Battery on live forecasts", f"€{battery['forecast_eur']:,.0f} per MW over {battery['days']} days = "
                                                    f"{100 * battery['capture']:.0f}% of perfect foresight (naive schedule €{battery['naive_eur']:,.0f})"))
+    if run and run.get("status") not in (None, "ok") and str(run.get("delivery_day")) == f"{day:%Y-%m-%d}":
+        from src.steps import summary
+        lines.append(("Run", f"{run['status']}: {summary(run)}"))
     gen = str(nd["generated_at"].iloc[0]) if "generated_at" in nd else ""
     trained = str(nd["model_trained_until"].iloc[0]) if "model_trained_until" in nd else ""
     lines.append(("footer", f"Generated {gen} (local) · model trained until {trained} · not trading advice"))
@@ -108,7 +123,8 @@ def main() -> list[tuple[str, str]] | None:
     if lb_p.exists():
         from src.live_battery import summary
         battery = summary(pd.read_csv(lb_p))
-    lines = compose(nd, alarm, track, battery, excluded)
+    from src import steps
+    lines = compose(nd, alarm, track, battery, excluded, run=steps.read())
     (C.REPORTS / "morning_brief.md").write_text(to_markdown(lines), encoding="utf-8")
     (C.REPORTS / "morning_brief.txt").write_text(to_text(lines), encoding="utf-8")
     print(to_text(lines))
@@ -117,4 +133,5 @@ def main() -> list[tuple[str, str]] | None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    main()
+    from src.steps import as_step
+    as_step("morning_brief", main)

@@ -11,14 +11,15 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-
 import theme as T
 from i18n import tr
+
 from src import battery as B
 from src import config as C
 
 T.setup("Trader Brief")
 nd = T.load_csv("forecast_next_day.csv")
+T.model_notice(nd)
 m = T.load_market()
 if nd is None or m is None or not len(nd):
     T.header("Decide", "Trader brief")

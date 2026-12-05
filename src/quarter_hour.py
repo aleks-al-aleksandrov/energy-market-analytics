@@ -29,7 +29,7 @@ import pandas as pd
 
 from src import config as C
 from src.evaluate import diebold_mariano, mae
-from src.features import MARKET_TZ, TARGET, delivery_day
+from src.features import MARKET_TZ, delivery_day
 
 log = logging.getLogger("quarter_hour")
 QH_START = pd.Timestamp("2025-10-01", tz="UTC")
@@ -156,8 +156,6 @@ def shape_candidates(x: pd.DataFrame, dev: pd.Series, months: list[pd.Period]) -
 # ---------------------------------------------------------------------------------------------- production
 def train_final(f: pd.DataFrame, fc: pd.Series, method: str, quarters: pd.Series | None = None) -> dict:
     """Fit the adopted shape model on all history and store it with the per-hour band widening. Called at every retrain."""
-    import joblib
-
     q = quarter_prices() if quarters is None else quarters
     dev = deviations(q)
     x = build_quarter_features(q.index, dev, f, fc)
@@ -169,7 +167,8 @@ def train_final(f: pd.DataFrame, fc: pd.Series, method: str, quarters: pd.Series
     # Band: the hourly band shifted by the shape already holds about 78 % of quarter prices (target 80 %), while a per-hour
     # widening overshoots to 90 % (reports/quarter_choice.json), so no widening is applied.
     bundle["band_addon_by_hour"] = {}
-    joblib.dump(bundle, C.MODELS_DIR / BUNDLE)
+    from src import registry
+    registry.save(bundle, C.MODELS_DIR / BUNDLE, note="quarter-hour shape model")
     return bundle
 
 

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import logging
 
-import numpy as np
 import pandas as pd
 
+from src import clock
 from src import config as C
 
 log = logging.getLogger("track_record")
@@ -26,12 +26,11 @@ def append_forecast(out: pd.DataFrame, generated_at: pd.Timestamp) -> None:
     """Add one forecast to the log; the first forecast of a delivery hour is never overwritten."""
     rows = out.reset_index().rename(columns={out.index.name or "index": "timestamp_utc"})
     rows["timestamp_utc"] = pd.to_datetime(rows["timestamp_utc"], utc=True)
-    day = pd.to_datetime(rows["delivery_day"])
-    gate = (day - pd.Timedelta(days=1)).dt.tz_localize(GATE_TZ) + pd.Timedelta(hours=12)
+    gate = clock.gate_closures(rows["delivery_day"])           # 12:00 Brussels wall-clock time on D-1, also on DST days
     rows["generated_at_utc"] = generated_at.tz_convert("UTC")
-    rows["is_live"] = rows["generated_at_utc"] < gate.dt.tz_convert("UTC")
+    rows["is_live"] = rows["generated_at_utc"] < gate
     keep = ["timestamp_utc", "delivery_day", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability",
-            "generated_at_utc", "is_live", "model_trained_until", "price_gap_hours"]
+            "generated_at_utc", "is_live", "model_trained_until", "price_gap_hours", "model_used"]
     new = rows[[c for c in keep if c in rows]]
     if LOG.exists():
         old = pd.read_csv(LOG, parse_dates=["timestamp_utc", "generated_at_utc"])
@@ -46,7 +45,7 @@ def update() -> pd.DataFrame | None:
         return None
     fl = pd.read_csv(LOG, parse_dates=["timestamp_utc", "generated_at_utc"])
     fl = fl[fl["is_live"].astype(str).str.lower() == "true"]
-    from src.ingest import load_raw          # freshly refreshed raw price cache (hourly.parquet may be stale in the daily job)
+    from src.ingest import load_raw  # freshly refreshed raw price cache (hourly.parquet may be stale in the daily job)
     h = load_raw("prices/BG").iloc[:, 0].resample("1h").mean()
     fl["timestamp_utc"] = pd.to_datetime(fl["timestamp_utc"], utc=True)
     fl["actual"] = h.reindex(fl["timestamp_utc"]).to_numpy()

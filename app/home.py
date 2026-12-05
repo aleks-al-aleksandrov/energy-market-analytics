@@ -9,14 +9,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import streamlit as st
-
 import theme as T
 from i18n import tr
 
 T.setup("Home")
 m = T.load_market()
 nd = T.load_csv("forecast_next_day.csv")
-bt = T.production_backtest()                     # the model in production, walk-forward (src/phase1_experiment.py)
+T.model_notice(nd)
+bt = T.production_backtest()                     # the model in production, walk-forward (src/experiments/phase1_experiment.py)
 live = T.live_record()
 bat = T.load_csv("battery_results.csv")
 mc = T.load_json("mc_summary.json")

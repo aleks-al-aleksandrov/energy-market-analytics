@@ -1,6 +1,6 @@
 # Pre-registration: is the spike probability a probability? (December 2026)
 
-**Written:** 2026-12-04, before any result was computed. Committed before `src/spike_calibration.py` runs.
+**Written:** 2026-12-04, before any result was computed. Committed before `src/experiments/spike_calibration.py` runs.
 
 ## Why
 - The app, the Trader Brief and the morning brief show a "spike probability" per hour. It comes from a LightGBM classifier

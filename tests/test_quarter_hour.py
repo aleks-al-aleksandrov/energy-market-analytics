@@ -5,7 +5,7 @@ import pytest
 
 pytest.importorskip("lightgbm")
 
-from src import quarter_hour as Q                       # noqa: E402
+from src import quarter_hour as Q  # noqa: E402
 
 DAY = pd.Timestamp("2026-02-10")
 

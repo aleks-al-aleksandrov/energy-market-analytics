@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src import surge_training_experiment as S
+from src.experiments import surge_training_experiment as S
 
 
 def test_surge_label_threshold_comes_from_training_rows_only():

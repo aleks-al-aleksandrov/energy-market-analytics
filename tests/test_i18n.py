@@ -9,8 +9,8 @@ pytest.importorskip("streamlit")
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))
 
-import i18n                  # noqa: E402
-import i18n_bg               # noqa: E402
+import i18n  # noqa: E402
+import i18n_bg  # noqa: E402
 
 TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 SLOT = re.compile(r"\{(\d+)\}")

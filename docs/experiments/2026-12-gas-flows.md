@@ -1,6 +1,6 @@
 # Pre-registration: ENTSOG gas flows as forecast inputs (ADR-0002, item 4)
 
-**Written:** 2026-12-04, before any result was computed. Committed before `src/gas_experiment.py` runs.
+**Written:** 2026-12-04, before any result was computed. Committed before `src/experiments/gas_experiment.py` runs.
 
 ## Why
 - **Hypothesis:** gas-fired plants set the Bulgarian price in tight hours. A cold snap or heavy gas burn shows up first in

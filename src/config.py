@@ -1,16 +1,19 @@
 """Central project configuration: paths, zones, period, weather points, seeds."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-DATA_RAW = ROOT / "data" / "raw"
-DATA_PROCESSED = ROOT / "data" / "processed"
-REPORTS = ROOT / "reports"
+ROOT = Path(__file__).resolve().parents[1]               # the code (and .env)
+# EMA_HOME moves data, reports and models somewhere else (the end-to-end test, what-if runs); unset in production.
+HOME = Path(os.environ["EMA_HOME"]).resolve() if os.environ.get("EMA_HOME") else ROOT
+DATA_RAW = HOME / "data" / "raw"
+DATA_PROCESSED = HOME / "data" / "processed"
+REPORTS = HOME / "reports"
 FIGURES = REPORTS / "figures"
-MODELS_DIR = ROOT / "models"
+MODELS_DIR = HOME / "models"
 for _p in (DATA_RAW, DATA_PROCESSED, REPORTS, FIGURES, MODELS_DIR):
     _p.mkdir(parents=True, exist_ok=True)
 
@@ -23,7 +26,8 @@ START = pd.Timestamp("2023-01-01", tz=LOCAL_TZ)
 
 
 def default_end() -> pd.Timestamp:
-    return pd.Timestamp.now(tz=LOCAL_TZ).normalize()
+    from src import clock
+    return clock.now(LOCAL_TZ).normalize()
 
 
 # --- Bidding zones ----------------------------------------------------------
