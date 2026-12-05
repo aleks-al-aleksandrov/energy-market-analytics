@@ -112,9 +112,8 @@ def frames(f: pd.DataFrame, candidate: str) -> tuple[pd.DataFrame, dict[str, pd.
              "live": with_inputs(f, load_live, w_live, s_live),
              "live_noload": with_inputs(f, nan, w_live, s_live)}
     if candidate == "no_ws":                          # LEAR's residual-load regressors become the load forecast
-        train = train.assign(residual_load_forecast=load)
-        tests = {"asis": train, "live": train.assign(residual_load_forecast=load_live),
-                 "live_noload": train.assign(residual_load_forecast=nan)}
+        train = train.assign(residual_load_forecast=train["load_forecast"])
+        tests = {s: (train if s == "asis" else t.assign(residual_load_forecast=t["load_forecast"])) for s, t in tests.items()}
     return train, tests
 
 
