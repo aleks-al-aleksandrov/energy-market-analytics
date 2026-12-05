@@ -34,13 +34,17 @@ def _daily_wide(f: pd.DataFrame, col: str) -> pd.DataFrame:
     return w.reindex(columns=range(24)).ffill(axis=1)
 
 
-def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, refit_days: int = LEAR_REFIT) -> pd.Series:
+def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, refit_days: int = LEAR_REFIT,
+                  res_today: pd.Series | None = None) -> pd.Series:
     """Lasso-Estimated AutoRegressive forecast for `test_days` (24 lasso regressions, one per hour, refitted every block).
 
     Regressors for day D (all known at gate closure): BG prices of D-1, D-2, D-3 and D-7 (24 hours each), neighbour prices of
     D-1 when the frame carries them, the residual-load forecast for D and D-1, and weekday dummies. Prices are asinh-transformed
     with a median/MAD scaler estimated on the calibration window; the lasso penalty is chosen by AIC. Training uses only
     complete days strictly before the block; the test day itself does not need a price (that is the live case).
+
+    `res_today` (hourly, f's index) replaces the residual-load forecast of each TEST day only, as a live run would see it;
+    history and D-1 still come from f (src/experiments/live_res_forecast.py). Default: f's own values.
     """
     from sklearn.linear_model import LassoLarsIC
 
@@ -57,6 +61,10 @@ def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, re
     days = price.index
     X = pd.concat({k: v.reindex(days) for k, v in blocks.items()}, axis=1)
     X.columns = [f"{a}_{b}" for a, b in X.columns]
+    res0_live = None
+    if res_today is not None and "res0" in blocks:
+        res0_live = _daily_wide(f.assign(_res_today=res_today.reindex(f.index)), "_res_today").reindex(days).to_numpy(dtype=float)
+    res0_cols = np.array([c.startswith("res0_") for c in X.columns])
     dow = pd.get_dummies(pd.DatetimeIndex(days).day_of_week, prefix="dow").reindex(columns=[f"dow_{i}" for i in range(7)], fill_value=0)
     dow = dow.set_index(days).astype(float)
     is_price = np.array([c.split("_")[0] in price_keys for c in X.columns])
@@ -72,6 +80,9 @@ def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, re
         med = float(np.nanmedian(Ytr))
         scale = float(np.nanmedian(np.abs(Ytr - med))) * 1.4826 or 1.0
         Xa = X.to_numpy(dtype=float).copy()
+        if res0_live is not None:
+            te_rows = days.isin(block)
+            Xa[np.ix_(te_rows, res0_cols)] = res0_live[te_rows]
         Xa[:, is_price] = np.arcsinh((Xa[:, is_price] - med) / scale)
         mu = np.nanmean(Xa[tr], axis=0)
         sd = np.nanstd(Xa[tr], axis=0)
