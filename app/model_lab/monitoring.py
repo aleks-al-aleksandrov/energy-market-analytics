@@ -6,7 +6,19 @@ import streamlit as st
 import theme as T
 
 
+def _reliability() -> None:
+    """The pipeline's reliability target (src/slo.py, ADR-0003 #17): a promise about publishing, not about accuracy."""
+    slo = T.load_json("slo.json")
+    if not slo or not slo.get("days"):
+        return
+    share = 100 * float(slo["share"])
+    missed = ", ".join(slo.get("missed_days", [])[-5:]) or "none"
+    st.markdown(f"**Reliability target:** a live forecast complete by 11:30 Brussels time on D-1 on {slo['met']} of the last "
+                f"{slo['days']} days ({share:.0f}%; target 98%). Latest days missed: {missed}.")
+
+
 def render() -> None:
+    _reliability()
     rm = T.load_csv("monitor_rolling_mae.csv", index_col=0, parse_dates=True)
     if rm is None:
         T.missing("Monitoring")

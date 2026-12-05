@@ -2,6 +2,9 @@
 
 Generated once from the strings the dashboard actually renders; edit values freely, keep the {} count and any HTML tags."""
 BG: dict[str, str] = {
+    '**Reliability target:** a live forecast complete by 11:30 Brussels time on D-1 on {} of the last {} days ({}%; target 98%). Latest days missed: {}.':
+        '**Цел за надеждност:** пълна прогноза на живо до 11:30 брюкселско време в деня преди доставката в {0} от последните {1} дни ({2}%; цел 98%). Последни пропуснати дни: {3}.',
+    'none': 'няма',
     'latest TTF': 'последна цена на TTF',
     'g/kWh': 'г/кВтч',
     'Backup forecast: the models could not run, so this copies the BG prices of {} hour by hour. No spike risk is shown for it.':
