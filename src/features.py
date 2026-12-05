@@ -5,14 +5,16 @@ Delivery day D is defined in market time (Europe/Brussels, SDAC). Gate closure i
 
 * prices up to the end of D-1 (published on D-2 ~13:00 CET)        -> allowed
 * ENTSO-E day-ahead load forecast for D                             -> allowed
-* ENTSO-E day-ahead wind/solar forecast for D                       -> allowed (*)
+* ENTSO-E day-ahead wind/solar forecast for D                       -> NOT available live (*)
 * Open-Meteo forecast issued on D-1 (Previous Runs API, "day1")     -> allowed
 * actual load / generation / flows of D                             -> NOT allowed
 * actual physical flows: only full days up to D-2                   -> allowed
 
 (*) Regulation 543/2013 sets the deadline for the DA wind/solar forecast at 18:00
-on D-1, i.e. potentially after gate closure. In practice traders have vendor or
-TSO forecasts by gate closure; we treat it as available and say so in the README.
+on D-1. For Bulgaria it has come after gate closure on every live run (Nov-Dec 2026),
+so production replaces it with an estimate from the D-1 weather forecast
+(src/res_proxy.py, docs/experiments/2026-12-live-res-forecast.md). build_features
+itself still returns the ENTSO-E values; production uses res_proxy.production_features.
 """
 from __future__ import annotations
 
@@ -212,8 +214,10 @@ def feature_columns(groups: list[str] | None = None, exclude: list[str] | None =
 
 
 def load_features() -> pd.DataFrame:
+    """The production frame: build_features with wind/solar estimated from the weather forecast (src/res_proxy.py)."""
+    from src.res_proxy import production_features
     h = pd.read_parquet(C.DATA_PROCESSED / "hourly.parquet")
-    return build_features(h)
+    return production_features(h)
 
 
 if __name__ == "__main__":

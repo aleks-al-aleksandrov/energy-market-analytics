@@ -209,9 +209,9 @@ def forecast_quarters(bundle: dict, hourly: pd.DataFrame, f: pd.DataFrame, quart
 # ---------------------------------------------------------------------------------------------- experiment
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    from src.features import build_features
+    from src.res_proxy import production_features
 
-    f = build_features(pd.read_parquet(C.DATA_PROCESSED / "hourly.parquet"))
+    f = production_features(pd.read_parquet(C.DATA_PROCESSED / "hourly.parquet"))
     p = pd.read_csv(C.REPORTS / "predictions.csv", parse_dates=["delivery_day"])
     p["timestamp_utc"] = pd.to_datetime(p["timestamp_utc"], utc=True)
     p = p.set_index("timestamp_utc")

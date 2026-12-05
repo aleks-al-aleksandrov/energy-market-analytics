@@ -40,7 +40,8 @@ log = logging.getLogger("registry")
 BUNDLE = C.MODELS_DIR / "final_models.joblib"
 CHECKSUMS = C.REPORTS / "state_checksums.json"
 KEEP = SETTINGS.run.keep_model_hashes     # recorded hashes kept per file
-SCHEMA = 2                      # 1: no metadata, spike model may be class-weighted; 2: metadata + unweighted spike model
+SCHEMA = 3                      # 1: no metadata, spike model may be class-weighted; 2: metadata + unweighted spike model;
+                                # 3: trained on wind/solar estimated from the weather forecast (src/res_proxy.py)
 LIBRARIES = ("lightgbm", "scikit-learn", "numpy", "pandas", "joblib")
 REQUIRED_PARTS = ("models", "features", "trained_until")
 REQUIRED_MODELS = ("point", "q10", "q90", "spike")
@@ -236,9 +237,34 @@ def _spike_unweighted(bundle: dict[str, Any], f: pd.DataFrame) -> None:
         bundle["models"]["spike"], bundle["spike_excess_threshold_eur"] = fit_spike_model(f[rows], bundle["features"])
 
 
+def _refit_estimated_res(bundle: dict[str, Any], f: pd.DataFrame) -> None:
+    """2 -> 3: every model refit on the bundle's rows of the production frame, where wind/solar are estimated from the
+    weather forecast (docs/experiments/2026-12-live-res-forecast.md); the ensemble's member log is seeded again with them."""
+    import copy
+
+    from src.features import TARGET
+    models = bundle["models"]
+    refit = [k for k, m in models.items() if k != "spike" and hasattr(m, "fit")]
+    if not refit and not hasattr(models.get("spike"), "fit"):
+        return                                  # nothing fitted to refit (a bundle stub)
+    rows = (f["delivery_day"] <= pd.Timestamp(bundle["trained_until"])) & f[TARGET].notna()
+    X, y = f.loc[rows, bundle["features"]], f.loc[rows, TARGET]
+    for k in refit:
+        models[k] = copy.deepcopy(models[k]).fit(X, y)
+        log.info("refit %s on estimated wind/solar (%d rows)", k, len(X))
+    if hasattr(models.get("spike"), "fit"):
+        from src.ml_plus import fit_spike_model
+        models["spike"], bundle["spike_excess_threshold_eur"] = fit_spike_model(f[rows], bundle["features"])
+    if "ridge" in refit:
+        from src import ensemble
+        from src.ml_plus import _lgbm_params
+        ensemble.seed_member_log(f, bundle["features"], _lgbm_params())
+
+
 # schema s -> s + 1: (what it does, function(bundle, features) changing the bundle in place)
 UPGRADES: dict[int, tuple[str, Callable[[dict[str, Any], pd.DataFrame], None]]] = {
     1: ("spike model without class weights", _spike_unweighted),
+    2: ("refit on wind/solar estimated from the weather forecast", _refit_estimated_res),
 }
 
 
