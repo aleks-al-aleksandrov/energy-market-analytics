@@ -154,6 +154,27 @@ def entsoe_jobs(client) -> dict[str, Callable]:
 GAP_RECHECK_DAYS = 45      # how long after its end a month with missing price hours keeps being re-fetched
 
 
+def whole_month(s: pd.Timestamp, e: pd.Timestamp, today: pd.Timestamp) -> bool:
+    """Is the chunk [s, e) a whole calendar month that has ended? Only those are cached for good.
+
+    Until December 2026 the test was `e <= today and e - s >= 27 days`, which a chunk from the 1st to *today* also passes on
+    the 28th-31st: `run_all --ingest-only` (end = today) then stored the running month as finished, and the forecast step never
+    downloaded it again (the live runs of 28-30 November 2026 had no load, wind or solar forecast for D-1 or D).
+    """
+    return s.day == 1 and s == s.normalize() and e == s + pd.DateOffset(months=1) and e <= today
+
+
+TRUNCATION_CHECK_DAYS = 40   # how long after its end a stored month is checked for a missing tail
+TAIL_CHECKED = ("load_forecast", "wind_solar_forecast", "load/", "generation", "flows", "ntc")
+
+
+def truncated(df: pd.DataFrame | None, e: pd.Timestamp, slack_days: float = 1.0) -> bool:
+    """A stored month whose data stop more than `slack_days` before its end (left behind by the bug in `whole_month`)."""
+    if df is None or not len(df) or not isinstance(df.index, pd.DatetimeIndex):
+        return False
+    return bool(df.index.max() < e.tz_convert("UTC") - pd.Timedelta(days=slack_days, hours=1))
+
+
 def price_gap_hours(df: pd.DataFrame, s: pd.Timestamp, e: pd.Timestamp) -> int:
     """Hours in [s, e) with no value at all (any resolution; a row of all-NaN counts as missing)."""
     if df is None or not len(df) or not isinstance(df.index, pd.DatetimeIndex):
@@ -175,7 +196,11 @@ def ingest_entsoe(start: pd.Timestamp, end: pd.Timestamp, only: list[str] | None
     def run_dataset(key: str, fn: Callable) -> None:
         for s, e in month_chunks(start, end):
             path = C.DATA_RAW / "entsoe" / f"{key}_{s:%Y-%m}.parquet"
-            complete = e <= today and (e - s) >= pd.Timedelta(days=27)
+            complete = whole_month(s, e, today)
+            if (key.startswith(TAIL_CHECKED) and complete and today - e < pd.Timedelta(days=TRUNCATION_CHECK_DAYS)
+                    and path.exists() and truncated(pd.read_parquet(path), e)):
+                log.warning("%s stops before the end of its month: fetching it again", path.name)
+                path.unlink()
             # a recent month stored with missing price hours is fetched again until it is whole (ENTSO-E sometimes publishes late)
             watch = key.startswith("prices") and today - e < pd.Timedelta(days=GAP_RECHECK_DAYS)
             if watch and path.exists() and price_gap_hours(pd.read_parquet(path), s, e):
