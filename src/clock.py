@@ -13,8 +13,10 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-GATE_TZ = "Europe/Brussels"           # the day-ahead market's day and its 12:00 gate closure on D-1
-GATE_HOUR = 12
+from src.settings import SETTINGS
+
+GATE_TZ = SETTINGS.gate.tz              # the day-ahead market's day and its 12:00 gate closure on D-1
+GATE_HOUR = SETTINGS.gate.hour
 _FROZEN: pd.Timestamp | None = None
 
 

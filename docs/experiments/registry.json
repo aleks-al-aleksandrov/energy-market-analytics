@@ -1,0 +1,104 @@
+{
+  "about": "Pre-registered studies (src/experiments/harness.py, ADR-0003 #9). Audit: python -m src.experiments.harness --audit",
+  "experiments": [
+    {
+      "name": "surge-signals",
+      "doc": "docs/experiments/2026-12-surge-signals.md",
+      "study": "src/experiments/surge_experiment.py",
+      "results": [
+        "reports/surge_experiment.csv",
+        "reports/surge_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-04T14:07:34+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "f4c141f",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    },
+    {
+      "name": "band-volatility-tail",
+      "doc": "docs/experiments/2026-12-band-volatility-tail.md",
+      "study": "src/experiments/band_tail_experiment.py",
+      "results": [
+        "reports/band_tail.csv",
+        "reports/band_tail_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-04T18:06:21+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "e720b98",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    },
+    {
+      "name": "surge-training",
+      "doc": "docs/experiments/2026-12-surge-training.md",
+      "study": "src/experiments/surge_training_experiment.py",
+      "results": [
+        "reports/surge_training_experiment.csv",
+        "reports/surge_training_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-04T20:30:50+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "ae5aa2f",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    },
+    {
+      "name": "gas-flows",
+      "doc": "docs/experiments/2026-12-gas-flows.md",
+      "study": "src/experiments/gas_experiment.py",
+      "results": [
+        "reports/gas_experiment.csv",
+        "reports/gas_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-04T20:45:13+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "9c7a85e",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    },
+    {
+      "name": "spike-calibration",
+      "doc": "docs/experiments/2026-12-spike-calibration.md",
+      "study": "src/experiments/spike_calibration.py",
+      "results": [
+        "reports/spike_calibration.csv",
+        "reports/spike_calibration_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-04T21:05:21+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "efa1bd9",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    },
+    {
+      "name": "shadow-forecasts",
+      "doc": "docs/experiments/2026-12-shadow-forecasts.md",
+      "study": "src/shadow.py",
+      "results": [],
+      "decides_on": "live-shadow",
+      "registered_utc": "2026-12-04T21:06:30+02:00",
+      "fingerprint": {
+        "doc_sha256": "",
+        "study_sha256": "",
+        "commit": "1c373f5",
+        "note": "backfilled on 2026-12-05 from the git history of the doc"
+      }
+    }
+  ]
+}

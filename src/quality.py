@@ -21,15 +21,16 @@ from pathlib import Path
 import pandas as pd
 
 from src import config as C
+from src.settings import SETTINGS
 
 log = logging.getLogger("quality")
 OUT = C.REPORTS / "data_quality.csv"
-WINDOW_DAYS = 7
-STUCK_HOURS = 12
-MIN_COVERAGE = 0.9
+WINDOW_DAYS = SETTINGS.quality.window_days
+STUCK_HOURS = SETTINGS.quality.stuck_hours
+MIN_COVERAGE = SETTINGS.quality.min_coverage
 # (low, high) a source can physically publish; None = no bound
 RANGES: dict[str, tuple[float | None, float | None]] = {
-    "price": (-500.0, 4000.0),               # SDAC harmonised min / max clearing price
+    "price": SETTINGS.quality.price_range,   # SDAC harmonised min / max clearing price
     "load_forecast": (0.0, None),
     "wind_forecast": (0.0, None),
     "solar_forecast": (0.0, None),

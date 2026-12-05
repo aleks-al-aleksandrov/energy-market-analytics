@@ -34,11 +34,12 @@ import pandas as pd
 
 from src import clock
 from src import config as C
+from src.settings import SETTINGS
 
 log = logging.getLogger("registry")
 BUNDLE = C.MODELS_DIR / "final_models.joblib"
 CHECKSUMS = C.REPORTS / "state_checksums.json"
-KEEP = 30                       # recorded hashes kept per file
+KEEP = SETTINGS.run.keep_model_hashes     # recorded hashes kept per file
 SCHEMA = 2                      # 1: no metadata, spike model may be class-weighted; 2: metadata + unweighted spike model
 LIBRARIES = ("lightgbm", "scikit-learn", "numpy", "pandas", "joblib")
 REQUIRED_PARTS = ("models", "features", "trained_until")

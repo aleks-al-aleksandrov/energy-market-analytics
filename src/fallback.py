@@ -13,11 +13,12 @@ import numpy as np
 import pandas as pd
 
 from src import clock
+from src.settings import SETTINGS
 
-CHAIN = ("ensemble", "lightgbm", "naive")
-LAST_CHANCE_MINUTES = 150     # 08:30 UTC in winter: the 08:40 UTC retry is the last planned attempt (docs/ops/external-trigger.md)
-MIN_HOURS = 20                # a source day needs at least this many published hours
-BAND_DAYS = 30
+CHAIN = SETTINGS.backup.chain
+LAST_CHANCE_MINUTES = SETTINGS.run.last_chance_minutes   # 08:30 UTC in winter (docs/ops/external-trigger.md)
+MIN_HOURS = SETTINGS.backup.min_hours                     # a source day needs at least this many published hours
+BAND_DAYS = SETTINGS.backup.band_days
 
 
 def is_last_chance(delivery_day: str | pd.Timestamp, now: pd.Timestamp | None = None) -> bool:

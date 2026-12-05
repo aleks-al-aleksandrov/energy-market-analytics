@@ -18,11 +18,12 @@ import pandas as pd
 
 from src import clock
 from src import config as C
+from src.settings import SETTINGS
 
 log = logging.getLogger("slo")
-TARGET = 0.98
-WINDOW_DAYS = 30
-MARGIN_MINUTES = 30            # published by gate closure minus this
+TARGET = SETTINGS.reliability.target
+WINDOW_DAYS = SETTINGS.reliability.window_days
+MARGIN_MINUTES = SETTINGS.reliability.margin_minutes      # published by gate closure minus this
 MIN_HOURS = 23                 # a full day (23 hours on the spring clock change)
 LOG = C.REPORTS / "forecast_log.csv"
 OUT = C.REPORTS / "slo.json"

@@ -34,12 +34,13 @@ import pandas as pd
 
 from src import clock
 from src import config as C
+from src.settings import SETTINGS
 
 log = logging.getLogger("steps")
 MANIFEST = C.REPORTS / "run_manifest.json"
 RUN_LOG = C.REPORTS / "run_log.csv"
 LOG_COLUMNS = ["run_id", "run_name", "delivery_day", "step", "status", "optional", "started_utc", "seconds", "error_type", "error"]
-BUDGET_MINUTES = 60          # optional steps stop starting this long before gate closure
+BUDGET_MINUTES = SETTINGS.run.budget_minutes      # skippable steps stop starting this long before gate closure
 T = TypeVar("T")
 
 
