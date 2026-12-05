@@ -63,6 +63,7 @@ def decide(cv: pd.DataFrame) -> str:
 
 def walk_forward(f: pd.DataFrame, feats: list[str], months) -> pd.DataFrame:
     import lightgbm as lgb
+
     from src.models import LGBM_DEFAULT, make_lgbm_classifier
 
     dmonth = pd.PeriodIndex(f["delivery_day"], freq="M")

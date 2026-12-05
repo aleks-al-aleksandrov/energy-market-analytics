@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 duckdb = pytest.importorskip("duckdb")
-from src import warehouse as W                                         # noqa: E402
+from src import warehouse as W  # noqa: E402
 
 
 def _hours(day: str) -> pd.DatetimeIndex:
@@ -54,5 +54,6 @@ def test_monthly_view_leaves_out_excluded_days_and_cross_check_agrees(store):
 def test_store_is_read_only_and_swapped_whole(store, tmp_path):
     path, _ = store
     assert not (tmp_path / "w.building.duckdb").exists()
-    with pytest.raises(Exception):
+    import duckdb
+    with pytest.raises(duckdb.Error):
         W.query("CREATE TABLE x AS SELECT 1", path)

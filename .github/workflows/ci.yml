@@ -1,6 +1,8 @@
-# Continuous integration: Python tests, a headless smoke test of every Streamlit page, and lint + build of the web app.
-# Dependency caches are used on pushes to main only: each pull request saved its own ~660 MB pip cache, and on 3 Dec 2026 a
-# burst of Dependabot PRs pushed the repository past GitHub's 10 GB cache limit and evicted the daily pipeline's data.
+# Continuous integration: lint and types, Python tests with a coverage floor, a headless smoke test of every Streamlit page,
+# the web app, the pinned pipeline install, and security checks (ADR-0003).
+# Every action is pinned to a commit SHA (Dependabot updates the pins); the default token is read-only.
+# Installs use uv against the same lock file as before; no dependency caches (uv downloads in seconds), which also keeps
+# pull requests from filling the 10 GB Actions cache that the daily pipeline depends on (3 Dec 2026).
 name: ci
 
 on:
@@ -8,26 +10,47 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.13"
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install the dev tools
+        run: |
+          pip install "uv==$UV_VERSION"
+          uv pip install --system -r requirements-dev.txt
+      - name: ruff (lint and import order)
+        run: ruff check src app tests api scripts
+      - name: mypy (the typed modules listed in pyproject.toml)
+        run: mypy
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-          cache: ${{ github.event_name == 'push' && 'pip' || '' }}
-          cache-dependency-path: |
-            requirements.txt
-            app/requirements.txt
       - name: Install light dependencies (pinned by the lock, so a new upstream release cannot break CI unseen)
         run: |
-          pip install -r app/requirements.txt -c requirements-lock.txt
-          pip install holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb -c requirements-lock.txt
-      - name: Unit tests (no-leakage, fuels, live track record, battery, data checks)
-        run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q
-      - name: Dashboard smoke test (every page runs against the committed reports/)
+          pip install "uv==$UV_VERSION"
+          uv pip install --system -r app/requirements.txt -c requirements-lock.txt
+          uv pip install --system holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb joblib -c requirements-lock.txt
+          uv pip install --system -r requirements-dev.txt
+      - name: Unit tests with a coverage floor (src/, studies excluded; raise the floor, never lower it)
+        run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q --cov=src --cov-report=term --cov-fail-under=35
+      - name: Dashboard smoke test (every page runs against the committed reports/, both languages, both themes)
         run: python -m pytest tests/test_dashboard_smoke.py -q
 
   web:
@@ -37,8 +60,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: ${{ github.event_name == 'push' && 'npm' || '' }}
@@ -52,39 +75,51 @@ jobs:
 
   pipeline-deps:
     # The daily forecast installs the full pipeline with the pins in requirements-lock.txt. This job proves that the pinned set
-    # installs on the Linux runner and that every pipeline module imports, before a scheduled run depends on it.
+    # installs on the Linux runner and that every pipeline module and study imports, before a scheduled run depends on it.
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-          cache: ${{ github.event_name == 'push' && 'pip' || '' }}
       - name: Install the pinned pipeline dependencies
-        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
-      - name: Every pipeline module imports
         run: |
-          python -c "import importlib, pathlib; mods=[p.stem for p in pathlib.Path('src').glob('*.py') if p.stem != '__init__']; [importlib.import_module('src.' + m) for m in mods]; print(len(mods), 'modules ok')"
+          pip install "uv==$UV_VERSION"
+          uv pip install --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
+      - name: Every pipeline module and study imports
+        run: |
+          python -c "import importlib, pathlib; mods=[('src.' + '.'.join(p.with_suffix('').relative_to('src').parts)) for p in pathlib.Path('src').rglob('*.py') if p.stem != '__init__']; [importlib.import_module(m) for m in mods]; print(len(mods), 'modules ok')"
           python -c "import torch, lightgbm, sklearn, entsoe, mlflow, shap, optuna; print('ok', torch.__version__, lightgbm.__version__, sklearn.__version__)"
 
   security:
-    # Known vulnerabilities in the dashboard and pipeline dependencies, and secrets accidentally committed anywhere in history.
+    # Known vulnerabilities, a software bill of materials, and secrets accidentally committed anywhere in history.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read       # gitleaks lists a pull request's commits
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install pip-audit
+      - run: pip install pip-audit==2.10.1
       - name: Dashboard dependencies (what Streamlit Cloud installs)
         run: pip-audit -r app/requirements.txt
       - name: Pinned pipeline dependencies (torch is a CPU wheel outside PyPI and is skipped)
         run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
+      - name: Software bill of materials (CycloneDX) of the pinned pipeline
+        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip -f cyclonedx-json -o sbom.cdx.json || test -s sbom.cdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          retention-days: 90
       - name: Secret scan of the full history
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"

@@ -164,7 +164,7 @@ STRATEGIES = {"perfect_foresight": "actual", "forecast_production": "production"
               "forecast_ensemble": "ensemble", "naive_yesterday": "naive_d1"}
 
 
-def study(p: pd.DataFrame, b: "Battery | None" = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def study(p: pd.DataFrame, b: Battery | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Daily revenue and summary for every schedule available in `p`, on the days where all of them have prices."""
     b = b or Battery()
     p = add_production(p)

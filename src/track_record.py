@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import logging
 
-import numpy as np
 import pandas as pd
 
 from src import clock
@@ -46,7 +45,7 @@ def update() -> pd.DataFrame | None:
         return None
     fl = pd.read_csv(LOG, parse_dates=["timestamp_utc", "generated_at_utc"])
     fl = fl[fl["is_live"].astype(str).str.lower() == "true"]
-    from src.ingest import load_raw          # freshly refreshed raw price cache (hourly.parquet may be stale in the daily job)
+    from src.ingest import load_raw  # freshly refreshed raw price cache (hourly.parquet may be stale in the daily job)
     h = load_raw("prices/BG").iloc[:, 0].resample("1h").mean()
     fl["timestamp_utc"] = pd.to_datetime(fl["timestamp_utc"], utc=True)
     fl["actual"] = h.reindex(fl["timestamp_utc"]).to_numpy()

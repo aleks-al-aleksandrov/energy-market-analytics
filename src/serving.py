@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -83,9 +83,9 @@ def _quarters(delivery_day: str) -> list[dict] | None:
     q = pd.read_csv(p)
     if q.empty or str(q["delivery_day"].iloc[0]) != delivery_day:
         return None
-    return [dict(timestamp_utc=pd.Timestamp(t).isoformat(), time_local=l, hour_local=int(l[11:13]), minute=int(l[14:16]),
+    return [dict(timestamp_utc=pd.Timestamp(t).isoformat(), time_local=loc, hour_local=int(loc[11:13]), minute=int(loc[14:16]),
                  forecast=a, p10=b, p90=c)
-            for t, l, a, b, c in zip(pd.to_datetime(q["timestamp_utc"], utc=True), q["time_local"].astype(str), q["forecast_eur_mwh"],
+            for t, loc, a, b, c in zip(pd.to_datetime(q["timestamp_utc"], utc=True), q["time_local"].astype(str), q["forecast_eur_mwh"],
                                      q["p10_eur_mwh"], q["p90_eur_mwh"])]
 
 
@@ -98,9 +98,9 @@ def forecast_latest() -> dict:
     cheap, dear = _windows(price)
     spike = f.get("spike_probability", pd.Series(np.nan, index=f.index)).to_numpy(dtype=float)
     local = f["time_local"].astype(str)
-    hours = [dict(timestamp_utc=t.isoformat(), time_local=l, hour_local=int(l[11:13]), forecast=p, p10=a, p90=b,
+    hours = [dict(timestamp_utc=t.isoformat(), time_local=loc, hour_local=int(loc[11:13]), forecast=p, p10=a, p90=b,
                   spike_probability=s, cross_check=c)
-             for t, l, p, a, b, s, c in zip(f["timestamp_utc"], local, price, lo, hi, spike,
+             for t, loc, p, a, b, s, c in zip(f["timestamp_utc"], local, price, lo, hi, spike,
                                             f.get("forecast_level_eur_mwh", pd.Series(np.nan, index=f.index)))]
     generated = pd.to_datetime(f["generated_at"].iloc[0]).tz_localize(C.LOCAL_TZ) if "generated_at" in f else None
     age_h = (pd.Timestamp.now(tz="UTC") - generated.tz_convert("UTC")).total_seconds() / 3600 if generated is not None else None
@@ -242,7 +242,7 @@ def _quarter_plan(b: B.Battery, delivery_day: str) -> dict | None:
     return dict(expected_revenue_eur=float(np.sum(net * price)) - deg,
                 revenue_if_prices_at_p10_eur=float(np.sum(net * q["p10_eur_mwh"].to_numpy(dtype=float))) - deg,
                 revenue_if_prices_at_p90_eur=float(np.sum(net * q["p90_eur_mwh"].to_numpy(dtype=float))) - deg,
-                schedule=[dict(time_local=l, price=x, net_mwh=y) for l, x, y in zip(q["time_local"].astype(str), price, net)])
+                schedule=[dict(time_local=loc, price=x, net_mwh=y) for loc, x, y in zip(q["time_local"].astype(str), price, net)])
 
 
 def battery_plan(power_mw: float = 1.0, duration_h: float = 2.0, efficiency: float = 0.90, cycles_per_day: float = 1.0,
@@ -262,9 +262,9 @@ def battery_plan(power_mw: float = 1.0, duration_h: float = 2.0, efficiency: flo
     for x in net:
         level += (-x * se) if x < 0 else (-x / se)
         soc.append(level)
-    rows = [dict(time_local=l, hour_local=int(str(l)[11:13]), price=p, net_mw=x,
+    rows = [dict(time_local=loc, hour_local=int(str(loc)[11:13]), price=p, net_mw=x,
                  action="charge" if x < -1e-9 else "discharge" if x > 1e-9 else "idle", soc_mwh=s)
-            for l, p, x, s in zip(f["time_local"], price, net, soc)]
+            for loc, p, x, s in zip(f["time_local"], price, net, soc)]
     return _clean(dict(
         available=True, delivery_day=str(f["delivery_day"].iloc[0]),
         battery=dict(power_mw=power_mw, duration_h=duration_h, energy_mwh=b.energy_mwh, efficiency=efficiency,
@@ -292,7 +292,7 @@ def status() -> dict:
     elif f.get("stale"):
         problems.append(f"latest forecast is {f['age_hours']:.0f} h old")
     return _clean(dict(
-        ok=not problems, problems=problems, api_version=API_VERSION, checked_at=datetime.now(timezone.utc),
+        ok=not problems, problems=problems, api_version=API_VERSION, checked_at=datetime.now(UTC),
         forecast=dict(delivery_day=f.get("delivery_day"), generated_at=f.get("generated_at"), age_hours=f.get("age_hours"),
                       model_trained_until=f.get("model_trained_until")),
         market_data_through=data_through,

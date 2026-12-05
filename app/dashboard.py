@@ -7,9 +7,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-import streamlit as st
-
 import auth
+import streamlit as st
 import theme as T
 from i18n import tr
 

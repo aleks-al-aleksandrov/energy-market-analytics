@@ -1,0 +1,8 @@
+# Development tools (ADR-0003): lint, types, coverage, property tests, hooks. The runtime pins are in requirements-lock.txt.
+ruff==0.17.6
+mypy==2.4.1
+pytest-cov==7.1.0
+hypothesis==6.170.28
+pre-commit==4.7.0
+pandas-stubs==3.1.2.261202
+types-requests==2.33.0.20261030

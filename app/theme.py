@@ -24,7 +24,6 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
-
 from i18n import tr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -838,7 +837,7 @@ def trust_strip() -> None:
     """Two tiles next to tomorrow's forecast: the pre-set live alarm (src/live_alarm.py) and the last scored live day.
 
     Both read the same files as the live track record, so the numbers match the rest of the dashboard."""
-    al, live, bt = load_json("live_alarm.json") or {}, live_record(), production_backtest()
+    al, live = load_json("live_alarm.json") or {}, live_record()
     status = al.get("status")
     if status not in ("ok", "watch", "retest") and not live:
         return

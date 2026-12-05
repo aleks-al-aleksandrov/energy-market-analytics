@@ -58,7 +58,8 @@ def test_daily_ttf_uses_d_minus_2_and_ignores_later_prices(monkeypatch):
     idx = pd.date_range("2025-07-09 22:00", periods=24, freq="1h", tz="UTC")           # exactly market day 10 Jul
     base = fuels.fuel_frame(idx)
     assert np.allclose(base["fuel_ttf_eur_mwh"], ttf.loc["2025-07-08"])                  # D-2
-    shocked = ttf.copy(); shocked.loc["2025-07-09":] = 9999.0                            # D-1 and later: unknown at gate closure
+    shocked = ttf.copy()
+    shocked.loc["2025-07-09":] = 9999.0                            # D-1 and later: unknown at gate closure
     monkeypatch.setattr(fuels, "_load", lambda: {"ttf": shocked, "pink": pink})
     after = fuels.fuel_frame(idx)
     cols = ["fuel_ttf_eur_mwh", "fuel_ttf_chg20", "fuel_ttf_vs_gasm"]

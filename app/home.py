@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import streamlit as st
-
 import theme as T
 from i18n import tr
 

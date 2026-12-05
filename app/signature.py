@@ -14,9 +14,9 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-
 import theme as T
 from i18n import tr
+
 from src import battery as B
 from src import config as C
 
@@ -36,7 +36,8 @@ def level_color(x: float) -> str:
         if x <= b:
             t = 0 if b == a else (x - a) / (b - a)
             ra, rb = _rgb(ca), _rgb(cb)
-            return "#%02x%02x%02x" % tuple(int(round(u + (v - u) * t)) for u, v in zip(ra, rb))
+            r, g, b_ = (int(round(u + (v - u) * t)) for u, v in zip(ra, rb))
+            return f"#{r:02x}{g:02x}{b_:02x}"
     return ramp[-1][1]
 
 

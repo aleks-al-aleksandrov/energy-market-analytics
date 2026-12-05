@@ -13,8 +13,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
 
-from src import config as C
 from src import battery as B
+from src import config as C
 from src import monitor as M
 from src import weather_study as W
 from src.evaluate import error_by, mae, pinball, summarise, test_months, walk_forward
@@ -221,7 +221,7 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
 
     # ------------------------------------------------------------------ classifiers
     log.info("spike / negative-price classifiers ...")
-    cm = run_classifiers(f, p, feats, months, hold_set)
+    run_classifiers(f, p, feats, months, hold_set)
     p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
 
     # ------------------------------------------------------------------ final models (train on all pre-holdout + holdout)
@@ -248,7 +248,6 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     # members of the adaptive ensemble (src/ensemble.py): Ridge joins LightGBM and the level-adjusted model; LEAR is fitted
     # at forecast time. Their recent out-of-sample forecasts seed the weights.
     from src import ensemble
-    from src.models import make_ridge
     final["ridge"] = make_ridge(feats).fit(f.loc[allv, feats], f.loc[allv, TARGET])
     ensemble.seed_member_log(f, feats, params)
     joblib.dump({"models": final, "features": feats, "spike_threshold_eur": thr_spike,

@@ -10,8 +10,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.evaluate import mae
-
 KEY_FEATURES = ["load_forecast", "wind_forecast", "solar_forecast", "residual_load_forecast",
                 "price_lag24", "price_RO_lag24", "fuel_gas_eur_mwh", "fuel_brent_usd"]
 

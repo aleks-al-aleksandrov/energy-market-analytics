@@ -5,11 +5,11 @@ import sys
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest      # noqa: E402
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))
-import auth                                   # noqa: E402
+import auth  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

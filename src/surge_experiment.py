@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src.features import MARKET_TZ, TARGET, _daily_stat_prev, build_features, delivery_day, feature_columns
+from src.features import MARKET_TZ, TARGET, _daily_stat_prev, build_features, feature_columns
 
 log = logging.getLogger("surge")
 MIN_GAIN, ALPHA = 0.1, 0.05

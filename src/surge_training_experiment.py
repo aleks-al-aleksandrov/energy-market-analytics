@@ -88,6 +88,7 @@ def decide(cv: pd.DataFrame) -> tuple[list[str], str | None]:
 def _mix_parts(f: pd.DataFrame, feats: list[str], months: list[pd.Period]) -> pd.DataFrame:
     """Walk-forward S (surge model) and p (surge probability) for every test month."""
     import lightgbm as lgb
+
     from src.models import LGBM_DEFAULT, LevelAdjusted, make_lgbm
 
     level_cols = [c for c in ("price_d1_mean", "price_7d_mean") if c not in feats]
@@ -126,9 +127,9 @@ def scenario_check(d: pd.DataFrame, medium: float = C.SPIKE_RISK_MEDIUM) -> pd.D
         if not len(g):
             continue
         hit, flag = g["surge_label"] == 1, g["p"] >= medium
-        err = lambda c, k: float((g.loc[k, c] - g.loc[k, "actual"]).abs().mean()) if k.any() else np.nan
-        bias = lambda c, k: float((g.loc[k, c] - g.loc[k, "actual"]).mean()) if k.any() else np.nan
-        near = lambda c, k: float(((g.loc[k, c] - g.loc[k, "actual"]).abs() <= 0.25 * g.loc[k, "actual"].abs()).mean()) if k.any() else np.nan
+        err = lambda c, k, g=g: float((g.loc[k, c] - g.loc[k, "actual"]).abs().mean()) if k.any() else np.nan
+        bias = lambda c, k, g=g: float((g.loc[k, c] - g.loc[k, "actual"]).mean()) if k.any() else np.nan
+        near = lambda c, k, g=g: float(((g.loc[k, c] - g.loc[k, "actual"]).abs() <= 0.25 * g.loc[k, "actual"].abs()).mean()) if k.any() else np.nan
         rows.append(dict(window=win, hours=len(g), flagged_hours=int(flag.sum()),
                          surge_rate_flagged=float(hit[flag].mean()) if flag.any() else np.nan,
                          flagged_surged_hours=int((flag & hit).sum()),

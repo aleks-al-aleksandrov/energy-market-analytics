@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import csv
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -21,7 +21,7 @@ GATE_TZ = ZoneInfo("Europe/Brussels")
 
 def delivery_day(now: datetime | None = None) -> str:
     """The day the next run forecasts: tomorrow in the market's time zone."""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     return (now.astimezone(GATE_TZ).date() + timedelta(days=1)).isoformat()
 
 

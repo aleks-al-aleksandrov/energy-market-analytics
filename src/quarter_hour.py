@@ -29,7 +29,7 @@ import pandas as pd
 
 from src import config as C
 from src.evaluate import diebold_mariano, mae
-from src.features import MARKET_TZ, TARGET, delivery_day
+from src.features import MARKET_TZ, delivery_day
 
 log = logging.getLogger("quarter_hour")
 QH_START = pd.Timestamp("2025-10-01", tz="UTC")

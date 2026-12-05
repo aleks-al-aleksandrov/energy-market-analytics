@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 pytest.importorskip("streamlit")
-from streamlit.testing.v1 import AppTest      # noqa: E402
+from streamlit.testing.v1 import AppTest  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPORTS, PAGE = ROOT / "reports", ROOT / "app" / "views" / "3_Forecast.py"

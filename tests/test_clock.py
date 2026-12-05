@@ -1,5 +1,5 @@
 """Clock and daylight-saving days (ADR-0003 #20): delivery day, day length, gate closure and the live rule."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import pytest
@@ -65,7 +65,7 @@ def test_is_live():
 
 def test_schedule_guard_agrees_with_the_clock_every_hour_for_two_years():
     for t in pd.date_range("2026-01-01", "2027-12-31 23:00", freq="1h", tz="UTC"):
-        guard = schedule_guard.delivery_day(datetime.fromtimestamp(t.timestamp(), tz=timezone.utc))
+        guard = schedule_guard.delivery_day(datetime.fromtimestamp(t.timestamp(), tz=UTC))
         assert guard == str(clock.next_delivery_day(t).date()), t
 
 

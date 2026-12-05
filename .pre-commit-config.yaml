@@ -1,0 +1,14 @@
+# Local checks before every commit (ADR-0003 #33). Install once: pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+  - repo: local
+    hooks:
+      - id: private-files-and-secrets
+        name: refuse private files and secrets (scripts/precommit_guard.py)
+        entry: python scripts/precommit_guard.py
+        language: python
+        pass_filenames: true

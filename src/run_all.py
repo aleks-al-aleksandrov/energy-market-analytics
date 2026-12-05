@@ -13,11 +13,10 @@ import logging
 import numpy as np
 import pandas as pd
 
-from src import config as C
 from src import battery as B
+from src import config as C
 from src.evaluate import error_by, mae, summarise, test_months, walk_forward
-from src.features import (FEATURE_GROUPS, OPTIONAL_GROUPS, TARGET, build_features, default_excluded_groups,
-                          feature_columns)
+from src.features import FEATURE_GROUPS, OPTIONAL_GROUPS, TARGET, build_features, default_excluded_groups, feature_columns
 from src.models import LevelAdjusted, Naive, make_lgbm, make_ridge
 
 log = logging.getLogger("run_all")
