@@ -30,9 +30,9 @@ def append_quarters(q15: pd.DataFrame, generated_at: pd.Timestamp) -> None:
     new = pd.DataFrame({"timestamp_utc": pd.to_datetime(q15.index, utc=True), "delivery_day": q15["delivery_day"].astype(str).to_numpy(),
                         "forecast_eur_mwh": q15["forecast_eur_mwh"].to_numpy(),
                         "flat_eur_mwh": (q15["forecast_eur_mwh"] - q15.get("shape_eur_mwh", 0.0)).to_numpy()})
-    gate = (pd.to_datetime(new["delivery_day"]) - pd.Timedelta(days=1)).dt.tz_localize(GATE_TZ) + pd.Timedelta(hours=12)
+    from src import clock
     new["generated_at_utc"] = generated_at.tz_convert("UTC")
-    new["is_live"] = new["generated_at_utc"] < gate.dt.tz_convert("UTC")
+    new["is_live"] = new["generated_at_utc"] < clock.gate_closures(new["delivery_day"]).to_numpy()
     if path.exists():
         old = pd.read_csv(path)
         old["timestamp_utc"] = pd.to_datetime(old["timestamp_utc"], utc=True)

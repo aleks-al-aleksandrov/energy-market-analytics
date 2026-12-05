@@ -16,6 +16,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from src import clock
 from src import config as C
 from src.features import MARKET_TZ, TARGET, build_features
 
@@ -34,10 +35,9 @@ def main() -> None:
         raise SystemExit("models/final_models.joblib missing - run `python -m src.run_all --plus` first")
     bundle = joblib.load(bundle_path)
 
-    today = pd.Timestamp.now(tz=MARKET_TZ).normalize()
-    day = pd.Timestamp(a.date, tz=MARKET_TZ) if a.date else today + pd.Timedelta(days=1)
-    d_start = day.tz_convert("UTC")
-    d_end = (day + pd.DateOffset(days=1)).tz_convert("UTC")
+    # calendar arithmetic: on clock-change days a delivery day has 23 or 25 hours (src/clock.py)
+    day = clock.day_start(a.date, MARKET_TZ) if a.date else clock.next_delivery_day(tz=MARKET_TZ)
+    d_start, d_end = clock.day_bounds(day, MARKET_TZ)
 
     if not a.no_refresh:
         from src.ingest import ingest_entsoe, ingest_fuels, ingest_weather
@@ -150,7 +150,7 @@ def main() -> None:
     out["model_trained_until"] = bundle["trained_until"]
     out["price_gap_hours"] = gap_hours                    # BG price hours missing in the 72 h before delivery (0 = complete)
     out["gap_treatment"] = gap_rule if gap_hours else "none"
-    out["generated_at"] = pd.Timestamp.now(tz=C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
+    out["generated_at"] = clock.now(C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M")
     out.round(3).to_csv(C.REPORTS / "forecast_next_day.csv", index_label="timestamp_utc")
     q15_path = C.REPORTS / "forecast_next_day_15min.csv"
     try:                                  # quarter-hour forecast = hourly forecast + within-hour shape (src/quarter_hour.py)
@@ -161,14 +161,14 @@ def main() -> None:
             q15["delivery_day"] = str(day.date())
             q15.round(3).to_csv(q15_path, index_label="timestamp_utc")
             from src import live_scores
-            live_scores.append_quarters(q15, pd.Timestamp.now(tz="UTC"))
+            live_scores.append_quarters(q15, clock.now())
         elif q15_path.exists():
             q15_path.unlink()             # never leave yesterday's quarters next to today's hours
     except Exception as exc:
         log.warning("quarter-hour forecast skipped: %s", str(exc)[:160])
         q15_path.unlink(missing_ok=True)
     from src import track_record
-    track_record.append_forecast(out, pd.Timestamp.now(tz="UTC"))     # live track record (only pre-gate-closure runs count)
+    track_record.append_forecast(out, clock.now())     # live track record (only pre-gate-closure runs count)
     track_record.update()
     try:                                  # live alarm with a pre-set rule (src/live_alarm.py): ok / watch / retest
         from src import live_alarm

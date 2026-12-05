@@ -23,7 +23,8 @@ START = pd.Timestamp("2023-01-01", tz=LOCAL_TZ)
 
 
 def default_end() -> pd.Timestamp:
-    return pd.Timestamp.now(tz=LOCAL_TZ).normalize()
+    from src import clock
+    return clock.now(LOCAL_TZ).normalize()
 
 
 # --- Bidding zones ----------------------------------------------------------

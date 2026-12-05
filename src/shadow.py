@@ -94,9 +94,9 @@ def append(rows: pd.DataFrame, day: pd.Timestamp, generated_at: pd.Timestamp, pa
     r = r.reset_index()
     r["timestamp_utc"] = pd.to_datetime(r["timestamp_utc"], utc=True)
     r["delivery_day"] = str(pd.Timestamp(day).date())
-    gate = (pd.Timestamp(day).tz_localize(None) - pd.Timedelta(days=1)).tz_localize(GATE_TZ) + pd.Timedelta(hours=12)
+    from src import clock
     r["generated_at_utc"] = generated_at.tz_convert("UTC")
-    r["is_live"] = r["generated_at_utc"] < gate.tz_convert("UTC")
+    r["is_live"] = r["generated_at_utc"] < clock.gate_closure(day)
     r = r[LOG_COLUMNS]
     if path.exists():
         old = pd.read_csv(path, parse_dates=["timestamp_utc", "generated_at_utc"])
@@ -186,5 +186,6 @@ def run_daily(f: pd.DataFrame, X: pd.DataFrame, out: pd.DataFrame, bundle: dict,
     m = ensure(f.join(entsog.features(entsog.load(), f["delivery_day"])), feats, bundle["trained_until"])
     Xg = X.join(entsog.features(entsog.load(), f.loc[X.index, "delivery_day"]))
     rows = predict(m, Xg, out["forecast_eur_mwh"], out["forecast_lgbm_eur_mwh"])
-    append(rows, day, pd.Timestamp.now(tz="UTC"))
+    from src import clock
+    append(rows, day, clock.now())
     update()

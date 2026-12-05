@@ -70,8 +70,9 @@ def outage_frame(idx_utc: pd.DatetimeIndex, mode: str = "oracle") -> pd.DataFram
     parts = []
     for day in pd.DatetimeIndex(mdate.unique()):
         hrs = idx_utc[mdate == day]
-        gate = (day - pd.Timedelta(days=1)).tz_localize(MARKET_TZ) + pd.Timedelta(hours=12)
-        known = docs[(docs["created_doc_time"] <= gate.tz_convert("UTC"))
+        from src import clock
+        gate = clock.gate_closure(day)                     # wall-clock 12:00 on D-1, right on DST days too
+        known = docs[(docs["created_doc_time"] <= gate)
                      & (docs["start"] < hrs.max() + pd.Timedelta(hours=1)) & (docs["end"] > hrs.min())]
         parts.append(_unavailable(known, hrs))
     return pd.concat(parts).reindex(idx_utc)
@@ -102,7 +103,8 @@ def record_point_in_time(day: pd.Timestamp, client=None) -> pd.DataFrame | None:
     d["avail_qty"] = pd.to_numeric(d["avail_qty"], errors="coerce")
     d["unavail_mw"] = (d["nominal_power"] - d["avail_qty"]).clip(lower=0)
     d["group"] = d["plant_type"].map(TYPE_GROUPS).fillna("other")
-    now = pd.Timestamp.now(tz="UTC")
+    from src import clock
+    now = clock.now()
     d = d[d["created_doc_time"] <= now]
     hours = pd.date_range(start.tz_convert("UTC"), (start + pd.DateOffset(days=1)).tz_convert("UTC"), freq="1h", inclusive="left")
     snap = _unavailable(d, hours)

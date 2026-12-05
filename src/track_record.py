@@ -14,6 +14,7 @@ import logging
 import numpy as np
 import pandas as pd
 
+from src import clock
 from src import config as C
 
 log = logging.getLogger("track_record")
@@ -26,10 +27,9 @@ def append_forecast(out: pd.DataFrame, generated_at: pd.Timestamp) -> None:
     """Add one forecast to the log; the first forecast of a delivery hour is never overwritten."""
     rows = out.reset_index().rename(columns={out.index.name or "index": "timestamp_utc"})
     rows["timestamp_utc"] = pd.to_datetime(rows["timestamp_utc"], utc=True)
-    day = pd.to_datetime(rows["delivery_day"])
-    gate = (day - pd.Timedelta(days=1)).dt.tz_localize(GATE_TZ) + pd.Timedelta(hours=12)
+    gate = clock.gate_closures(rows["delivery_day"])           # 12:00 Brussels wall-clock time on D-1, also on DST days
     rows["generated_at_utc"] = generated_at.tz_convert("UTC")
-    rows["is_live"] = rows["generated_at_utc"] < gate.dt.tz_convert("UTC")
+    rows["is_live"] = rows["generated_at_utc"] < gate
     keep = ["timestamp_utc", "delivery_day", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability",
             "generated_at_utc", "is_live", "model_trained_until", "price_gap_hours"]
     new = rows[[c for c in keep if c in rows]]
