@@ -124,7 +124,7 @@ def test_the_daily_forecast_runs_end_to_end(home):
     assert s["live alarm"]["status"] == "skipped" and "time budget" in s["live alarm"]["detail"]["reason"]
     assert "ENTSOG gas flows" not in s                               # network-only steps are not even attempted
     assert json.loads((home / "reports/slo.json").read_text())["met"] == 1
-    assert pd.read_csv(home / "reports/data_quality.csv")["status"].eq("ok").all()
+    assert pd.read_csv(home / "reports/source_quality.csv")["status"].eq("ok").all()
     assert not (ROOT / "reports" / "run_manifest.json").exists() or _manifest(ROOT) != m        # the real reports untouched
 
 

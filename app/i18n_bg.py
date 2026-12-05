@@ -1593,6 +1593,16 @@ for _k, _v in {
     'Production forecast': 'Текуща прогноза',
     '{} · Production forecast': '{0} · текуща прогноза',
     'per MW-year (production forecast schedule)': 'на MW-година (график по текущата прогноза)',
+    # the same lines when the production back-test file is absent and the page falls back to LightGBM
+    "A {} MW / {} MWh battery at {} efficiency earns <b>€{}/MW-yr</b> with perfect foresight. The LightGBM forecast's schedule captures <b>{}%</b>, the naive rule <b>{}%</b>: the forecast is worth <b>€{} per MW-year</b>.":
+        'Батерия {0} MW / {1} MWh с ефективност {2} печели <b>€{3}/MW-год.</b> при перфектна прогноза. Графикът по прогнозата на LightGBM улавя <b>{4}%</b>, наивното правило <b>{5}%</b>: прогнозата струва <b>€{6} на MW-година</b>.',
+    "A {} MW / {} MWh battery earns <b>€{}k per MW-year</b> on the LightGBM forecast's schedule, <b>{}%</b> of the perfect-foresight value; the naive rule gets {}%.":
+        'Батерия {0} MW / {1} MWh печели <b>€{2}k на MW-година</b> по графика на прогнозата на LightGBM, <b>{3}%</b> от стойността при перфектна прогноза; наивното правило получава {4}%.',
+    "Mean dispatch per MW of the LightGBM forecast's schedule, by month and hour · blue = buying, red = selling":
+        'Средна работа на MW по графика на прогнозата на LightGBM, по месец и час · синьо = покупка, червено = продажба',
+    "Perfect foresight (outline) vs the LightGBM forecast's schedule (filled)":
+        'Перфектна прогноза (контур) срещу графика на прогнозата на LightGBM (запълнено)',
+    'per MW-year (lightgbm forecast schedule)': 'на MW-година (график по прогнозата на LightGBM)',
     # guide, about, grid, fuels, cross-border
     '<b>Hydro reservoirs and planned outages</b>: reservoir levels were tested and did not help; planned outages cannot be tested yet.':
         '<b>Водни язовири и планирани ремонти</b>: нивата на язовирите бяха тествани и не помогнаха; планираните ремонти още не могат да се тестват.',

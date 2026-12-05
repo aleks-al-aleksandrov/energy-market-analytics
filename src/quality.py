@@ -8,7 +8,7 @@ window the forecast actually uses (the 7 days before delivery and the delivery d
     stuck     the same value for STUCK_HOURS hours in a row (a frozen feed)
     coverage  share of the window's hours with a value
 
-Each series gets ok / warn / fail; reports/data_quality.csv keeps the latest run's table. `gate()` raises QualityGateError
+Each series gets ok / warn / fail; reports/source_quality.csv keeps the latest run's table. `gate()` raises QualityGateError
 when a series the model needs fails a range check: those inputs are not fed to the model, and the run publishes the
 labelled backup forecast instead (src/fallback.py). Coverage and stuck values only warn: validate.py and the gap rule
 (src/gaps.py) already decide what to do about missing prices.
@@ -24,7 +24,7 @@ from src import config as C
 from src.settings import SETTINGS
 
 log = logging.getLogger("quality")
-OUT = C.REPORTS / "data_quality.csv"
+OUT = C.REPORTS / "source_quality.csv"
 WINDOW_DAYS = SETTINGS.quality.window_days
 STUCK_HOURS = SETTINGS.quality.stuck_hours
 MIN_COVERAGE = SETTINGS.quality.min_coverage
@@ -85,7 +85,7 @@ def assess(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp) -> pd.Da
 
 
 def gate(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp, out: Path | None = None) -> pd.DataFrame:
-    """Assess, write reports/data_quality.csv, and raise when a gated series holds impossible values."""
+    """Assess, write reports/source_quality.csv, and raise when a gated series holds impossible values."""
     q = assess(h, d_start, d_end)
     q.to_csv(out or OUT, index=False)
     for r in q[q["status"] != "ok"].itertuples():

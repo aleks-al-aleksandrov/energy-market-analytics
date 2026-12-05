@@ -10,7 +10,8 @@ const PAGES = ["", "overview", "brief", "price-drivers", "cross-border", "grid",
                "battery", "play", "about", "guide"];
 fs.mkdirSync("ui-report", { recursive: true });
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });   // axe needs a page from a context
+const page = await context.newPage();
 const report = [];
 let failed = 0;
 for (const path of PAGES) {

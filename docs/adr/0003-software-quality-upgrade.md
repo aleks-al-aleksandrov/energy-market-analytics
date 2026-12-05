@@ -65,7 +65,7 @@ done differently from the first proposal, the reason is in the last column.
 | 6 | Data contracts | `src/contracts.py`: required columns for every report the dashboard, API or brief reads; checked by the pipeline before publishing and by the dashboard when it loads a file. |
 | 18 | As-of store | `src/asof.py`: values with the time they were first known, queried "as of" any moment. Filled from now on (publication times of past data are unknown). |
 | 19 | Train/live consistency | The daily run saves the features it used; the next run rebuilds them through the back-test path and logs every difference (`reports/feature_skew.csv`), separating revised inputs from real skew. |
-| 21 | Source quality gates | Declarative freshness / completeness / range checks per input source (`src/quality.py`); results go to the manifest and `reports/data_quality.csv`. |
+| 21 | Source quality gates | Declarative freshness / completeness / range checks per input source (`src/quality.py`); results go to the manifest and `reports/source_quality.csv`. |
 | 22 + 32 | Integrity, SBOM | SHA-256 of every model and `pipeline-state` asset is committed to git (`reports/state_checksums.json`) and verified before loading; a mismatch refuses the file. A CycloneDX SBOM is built in CI. Sigstore attestations are not used: GitHub supports them for private repositories only on Enterprise Cloud, and keyless signing would write the private repository's identity to a public transparency log. |
 | 23 | Golden back-test | A frozen feature fixture (`tests/fixtures/golden_features.parquet`); a fixed train/test split must reproduce the recorded MAE within tolerance. |
 | 24 | Reproducible training | A test trains twice on the same data and requires identical predictions. |

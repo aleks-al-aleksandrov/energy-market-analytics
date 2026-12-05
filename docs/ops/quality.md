@@ -26,7 +26,7 @@ What changed for the person who runs this project, and the few steps only the ow
 | `reports/run_log.csv` | one row per step for every run |
 | `reports/state_checksums.json` | SHA-256 of every model file the pipeline wrote; a pickle is loaded only if its hash is listed |
 | `reports/slo.json` | reliability target: live forecast complete by 11:30 Brussels on D-1, 98 % of the last 30 days |
-| `reports/data_quality.csv` | per-source range, stuck and coverage checks on the window the forecast uses |
+| `reports/source_quality.csv` | per-source range, stuck and coverage checks on the window the forecast uses |
 | `reports/feature_skew.csv` | features whose live values look unlike training (missing, or outside the 0.5-99.5 % range) |
 
 `python -m src.steps` prints the latest manifest as a table. The job summary on GitHub shows the same table, and the
