@@ -66,7 +66,8 @@ def assess(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp) -> pd.Da
         lo, hi = _bounds(c)
         bad = ((s < lo) if lo is not None else pd.Series(False, index=s.index)) | ((s > hi) if hi is not None else False)
         cov = float(s.notna().mean()) if len(s) else 0.0
-        stuck = _longest_run(s)
+        # solar is 0 every night and wind can sit at 0: a run of zeros in a generation forecast is not a frozen feed
+        stuck = _longest_run(s[s != 0] if c in ("solar_forecast", "wind_forecast") else s)
         notes, status = [], "ok"
         if int(bad.sum()):
             status = "fail"

@@ -114,3 +114,11 @@ def test_skew_flags_missing_and_shifted_features(tmp_path):
     assert res["flagged"] == 2 and set(res["flagged_names"]) == {"shifted", "gone"}
     again = skew.check(rows, ["ok", "shifted", "gone"], "2026-12-04", pd.Timestamp("2026-12-06"), out=tmp_path / "s.csv")
     assert again["flagged"] == 2 and len(pd.read_csv(tmp_path / "s.csv")) == 2      # one copy per day
+
+
+def test_night_zeros_in_solar_are_not_a_stuck_feed(tmp_path):
+    h, a, b = _h()
+    night = (h.index.tz_convert("Europe/Sofia").hour < 7) | (h.index.tz_convert("Europe/Sofia").hour >= 17)
+    h.loc[night, "solar_forecast"] = 0.0
+    q = quality.gate(h, a, b, out=tmp_path / "q.csv").set_index("series")
+    assert q.loc["solar_forecast", "status"] == "ok"

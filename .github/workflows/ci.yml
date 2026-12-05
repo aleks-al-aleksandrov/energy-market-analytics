@@ -49,7 +49,7 @@ jobs:
           uv pip install --system holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb joblib -c requirements-lock.txt
           uv pip install --system -r requirements-dev.txt
       - name: Unit tests with a coverage floor (src/, studies excluded; raise the floor, never lower it)
-        run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q --cov=src --cov-report=term --cov-fail-under=35
+        run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q --cov=src --cov-report=term --cov-fail-under=45
       - name: Dashboard smoke test (every page runs against the committed reports/, both languages, both themes)
         run: python -m pytest tests/test_dashboard_smoke.py -q
 

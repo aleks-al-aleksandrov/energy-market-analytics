@@ -207,8 +207,8 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
 
     bundle = run.step("load models", registry.load_bundle, skippable=False)     # missing or refused -> backup forecast
     if not a.no_refresh:
-        run.step("refresh inputs", _refresh, day, required=not last_chance)
-    h = run.step("hourly data and validation", _hourly, d_start, d_end, True, required=not last_chance)
+        run.step("refresh inputs", _refresh, day, required=not last_chance, skippable=False)
+    h = run.step("hourly data and validation", _hourly, d_start, d_end, True, required=not last_chance, skippable=False)
     if h is None:
         # last chance with inputs that failed validation: no model is fed them; the backup copies the newest complete day
         h = run.step("hourly data (cached, not validated)", _hourly, d_start, d_end, False, required=True)

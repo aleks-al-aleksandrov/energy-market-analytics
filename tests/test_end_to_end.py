@@ -1,0 +1,160 @@
+"""End to end (ADR-0003 #4): the real daily forecast on synthetic data, in a temporary data home.
+
+Synthetic raw files (prices of BG and the three neighbours, BG load / wind / solar forecasts, weather forecasts) from
+2023-01-01 are written in the raw cache's own layout; a small bundle is trained with the production model factories and
+saved through the registry; then `python -m src.predict_next_day --no-refresh` runs in a subprocess with EMA_HOME pointing
+at the temporary home and EMA_NOW fixing the clock. The real reports/ and models/ are never touched.
+
+The clock is 10:30 UTC on D-1: before gate closure (11:00 UTC), so the forecast is live, but past the time budget
+(10:00 UTC), so the extra steps are skipped and the test stays quick.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY = "2026-12-08"
+NOW = "2026-12-07T10:30:00Z"
+LAST_PRICE = pd.Timestamp("2026-12-07 23:00", tz="UTC")       # prices published through the end of D-1 (Brussels)
+LAST_FORECAST = pd.Timestamp("2026-12-08 23:00", tz="UTC")    # TSO and weather forecasts cover D
+
+BUILD_BUNDLE = """
+import pandas as pd
+from src import registry
+from src.clean import build_hourly
+from src.features import TARGET, build_features, feature_columns
+from src.ml_plus import fit_spike_model
+from src.models import LevelAdjusted, make_lgbm, make_ridge
+wrap = lambda m: m
+h, _, _ = build_hourly(end=pd.Timestamp("2026-12-07 23:00", tz="UTC"))
+f = build_features(h)
+feats = [c for c in feature_columns() if c in f]
+ok = f[TARGET].notna()
+small = {"n_estimators": 25, "n_jobs": 1}
+models = {"point": wrap(make_lgbm(small)).fit(f.loc[ok, feats], f.loc[ok, TARGET])}
+for q in (0.1, 0.9):
+    models[f"q{int(q * 100)}"] = wrap(make_lgbm(small, objective="quantile", alpha=q)).fit(f.loc[ok, feats], f.loc[ok, TARGET])
+models["spike"], excess = fit_spike_model(f[ok], feats)
+models["level"] = LevelAdjusted(make_lgbm(small)).fit(f.loc[ok, feats], f.loc[ok, TARGET])
+models["ridge"] = make_ridge(feats).fit(f.loc[ok, feats], f.loc[ok, TARGET])
+registry.save_bundle({"models": models, "features": feats, "spike_threshold_eur": 250.0, "spike_excess_threshold_eur": excess,
+                      "trained_until": str(f.loc[ok, "delivery_day"].max().date())}, schema_version=registry.SCHEMA)
+"""
+
+
+def _write(path: Path, df: pd.DataFrame) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(path)
+
+
+def _raw(home: Path) -> None:
+    rng = np.random.default_rng(0)
+    idx = pd.date_range(pd.Timestamp("2022-12-31 22:00", tz="UTC"), LAST_FORECAST, freq="1h", inclusive="left")
+    local = idx.tz_convert("Europe/Sofia")
+    hour, dow = local.hour.to_numpy(), local.day_of_week.to_numpy()
+    load = 4500 + 900 * np.sin((hour - 6) / 24 * 2 * np.pi) - 300 * (dow >= 5) + rng.normal(0, 80, len(idx))
+    solar = np.clip(1500 * np.sin((hour - 6) / 12 * np.pi), 0, None) * rng.uniform(0.5, 1.0, len(idx))
+    wind = 300 + 250 * np.abs(np.sin(np.arange(len(idx)) / 37)) + rng.normal(0, 20, len(idx))
+    resid = load - solar - wind
+    price = 40 + 0.025 * resid + rng.normal(0, 8, len(idx))
+    published = idx < LAST_PRICE
+    for zone, shift in (("BG", 0), ("RO", 3), ("GR", 8), ("HU", 5)):
+        s = pd.DataFrame({"price": price[published] + shift + rng.normal(0, 4, published.sum())}, index=idx[published])
+        _write(home / "data/raw/entsoe/prices" / f"{zone}_all.parquet", s)
+    _write(home / "data/raw/entsoe/load_forecast/BG_all.parquet", pd.DataFrame({"Forecasted Load": load}, index=idx))
+    _write(home / "data/raw/entsoe/wind_solar_forecast/BG_all.parquet",
+           pd.DataFrame({"Solar": solar, "Wind Onshore": wind}, index=idx))
+    for name in ("sofia", "dobrich", "stara_zagora"):
+        w = pd.DataFrame({"temperature_2m": 10 + 8 * np.sin((hour - 9) / 24 * 2 * np.pi), "wind_speed_100m": wind / 60,
+                          "shortwave_radiation": solar / 3, "cloud_cover": rng.uniform(0, 100, len(idx))}, index=idx)
+        _write(home / "data/raw/openmeteo/weather_fc_d1" / f"{name}_all.parquet", w)
+
+
+def _run(home: Path, *module_args: str, code: str | None = None) -> subprocess.CompletedProcess:
+    env = {**os.environ, "EMA_HOME": str(home), "EMA_NOW": NOW, "PYTHONHASHSEED": "0"}
+    for k in ("GITHUB_ACTIONS", "GITHUB_RUN_ID", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
+        env.pop(k, None)
+    cmd = [sys.executable, "-c", code] if code else [sys.executable, "-m", *module_args]
+    r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-6000:]
+    return r
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    home = tmp_path_factory.mktemp("ema_home")
+    _raw(home)
+    _run(home, code=BUILD_BUNDLE)
+    return home
+
+
+@pytest.fixture
+def home(built, tmp_path):
+    h = tmp_path / "home"
+    shutil.copytree(built, h)
+    return h
+
+
+def _manifest(home: Path) -> dict:
+    return json.loads((home / "reports/run_manifest.json").read_text())
+
+
+def _steps(home: Path) -> dict:
+    return {s["name"]: s for p in _manifest(home)["parts"] for s in p["steps"]}
+
+
+def test_the_daily_forecast_runs_end_to_end(home):
+    _run(home, "src.predict_next_day", "--no-refresh")
+    fc = pd.read_csv(home / "reports/forecast_next_day.csv")
+    assert len(fc) == 24 and set(fc["delivery_day"]) == {DAY} and set(fc["model_used"]) == {"ensemble"}
+    assert (fc["p10_eur_mwh"] <= fc["forecast_eur_mwh"]).all() and (fc["forecast_eur_mwh"] <= fc["p90_eur_mwh"]).all()
+    assert fc["spike_probability"].between(0, 1).all() and fc["forecast_eur_mwh"].between(-100, 400).all()
+    log = pd.read_csv(home / "reports/forecast_log.csv")
+    assert log["is_live"].astype(str).str.lower().eq("true").all() and len(log) == 24 and set(log["model_used"]) == {"ensemble"}
+    m, s = _manifest(home), _steps(home)
+    assert m["status"] == "ok" and m["delivery_day"] == DAY
+    assert s["model forecast"]["status"] == "ok" and s["forecast contract"]["status"] == "ok"
+    assert s["live alarm"]["status"] == "skipped" and "time budget" in s["live alarm"]["detail"]["reason"]
+    assert "ENTSOG gas flows" not in s                               # network-only steps are not even attempted
+    assert json.loads((home / "reports/slo.json").read_text())["met"] == 1
+    assert pd.read_csv(home / "reports/data_quality.csv")["status"].eq("ok").all()
+    assert not (ROOT / "reports" / "run_manifest.json").exists() or _manifest(ROOT) != m        # the real reports untouched
+
+
+def test_a_missing_model_publishes_the_labelled_backup(home):
+    (home / "models/final_models.joblib").unlink()
+    _run(home, "src.predict_next_day", "--no-refresh")
+    fc = pd.read_csv(home / "reports/forecast_next_day.csv")
+    assert set(fc["model_used"]) == {"naive"} and len(fc) == 24 and fc["spike_probability"].isna().all()
+    assert set(fc["backup_source_day"]) == {"2026-12-07"}               # D-1, the newest complete day
+    s = _steps(home)
+    assert s["load models"]["status"] == "failed" and s["load models"]["error_type"] == "FileNotFoundError"
+    assert s["backup forecast (naive)"]["status"] == "ok" and _manifest(home)["status"] == "degraded"
+    assert not (home / "reports/forecast_next_day_15min.csv").exists()
+
+
+def test_a_model_file_that_git_does_not_know_is_never_loaded(home):
+    bundle = home / "models/final_models.joblib"
+    bundle.write_bytes(bundle.read_bytes() + b"\0")                    # any change, e.g. a poisoned cache
+    _run(home, "src.predict_next_day", "--no-refresh")
+    assert set(pd.read_csv(home / "reports/forecast_next_day.csv")["model_used"]) == {"naive"}
+    assert _steps(home)["load models"]["error_type"] == "IntegrityError"
+
+
+def test_the_same_inputs_give_the_same_forecast(home, tmp_path):
+    """Determinism (ADR-0003 #24): two runs on identical inputs publish identical numbers."""
+    other = tmp_path / "again"
+    shutil.copytree(home, other)
+    _run(home, "src.predict_next_day", "--no-refresh")
+    _run(other, "src.predict_next_day", "--no-refresh")
+    cols = ["forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability"]
+    a = pd.read_csv(home / "reports/forecast_next_day.csv")[cols]
+    b = pd.read_csv(other / "reports/forecast_next_day.csv")[cols]
+    pd.testing.assert_frame_equal(a, b)
