@@ -1,17 +1,28 @@
 {
   "name": "energy-market-analytics",
+  // Reproducible editor setup (ADR-0003 #30): the dashboard's dependencies and the dev tools at the locked versions.
+  // The full pipeline (torch, mlflow, ...) is one command away:
+  //   uv pip install --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
   "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "postCreateCommand": "pip install uv && uv pip install --system --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt && uv pip install --system -r requirements-dev.txt && pre-commit install",
-  "forwardPorts": [8501, 8000],
-  "portsAttributes": { "8501": { "label": "dashboard" }, "8000": { "label": "API" } },
   "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md", "app/dashboard.py"]
+    },
     "vscode": {
-      "extensions": ["ms-python.python", "charliermarsh.ruff", "ms-python.mypy-type-checker"],
-      "settings": { "python.testing.pytestEnabled": true }
+      "settings": { "python.testing.pytestEnabled": true },
+      "extensions": ["ms-python.python", "ms-python.vscode-pylance", "charliermarsh.ruff", "ms-python.mypy-type-checker"]
     }
-  }
+  },
+  "updateContentCommand": "pip install uv && uv pip install --system -r app/requirements.txt -c requirements-lock.txt && uv pip install --system holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb -c requirements-lock.txt && uv pip install --system -r requirements-dev.txt && pre-commit install && echo 'Packages installed'",
+  "postAttachCommand": {
+    "server": "streamlit run app/dashboard.py"
+  },
+  "portsAttributes": {
+    "8501": { "label": "Application", "onAutoForward": "openPreview" }
+  },
+  "containerEnv": { "EMA_AUTH_DISABLED": "1" },
+  "forwardPorts": [8501]
 }
