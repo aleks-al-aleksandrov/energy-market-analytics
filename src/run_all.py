@@ -176,5 +176,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    from src.steps import as_step
+    as_step("ingest" if "--ingest-only" in sys.argv else "retrain" if "--plus" in sys.argv else "run_all", main)
 

@@ -31,3 +31,7 @@ reports/phase1_predictions.csv
 .playwright-mcp/
 reports/morning_brief.md
 reports/morning_brief.txt
+
+# test coverage data
+.coverage
+coverage.xml

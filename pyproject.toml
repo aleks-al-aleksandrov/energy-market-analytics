@@ -22,10 +22,12 @@ known-first-party = ["src", "api"]
 
 [tool.mypy]
 python_version = "3.12"
+platform = "linux"              # the runner's platform, so local checks match CI
 ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 check_untyped_defs = true
+follow_imports = "silent"       # the older modules they import are used for types, not reported on (yet)
 # Typed from the start: the modules added by ADR-0003 and the small core of the daily path. Widen this list over time.
 files = [
     "src/clock.py",

@@ -30,7 +30,7 @@ def append_forecast(out: pd.DataFrame, generated_at: pd.Timestamp) -> None:
     rows["generated_at_utc"] = generated_at.tz_convert("UTC")
     rows["is_live"] = rows["generated_at_utc"] < gate
     keep = ["timestamp_utc", "delivery_day", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability",
-            "generated_at_utc", "is_live", "model_trained_until", "price_gap_hours"]
+            "generated_at_utc", "is_live", "model_trained_until", "price_gap_hours", "model_used"]
     new = rows[[c for c in keep if c in rows]]
     if LOG.exists():
         old = pd.read_csv(LOG, parse_dates=["timestamp_utc", "generated_at_utc"])

@@ -32,7 +32,8 @@ class Issue:
 def check_hourly(h: pd.DataFrame, now: pd.Timestamp | None = None, max_age_days: float = 3.0) -> list[Issue]:
     issues: list[Issue] = []
     add = lambda sev, chk, msg: issues.append(Issue(sev, chk, msg))
-    now = now or pd.Timestamp.now(tz="UTC")
+    from src import clock
+    now = now or clock.now()
 
     missing = [c for c in REQUIRED if c not in h]
     if missing:

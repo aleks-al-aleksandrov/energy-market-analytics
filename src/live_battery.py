@@ -82,7 +82,7 @@ def _prices() -> pd.Series:
     try:
         from src.ingest import load_raw
         parts.append(load_raw("prices/BG").iloc[:, 0].resample("1h").mean())
-    except Exception as exc:                                    # no raw cache (a fresh checkout)
+    except (IndexError, OSError, ValueError) as exc:            # no raw cache (a fresh checkout): empty frame, unreadable file
         log.info("raw price cache unavailable: %s", str(exc)[:80])
     p = C.REPORTS / "market_recent.csv"
     if p.exists():

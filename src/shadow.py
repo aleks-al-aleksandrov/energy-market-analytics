@@ -14,7 +14,6 @@ from __future__ import annotations
 import json
 import logging
 
-import joblib
 import numpy as np
 import pandas as pd
 
@@ -59,13 +58,17 @@ def train(f: pd.DataFrame, feats: list[str], trained_until: str, params: dict | 
 
 def ensure(f: pd.DataFrame, feats: list[str], trained_until: str) -> dict:
     """The saved shadow models if they match the production bundle's training cut-off, otherwise refit and save."""
+    from src import registry
     if MODELS.exists():
-        m = joblib.load(MODELS)
-        if m.get("trained_until") == str(trained_until) and m.get("features") == feats:
-            return m
+        try:
+            m = registry.load(MODELS)
+            if m.get("trained_until") == str(trained_until) and m.get("features") == feats:
+                return m
+        except registry.IntegrityError as exc:      # an unrecorded file is never loaded: refit from the data instead
+            log.warning("%s", exc)
     p = C.MODELS_DIR / "lgbm_best_params.json"
     m = train(f, feats, trained_until, json.loads(p.read_text()) if p.exists() else None)
-    joblib.dump(m, MODELS)
+    registry.save(m, MODELS, note=f"shadow models, trained until {trained_until}")
     return m
 
 

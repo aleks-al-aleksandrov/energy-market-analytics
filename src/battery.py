@@ -148,7 +148,9 @@ def add_production(p: pd.DataFrame, reports=None) -> pd.DataFrame:
     'production', matched on the hour. `p` is indexed by UTC timestamp, as in reports/predictions.csv. Unchanged if missing."""
     import json
     from pathlib import Path
-    reports = Path(reports) if reports else Path(__file__).resolve().parents[1] / "reports"
+
+    from src import config as C
+    reports = Path(reports) if reports else C.REPORTS
     src, ch = reports / "phase1_predictions.csv", reports / "phase1_choice.json"
     if not src.exists():
         return p

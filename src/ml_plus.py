@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import logging
 
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve
@@ -250,10 +249,10 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     from src import ensemble
     final["ridge"] = make_ridge(feats).fit(f.loc[allv, feats], f.loc[allv, TARGET])
     ensemble.seed_member_log(f, feats, params)
-    joblib.dump({"models": final, "features": feats, "spike_threshold_eur": thr_spike,
-                 "spike_excess_threshold_eur": thr_excess,
-                 "trained_until": str(f.loc[allv, "delivery_day"].max().date())},
-                C.MODELS_DIR / "final_models.joblib")
+    from src import registry  # checksum recorded for git, metadata for the compatibility check (ADR-0003)
+    registry.save_bundle({"models": final, "features": feats, "spike_threshold_eur": thr_spike,
+                          "spike_excess_threshold_eur": thr_excess,
+                          "trained_until": str(f.loc[allv, "delivery_day"].max().date())}, schema_version=registry.SCHEMA)
 
     # ------------------------------------------------------------------ quarter-hour shape model (src/quarter_hour.py)
     try:
@@ -380,16 +379,18 @@ if __name__ == "__main__":
     p = pd.read_csv(C.REPORTS / "predictions.csv", index_col=0, parse_dates=["timestamp_utc", "delivery_day"])
     p.index = pd.to_datetime(p.index, utc=True)
     if "--add-level-model" in sys.argv:        # add the level-adjusted cross-check model to the saved bundle
-        bundle = joblib.load(C.MODELS_DIR / "final_models.joblib")
+        from src import registry
+        bundle = registry.load_bundle()
         ok = f[TARGET].notna()
         params_ = _lgbm_params()
         bundle["models"]["level"] = LevelAdjusted(make_lgbm(params_)).fit(f.loc[ok, bundle["features"]], f.loc[ok, TARGET])
-        joblib.dump(bundle, C.MODELS_DIR / "final_models.joblib")
+        registry.save_bundle(bundle, note="level-adjusted model added")
         print("level-adjusted model added to the bundle")
     elif "--refit-spike" in sys.argv:            # swap the spike model inside the saved bundle for the level-relative one
-        bundle = joblib.load(C.MODELS_DIR / "final_models.joblib")
+        from src import registry
+        bundle = registry.load_bundle()
         bundle["models"]["spike"], bundle["spike_excess_threshold_eur"] = fit_spike_model(f, bundle["features"])
-        joblib.dump(bundle, C.MODELS_DIR / "final_models.joblib")
+        registry.save_bundle(bundle, note="spike model refit by hand")
         print("spike model refit; P95 excess over yesterday's mean =", round(bundle["spike_excess_threshold_eur"], 1), "EUR/MWh")
     elif "--classifiers-only" in sys.argv:       # refresh just the event classifiers (about 3 minutes)
         cv_, hold_ = test_months(f)

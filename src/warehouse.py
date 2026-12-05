@@ -139,15 +139,18 @@ def main() -> None:
         with pd.option_context("display.width", 200, "display.max_columns", 30):
             print(query(" ".join(sys.argv[1:])).to_string(index=False))
         return
+    import duckdb
+
     counts = build()
     log.info("warehouse %s: %s", PATH.name, ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
     try:
         c = check()
         log.info("SQL live record vs track record: %d days, largest MAE difference %.3f EUR/MWh", len(c),
                  c["diff"].max() if len(c) else 0.0)
-    except Exception as exc:                                                 # no live days yet
+    except (duckdb.Error, KeyError, ValueError) as exc:                     # no live days yet: table or column missing
         log.info("live cross-check skipped: %s", str(exc)[:100])
 
 
 if __name__ == "__main__":
-    main()
+    from src.steps import as_step
+    as_step("warehouse", main)          # one step of the run manifest (src/steps.py)

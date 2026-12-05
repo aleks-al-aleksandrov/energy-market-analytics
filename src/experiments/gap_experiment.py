@@ -19,7 +19,6 @@ from __future__ import annotations
 import json
 import logging
 
-import joblib
 import numpy as np
 import pandas as pd
 
@@ -41,7 +40,8 @@ def _forecast(h: pd.DataFrame, day: pd.Timestamp, models: dict, features: list[s
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    bundle = joblib.load(C.MODELS_DIR / "final_models.joblib")
+    from src import registry
+    bundle = registry.load_bundle()
     models = {k: v for k, v in bundle["models"].items() if k in ("point", "level")}
     cutoff = pd.Timestamp(bundle["trained_until"], tz=MARKET_TZ)
     from src.clean import build_hourly

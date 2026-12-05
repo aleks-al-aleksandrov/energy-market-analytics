@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-LOG = Path(__file__).resolve().parents[1] / "reports" / "forecast_log.csv"
+LOG = Path(os.environ.get("EMA_HOME") or Path(__file__).resolve().parents[1]) / "reports" / "forecast_log.csv"
 GATE_TZ = ZoneInfo("Europe/Brussels")
 
 
