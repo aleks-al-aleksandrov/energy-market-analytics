@@ -1,0 +1,46 @@
+{
+  "choice": "wx_ws",
+  "candidates_passing": [
+    "no_ws",
+    "lag_ws",
+    "wx_ws"
+  ],
+  "baseline": "keep",
+  "decided_on": "CV Jul 2024 - Jul 2026, scenario 'live'",
+  "rule": "CV MAE at least 0.1 EUR/MWh lower than keep under live inputs and Diebold-Mariano p < 0.05 with the candidate better; several pass -> lowest CV MAE",
+  "cost_of_missing_wind_solar": {
+    "mae_asis": 21.34,
+    "mae_live": 24.761,
+    "delta": 3.421,
+    "dm_p": 0.0
+  },
+  "cost_of_missing_load_too": {
+    "mae_live_noload": 24.337,
+    "delta_vs_live": -0.424,
+    "dm_p_vs_live": 0.343
+  },
+  "cv": {
+    "keep": {
+      "mae": 24.761,
+      "delta": 0.0,
+      "dm_p": null
+    },
+    "no_ws": {
+      "mae": 21.714,
+      "delta": -3.046,
+      "dm_p": 0.0
+    },
+    "lag_ws": {
+      "mae": 21.569,
+      "delta": -3.192,
+      "dm_p": 0.0
+    },
+    "wx_ws": {
+      "mae": 21.412,
+      "delta": -3.349,
+      "dm_p": 0.0
+    }
+  },
+  "holdout_note": "Aug-Oct 2026 and November are reported only; the holdout has been inspected before and is not untouched.",
+  "preregistration": "docs/experiments/2026-12-live-res-forecast.md"
+}
