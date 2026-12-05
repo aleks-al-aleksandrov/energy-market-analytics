@@ -109,15 +109,27 @@ done differently from the first proposal, the reason is in the last column.
 
 ## Action items
 
-1. [ ] Fix the DST delivery-day bug; clock module and DST tests (#20)
-2. [ ] Tooling: ruff, mypy, coverage, pre-commit, uv, dev container (#2, #12, #30, #33)
-3. [ ] Workflow hardening and SBOM (#31, #32)
-4. [ ] Experiments split with import boundary (#1)
-5. [ ] Step runner, manifest, time budget, resume, publish ordering, push retry (#3, #14, #16)
-6. [ ] Fallback forecasts, watchdog, reliability target (#13, #15, #17)
-7. [ ] Model registry and state checksums; sync (#5, #22, #8)
-8. [ ] As-of store, quality gates, skew check, contracts (#18, #21, #19, #6)
-9. [ ] End-to-end, golden, determinism and leakage tests (#4, #23, #24, #25)
-10. [ ] Experiment harness, walk-forward cache, typed settings (#9, #26, #27)
-11. [ ] Read models, dashboard splits, translation coverage, visual CI (#28, #11, #10, #29)
-12. [ ] Trim generated files from git (#7)
+1. [x] Fix the DST delivery-day bug; clock module and DST tests (#20)
+2. [x] Tooling: ruff, mypy, coverage, pre-commit, uv, dev container (#2, #12, #30, #33)
+3. [x] Workflow hardening and SBOM (#31, #32)
+4. [x] Experiments split with import boundary (#1)
+5. [x] Step runner, manifest, time budget, resume, publish ordering, push retry (#3, #14, #16)
+6. [x] Fallback forecasts, watchdog, reliability target (#13, #15, #17)
+7. [x] Model registry and state checksums; sync (#5, #22, #8)
+8. [x] As-of store, quality gates, skew check, contracts (#18, #21, #19, #6)
+9. [x] End-to-end, golden, determinism and leakage tests (#4, #23, #24, #25)
+10. [x] Experiment harness, walk-forward cache, typed settings (#9, #26, #27)
+11. [x] Read models, dashboard splits, translation coverage, visual CI (#28, #11, #10, #29)
+12. [x] Generated files in git: measured, no trim yet (#7, see below)
+
+### Implementation notes (5 Dec 2026)
+
+* All twelve items are on branch `quality/adr-0003`; 292 tests pass, mypy passes on the typed modules, ruff is clean.
+* #7, measured instead of trimmed: `.git` 70 MB (32 MB packed), `reports/` 25 MB in 134 tracked files. Most growth comes
+  from the weekly rewrite of `reports/predictions.csv` (9 MB) and `market_hourly.parquet` (4 MB). Tracked reports that no
+  production code reads total about 0.5 MB and are the registered studies' evidence, so they stay. The trigger to move
+  generated data out of git stays at `.git` > 500 MB.
+* The end-to-end test found a real defect while this was built: at the last chance the data step could be skipped by the
+  time budget, which forced the naive backup on a day with good data. Data steps are now never skippable.
+* First run after merge: model files written before the registry have no recorded hash, so they are trusted on first use
+  once and recorded; from then on a file whose hash is not in `reports/state_checksums.json` is refused.

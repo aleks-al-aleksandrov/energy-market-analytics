@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-198%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-292%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -43,9 +43,36 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live track record, which is still only days long |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 198 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 292 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
+
+## Engineering upgrade (ADR-0003, December 2026)
+
+Decisions and reasons are in [ADR-0003](docs/adr/0003-software-quality-upgrade.md). The owner's how-to is in
+[docs/ops/quality.md](docs/ops/quality.md). None of this changes the model or its numbers. It changes how a bad day is
+handled and how a result can be checked.
+
+- **The daily run is a list of named steps** (`src/steps.py`). Each step is recorded with its status, time and error type
+  in `reports/run_manifest.json` and `reports/run_log.csv`, and the GitHub job summary shows them as a table. Optional
+  steps are skipped when time runs short before gate closure.
+- **A forecast is always published.** If the ensemble fails, the LightGBM model is used, and if that fails too, a naive
+  copy of the last week. The forecast file says which (`model_used`), and the dashboard and morning brief say so too.
+- **Model files are checked before loading** (`src/registry.py`). Every pickle's SHA-256 is recorded in git. A bundle
+  carries a schema number and its library versions, and an old bundle is upgraded in a declared way.
+- **Reliability target**: the live forecast is complete by 11:30 Brussels on D-1 on 98 % of the last 30 days
+  (`reports/slo.json`, Model Lab, Monitoring tab). A watchdog workflow opens an issue if tomorrow has no forecast by 09:20 UTC.
+- **Data checks before the model runs**: quality gates per source (`src/quality.py`), a check that live features look like
+  training (`src/skew.py`), contracts for the published files (`src/contracts.py`), and an as-of view over the input
+  vintages (`src/asof.py`).
+- **Pre-registered studies are audited** (`src/experiments/harness.py`). Git history shows each registration was committed
+  before its results. Settings are typed in one place (`src/settings.py`). A cache skips walk-forward refits that would give
+  the same result.
+- **One definition of the live record** (`src/readmodels.py`), used by the dashboard and the API. They used to disagree on
+  which days count.
+- **Tests**: 292 tests, now including an end-to-end daily run on synthetic data, golden features, property-based leakage
+  search, and Bulgarian translation coverage. A browser job in CI opens every dashboard page and runs an axe accessibility
+  check.
 
 ## What changed in December 2026
 
@@ -780,7 +807,7 @@ Makefile, Dockerfile   one-command targets; dashboard-only container
   gate closure (12:00 CET on D-1), and the first live forecast of an hour is never overwritten. Live forecasts are
   scored against the published day-ahead price and the naive baseline in `reports/live_track_record.csv`, shown on the
   Forecast page. The daily GitHub Action publishes both files, so this fills in from the first scheduled run.
-* **Tests** (`python -m pytest tests`, 91 tests, also verified in a brand-new environment built from `requirements.txt`):
+* **Tests** (`python -m pytest tests`, 292 tests, also verified in a brand-new environment built from `requirements.txt`):
   the whole feature builder is checked for leakage (changing any price on the delivery day or later, or any flow from D-1 on,
   must leave every feature of that day unchanged, plus a sanity test that yesterday's prices *do* change the lag features), the
   fuel and outage features are checked the same way, the evaluation maths (Diebold-Mariano size by Monte Carlo, pinball loss,
