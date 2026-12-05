@@ -25,7 +25,7 @@ Uncertainty band, compared with the production band (conformal offsets from a fi
 Information set: day-ahead prices of D-1 are published on D-2, so at gate closure for D every error up to and including
 D-1 is known. Adaptive weights and ACI use errors up to D-1 only.
 
-Usage: python -m src.phase1_experiment      (reads data/processed/features.parquet and reports/predictions.csv)
+Usage: python -m src.experiments.phase1_experiment      (reads data/processed/features.parquet and reports/predictions.csv)
 """
 from __future__ import annotations
 

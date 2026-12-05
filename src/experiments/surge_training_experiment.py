@@ -1,6 +1,6 @@
 """Surge-focused training (ADR-0002 item 3), pre-registered in docs/experiments/2026-12-surge-training.md.
 
-    python -m src.surge_training_experiment
+    python -m src.experiments.surge_training_experiment
 
 Variants of the production LightGBM member (tuned parameters, production features, monthly refit, expanding window):
     base    all training rows weighted equally
@@ -17,7 +17,7 @@ RULE (fixed before running), per variant against base on CV months 2024-07..2026
 Writes reports/surge_training_experiment.csv and reports/surge_training_choice.json; hourly predictions go to
 data/processed/surge_training_preds.parquet. Production is not changed.
 
-    python -m src.surge_training_experiment --scenario-check
+    python -m src.experiments.surge_training_experiment --scenario-check
 
 Display-only follow-up (not pre-registered, changes no model): would S work as an "if it spikes" price next to the
 forecast? Writes reports/surge_scenario_check.csv from the saved predictions.
@@ -33,9 +33,10 @@ import pandas as pd
 
 from src import config as C
 from src.features import TARGET, build_features, feature_columns
+from src.surge import ALPHA, OVERALL_GUARD, SURGE_GAIN, SURGE_Q, blend, surge_label, surge_metrics  # noqa: F401
 
 log = logging.getLogger("surge_training")
-SURGE_GAIN, ALPHA, OVERALL_GUARD, SURGE_Q = 2.0, 0.05, 0.10, 0.95
+# the shared label, blend, scoring and rule constants live in production code (src/surge.py)
 CV = pd.period_range("2024-07", "2026-07", freq="M")
 REPORT = {"Holdout Aug - Oct 2026": pd.period_range("2026-08", "2026-10", freq="M"),
           "Surge Oct 2026": pd.period_range("2026-10", "2026-10", freq="M"),
@@ -43,36 +44,6 @@ REPORT = {"Holdout Aug - Oct 2026": pd.period_range("2026-08", "2026-10", freq="
 HALF_LIVES = {"rw180": 180.0, "rw365": 365.0, "rw730": 730.0}
 CANDIDATES = list(HALF_LIVES) + ["mix"]
 CV_NAME = "CV Jul 2024 - Jul 2026"
-
-
-def surge_label(y: pd.Series, level: pd.Series, train: pd.Series) -> tuple[pd.Series, float]:
-    """Production spike definition (ml_plus.fit_spike_model): price minus the D-1 daily mean above the training P95 excess.
-    The threshold uses training rows only."""
-    dev = y - level
-    ok = train & dev.notna()
-    thr = float(dev[ok].quantile(SURGE_Q))
-    return (dev > thr) & dev.notna(), thr
-
-
-def blend(base: np.ndarray, surge: np.ndarray, p: np.ndarray) -> np.ndarray:
-    return base + np.clip(p, 0.0, 1.0) * (surge - base)
-
-
-def surge_metrics(actual: pd.Series, pred: pd.Series, naive: pd.Series, ref: pd.Series, day: pd.Series) -> dict:
-    """Overall and surge-hour errors of `pred`, and the surge-hour DM test against `ref` (the base variant)."""
-    from src.evaluate import diebold_mariano
-    a = actual.to_numpy(float)
-    surge = a >= np.quantile(a, SURGE_Q)
-    e, er, en = (actual - pred), (actual - ref), (actual - naive)
-    out = dict(hours=int(len(a)), surge_hours=int(surge.sum()), surge_threshold=float(np.quantile(a, SURGE_Q)),
-               mae=float(e.abs().mean()), bias=float((pred - actual).mean()), skill=float(1 - e.abs().mean() / en.abs().mean()),
-               surge_mae=float(e[surge].abs().mean()), surge_bias=float((pred - actual)[surge].mean()),
-               surge_skill=float(1 - e[surge].abs().mean() / en[surge].abs().mean()))
-    if pred.equals(ref):
-        out.update(surge_dm_stat=np.nan, surge_dm_p=np.nan)
-    else:
-        out["surge_dm_stat"], out["surge_dm_p"] = diebold_mariano(e[surge], er[surge], day[surge])
-    return out
 
 
 def decide(cv: pd.DataFrame) -> tuple[list[str], str | None]:

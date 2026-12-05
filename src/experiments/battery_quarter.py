@@ -1,4 +1,4 @@
-"""Battery value with 15-minute products:  python -m src.battery_quarter
+"""Battery value with 15-minute products:  python -m src.experiments.battery_quarter
 
 Since October 2025 Bulgarian day-ahead prices settle per quarter hour. The headline battery figure (about EUR 100k per MW-year)
 was computed on hourly prices. This study asks how much changes when the battery trades quarters, and whether the forecast's
@@ -29,7 +29,7 @@ import pandas as pd
 from src import battery as B
 from src import config as C
 from src import quarter_hour as Q
-from src.battery_uncertainty import _block_ci
+from src.experiments.battery_uncertainty import _block_ci
 
 log = logging.getLogger("battery_quarter")
 STRATS = ["perfect_quarter", "perfect_hourly", "forecast_quarter", "forecast_hourly", "naive_quarter"]

@@ -1,4 +1,4 @@
-"""Production point forecast: an adaptive ensemble of four members (adopted in src/phase1_experiment.py as `ada4`).
+"""Production point forecast: an adaptive ensemble of four members (adopted in src/experiments/phase1_experiment.py as `ada4`).
 
 Members: LightGBM, Ridge, level-adjusted LightGBM (all refitted weekly) and LEAR (per-hour lasso on asinh prices).
 Weights for delivery day D are proportional to 1 / MAE^2 of each member over the previous 14 delivery days whose prices are

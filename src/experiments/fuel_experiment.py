@@ -2,7 +2,7 @@
 
 Variants: none | monthly gas + Brent + carbon | levels | scale-free changes | daily Brent/carbon | monthly gas | daily TTF variants | all,
 each with plain LightGBM and the level-adjusted LightGBM. Writes reports/fuel_experiment.csv.
-Usage: python -m src.fuel_experiment
+Usage: python -m src.experiments.fuel_experiment
 """
 from __future__ import annotations
 

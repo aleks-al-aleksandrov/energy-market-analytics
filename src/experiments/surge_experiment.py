@@ -1,4 +1,4 @@
-"""Surge signals (Step 3a/3b), pre-registered in docs/experiments/2026-12-surge-signals.md:  python -m src.surge_experiment
+"""Surge signals (Step 3a/3b), pre-registered in docs/experiments/2026-12-surge-signals.md:  python -m src.experiments.surge_experiment
 
 Variants added to the production LightGBM feature set:
     stress   regional tightness from day-ahead prices up to D-1 (neighbour levels, momentum, coupling)

@@ -1,8 +1,8 @@
-"""Level corrections (src/level_experiment.py) may only use prices published before the delivery day."""
+"""Level corrections (src/experiments/level_experiment.py) may only use prices published before the delivery day."""
 import numpy as np
 import pandas as pd
 
-from src import level_experiment as L
+from src.experiments import level_experiment as L
 
 
 def _frame(days=30, seed=0):

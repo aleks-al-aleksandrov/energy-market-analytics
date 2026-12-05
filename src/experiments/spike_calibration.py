@@ -1,6 +1,6 @@
 """Is the spike probability a probability? Pre-registered in docs/experiments/2026-12-spike-calibration.md.
 
-    python -m src.spike_calibration
+    python -m src.experiments.spike_calibration
 
 Candidates for the level-relative spike event (production definition), monthly refit, CV months 2024-07..2026-07:
     balanced        production: LightGBM classifier with balanced class weights

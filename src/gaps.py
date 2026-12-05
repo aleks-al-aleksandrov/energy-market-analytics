@@ -6,7 +6,7 @@ missing, the models fell back to whatever they had learnt for missing values, an
 EUR 100/MWh too low in every hour.
 
 `fill_recent_gaps` replaces each missing price hour in the days before delivery with the same hour of the most recent day
-that has it ("persistence"). src/gap_experiment.py tests that rule against leaving the gaps empty; it is only used in
+that has it ("persistence"). src/experiments/gap_experiment.py tests that rule against leaving the gaps empty; it is only used in
 production because it passed that test (reports/gap_choice.json).
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ LOOKBACK_DAYS = 7          # how far back the check looks, and how far back a fi
 
 
 def production_rule() -> str:
-    """'persist' only if src/gap_experiment.py chose it; otherwise gaps stay empty (and the forecast is flagged)."""
+    """'persist' only if src/experiments/gap_experiment.py chose it; otherwise gaps stay empty (and the forecast is flagged)."""
     try:
         return json.loads((C.REPORTS / "gap_choice.json").read_text())["choice"]
     except (OSError, ValueError, KeyError):

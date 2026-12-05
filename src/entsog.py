@@ -68,6 +68,9 @@ def wide(long: pd.DataFrame) -> pd.DataFrame:
     return w.reindex(columns=list(SERIES)).sort_index()
 
 
+GAS_FEATURES = ["gas_demand", "gas_demand_anom", "gas_storage_net"]   # what features() returns
+
+
 def features(daily: pd.DataFrame, delivery_days: pd.Series, lag: int = LAG_DAYS) -> pd.DataFrame:
     """Gas-system features for each delivery day D from gas day D-lag (index aligned with `delivery_days`).
 

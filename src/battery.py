@@ -144,7 +144,7 @@ def investment_case(net_eur_per_mw_year: float, power_mw: float, duration_h: flo
 
 
 def add_production(p: pd.DataFrame, reports=None) -> pd.DataFrame:
-    """Join the production model's walk-forward forecast (src/phase1_experiment.py, chosen in phase1_choice.json) as column
+    """Join the production model's walk-forward forecast (src/experiments/phase1_experiment.py, chosen in phase1_choice.json) as column
     'production', matched on the hour. `p` is indexed by UTC timestamp, as in reports/predictions.csv. Unchanged if missing."""
     import json
     from pathlib import Path

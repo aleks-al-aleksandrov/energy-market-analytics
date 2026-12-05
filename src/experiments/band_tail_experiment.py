@@ -7,11 +7,11 @@ Every variant runs through the production adaptive conformal update (ACI, gamma 
     upper        upper edge = max(q90, ensemble, highest member); lower edge as production
     upper+err    both
 
-RULE (identical to src/band_experiment.py and src/band_retest.py; CV months only): CV coverage within 1 point of 80 %,
+RULE (identical to src/experiments/band_experiment.py and src/experiments/band_retest.py; CV months only): CV coverage within 1 point of 80 %,
 worst 30-day CV coverage at least 1 point above production, CV width at most 5 % wider; best worst-30-day coverage wins.
 Reported only: coverage on the most expensive 5 % of hours, the Aug-Oct 2026 holdout, the live days.
 
-Usage: python -m src.band_tail_experiment   (writes reports/band_tail.csv and reports/band_tail_choice.json)
+Usage: python -m src.experiments.band_tail_experiment   (writes reports/band_tail.csv and reports/band_tail_choice.json)
 """
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src.band_experiment import MAX_WIDTH_RATIO, MEMBERS_CV, MIN_WORST_GAIN, TARGET, TOL_COVER, _history, stats
 from src.calibrate import ACI_GAMMA, ACI_WINDOW, ALPHA_RANGE, aci_offsets
+from src.experiments.band_experiment import MAX_WIDTH_RATIO, MEMBERS_CV, MIN_WORST_GAIN, TARGET, TOL_COVER, _history, stats
 
 log = logging.getLogger("band_tail")
 FLOOR = 10.0
@@ -68,7 +68,7 @@ def _prices() -> pd.Series:
 
 def _live(h: pd.Series) -> pd.DataFrame:
     """Live hours with the logged raw band; members from member_log (live rows win, earlier days use back-test rows: disclosed)."""
-    from src.band_retest import _live as live_band
+    from src.experiments.band_retest import _live as live_band
     d = live_band(h)
     if not len(d):
         return d

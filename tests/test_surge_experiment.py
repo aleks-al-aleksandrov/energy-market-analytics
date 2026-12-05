@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src import surge_experiment as S
+from src.experiments import surge_experiment as S
 from src.features import delivery_day
 
 

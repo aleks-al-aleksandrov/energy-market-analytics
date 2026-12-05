@@ -19,12 +19,12 @@ Variants, fixed on 3 December 2026 before the first run:
                    the last 14 days (the production weights judge members on hourly errors, which mix level and shape)
 A variant falls back to `ens` on a day whose correction cannot be computed (the first days of the history).
 
-Decision rule (the one the project has used throughout, src/phase1_experiment.py): a variant replaces production only if,
+Decision rule (the one the project has used throughout, src/experiments/phase1_experiment.py): a variant replaces production only if,
 on the walk-forward CV months (Jul 2024 - Jul 2026), its MAE is at least EUR 0.1/MWh lower AND the Diebold-Mariano test on
 daily losses gives p < 0.05. If several pass, the lowest CV MAE wins. The Aug-Oct 2026 holdout and the live days are
 reported only, never used to choose.
 
-Usage: python -m src.level_experiment   (writes reports/level_experiment.csv and reports/level_choice.json)
+Usage: python -m src.experiments.level_experiment   (writes reports/level_experiment.csv and reports/level_choice.json)
 """
 from __future__ import annotations
 

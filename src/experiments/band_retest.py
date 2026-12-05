@@ -16,12 +16,12 @@ Variants (all ACI on the production band = quantile band widened to contain the 
                    scales with the price level
     level+bounded  both
 
-Decision rule, written before the first run and identical to src/band_experiment.py (CV months only; holdout and live are
+Decision rule, written before the first run and identical to src/experiments/band_experiment.py (CV months only; holdout and live are
 reported, never used to choose): a variant replaces production only if its CV coverage is within 1 point of 80 %, its
 worst 30-day CV coverage is at least 1 point better than production's, and its CV width is at most 5 % wider. Among those,
 the best worst-30-day coverage wins.
 
-Usage: python -m src.band_retest   (writes reports/band_retest.csv and reports/band_retest_choice.json)
+Usage: python -m src.experiments.band_retest   (writes reports/band_retest.csv and reports/band_retest_choice.json)
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
-from src.band_experiment import MAX_WIDTH_RATIO, MIN_WORST_GAIN, TARGET, TOL_COVER, _history, stats
 from src.calibrate import ACI_WINDOW, ALPHA_RANGE, aci_offsets
+from src.experiments.band_experiment import MAX_WIDTH_RATIO, MIN_WORST_GAIN, TARGET, TOL_COVER, _history, stats
 
 ACI_GAMMA = 0.05           # production when the re-test ran (pinned, so the table can be reproduced)
 

@@ -80,7 +80,7 @@ def classifier_walk_forward(f: pd.DataFrame, feats: list[str], months, kind: str
             y = (f[TARGET] < 0).astype(int)
         if y[tr].sum() < 20:
             continue
-        # spike_rel matches the production spike model (unweighted since Dec 2026, src/spike_calibration.py);
+        # spike_rel matches the production spike model (unweighted since Dec 2026, src/experiments/spike_calibration.py);
         # the other three study-only events keep the balanced weighting they were built with
         clf = make_lgbm_classifier(balanced=kind != "spike_rel")
         clf.fit(f.loc[tr, feats], y[tr])
@@ -108,7 +108,7 @@ def fit_spike_model(f: pd.DataFrame, feats: list[str]):
     dev = f[TARGET] - f["price_d1_mean"]
     ok = f[TARGET].notna() & dev.notna()
     thr = float(dev[ok].quantile(C.SPIKE_QUANTILE))
-    # unweighted, so the output is a probability (CV Brier 0.0385 vs 0.0487 balanced; src/spike_calibration.py)
+    # unweighted, so the output is a probability (CV Brier 0.0385 vs 0.0487 balanced; src/experiments/spike_calibration.py)
     return make_lgbm_classifier(balanced=False).fit(f.loc[ok, feats], (dev[ok] > thr).astype(int)), thr
 
 

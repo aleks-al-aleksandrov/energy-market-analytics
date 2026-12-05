@@ -6,8 +6,8 @@ import pytest
 pytest.importorskip("sklearn")
 
 from src.evaluate import walk_forward_blocks  # noqa: E402
+from src.experiments.phase1_experiment import aci_band, adaptive_ensemble, band_stats, lear_walk_forward  # noqa: E402
 from src.models import AsinhTarget  # noqa: E402
-from src.phase1_experiment import aci_band, adaptive_ensemble, band_stats, lear_walk_forward  # noqa: E402
 
 
 def _frame(days=420, seed=0):

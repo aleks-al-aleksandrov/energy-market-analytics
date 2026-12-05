@@ -1,4 +1,4 @@
-"""Battery scheduling under forecast uncertainty:  python -m src.battery_uncertainty
+"""Battery scheduling under forecast uncertainty:  python -m src.experiments.battery_uncertainty
 
 Revenue is linear in prices, so the schedule that maximises EXPECTED revenue over a set of price scenarios is simply the
 optimal schedule for the scenario mean. With scenarios = forecast + recent error vectors, that mean is the forecast plus its

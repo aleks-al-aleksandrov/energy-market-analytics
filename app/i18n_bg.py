@@ -1413,7 +1413,7 @@ for _k, _v in {
     BG[_k] = _v
 BG["Download tomorrow's forecast (Excel)"] = 'Изтегли утрешната прогноза (Excel)'
 
-# --- band re-test (src/band_retest.py) ------------------------------------------------------------------------------------------
+# --- band re-test (src/experiments/band_retest.py) ------------------------------------------------------------------------------------------
 for _k, _v in {
     'Re-test: the band after the live alarm': 'Повторна проверка: диапазонът след сигнала от живия запис',
     'Triggered on 2 December 2026, when the live band covered 62 % of hours; same rule as above, decided on the CV months only':
@@ -1435,7 +1435,7 @@ for _k, _v in {
 }.items():
     BG[_k] = _v
 
-# --- level re-test (src/level_experiment.py) ------------------------------------------------------------------------------------
+# --- level re-test (src/experiments/level_experiment.py) ------------------------------------------------------------------------------------
 for _k, _v in {
     "Re-test: correcting the forecast's daily level": 'Повторна проверка: корекция на дневното ниво на прогнозата',
     "The live misses came from the daily price level, not the within-day shape; seven corrections, rule fixed before the run, CV months only":
@@ -1488,7 +1488,7 @@ for _k, _v in {
 }.items():
     BG[_k] = _v
 
-# --- surge-signal test (src/surge_experiment.py) --------------------------------------------------------------------------------
+# --- surge-signal test (src/experiments/surge_experiment.py) --------------------------------------------------------------------------------
 for _k, _v in {
     'Test: new signals for price surges': 'Тест: нови сигнали за ценови скокове',
     'Regional tightness, generation mix and hydro storage added to LightGBM; rules registered and committed before the run, CV months only':
@@ -1701,7 +1701,7 @@ for _k, _v in {
 _one_sentence = 'In the selected period BG cleared at the same price as <b>{}</b> in <b>{}%</b> of hours but only <b>{}%</b> with {}.'
 BG[_one_sentence] = BG.pop(_one_sentence)
 BG['Generated {}'] = BG.pop('Generated {}')
-for _k, _v in {                                       # band test: volatility scaling and upper-tail anchor (src/band_tail_experiment.py)
+for _k, _v in {                                       # band test: volatility scaling and upper-tail anchor (src/experiments/band_tail_experiment.py)
     'Test: a band that follows volatility and reaches surges': 'Тест: диапазон, който следва волатилността и достига скоковете',
     'Width scaled by recent volatility or recent error, upper edge anchored at the highest member; rules registered before the run, CV months only':
         'Ширина, мащабирана по скорошната волатилност или грешка, горна граница при най-високия модел; правилата са записани преди изпълнението, само месеци от кръстосаната проверка',
@@ -1830,7 +1830,7 @@ BG.update({
         "<b>Събиране: {0} от {1} отчетени дни</b> (записва се от {2}). Текущите числа не местят датата на решението; при малко дни един скок може да ги обърне във всяка посока.",
 })
 
-# --- surge-price display check (Model Lab, src/surge_training_experiment.py --scenario-check) ---
+# --- surge-price display check (Model Lab, src/experiments/surge_training_experiment.py --scenario-check) ---
 BG.update({
     "Why no “if it spikes” price is shown": "Защо не се показва цена „ако има скок“",
     "The two-step model's surge price on hours with spike probability 10 % or more · checked after the experiment, for display only":

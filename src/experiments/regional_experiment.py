@@ -1,4 +1,4 @@
-"""Do regional drivers improve the forecast?  python -m src.regional_experiment
+"""Do regional drivers improve the forecast?  python -m src.experiments.regional_experiment
 
 Group "regional" (all known before gate closure): German day-ahead price of D-1 (level of the continental market), and the
 day-ahead residual-load forecast and renewable share of Romania, Greece, Hungary and Germany for the delivery day.

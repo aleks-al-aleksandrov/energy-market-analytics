@@ -1,6 +1,6 @@
 """ENTSOG gas flows as inputs (ADR-0002 item 4), pre-registered in docs/experiments/2026-12-gas-flows.md.
 
-    python -m src.gas_experiment
+    python -m src.experiments.gas_experiment
 
 `gas` = production LightGBM features + gas_demand, gas_demand_anom, gas_storage_net from gas day D-3 (src/entsog.py).
 RULE (fixed before running), against `base` on CV months 2024-07..2026-07, passes by either route:
@@ -16,12 +16,13 @@ import logging
 import pandas as pd
 
 from src import config as C
+from src import entsog
+from src.experiments.surge_training_experiment import ALPHA, CV, CV_NAME, OVERALL_GUARD, REPORT, SURGE_GAIN, surge_metrics
 from src.features import TARGET, build_features, feature_columns
-from src.surge_training_experiment import ALPHA, CV, CV_NAME, OVERALL_GUARD, REPORT, SURGE_GAIN, surge_metrics
 
 log = logging.getLogger("gas")
 MIN_GAIN = 0.10
-GAS = ["gas_demand", "gas_demand_anom", "gas_storage_net"]
+GAS = entsog.GAS_FEATURES
 
 
 def passes(cv: pd.DataFrame) -> dict:

@@ -20,6 +20,7 @@ import pandas as pd
 
 from src import config as C
 from src.features import TARGET
+from src.surge import blend  # noqa: F401  (shadow.blend is part of this module's interface)
 
 log = logging.getLogger("shadow")
 MODELS = C.MODELS_DIR / "shadow_models.joblib"
@@ -38,9 +39,9 @@ def train(f: pd.DataFrame, feats: list[str], trained_until: str, params: dict | 
     """Fit the shadow models on the production bundle's rows (delivery days up to `trained_until`)."""
     import lightgbm as lgb
 
-    from src.gas_experiment import GAS
+    from src.entsog import GAS_FEATURES as GAS
     from src.models import LGBM_DEFAULT, LevelAdjusted, make_lgbm
-    from src.surge_training_experiment import surge_label
+    from src.surge import surge_label
 
     rows = f[TARGET].notna() & (f["delivery_day"] <= pd.Timestamp(trained_until))
     level = f["price_d1_mean"].fillna(f["price_7d_mean"])
@@ -66,10 +67,6 @@ def ensure(f: pd.DataFrame, feats: list[str], trained_until: str) -> dict:
     m = train(f, feats, trained_until, json.loads(p.read_text()) if p.exists() else None)
     joblib.dump(m, MODELS)
     return m
-
-
-def blend(base: np.ndarray, surge: np.ndarray, p: np.ndarray) -> np.ndarray:
-    return base + np.clip(p, 0.0, 1.0) * (surge - base)
 
 
 def predict(m: dict, X: pd.DataFrame, production: pd.Series, lgbm: pd.Series) -> pd.DataFrame:
@@ -134,7 +131,7 @@ def daily(h: pd.DataFrame) -> pd.DataFrame:
 def verdict(h: pd.DataFrame) -> dict:
     """The registered decision on the first DECISION_DAYS counted days (also computed on fewer days, as a running view)."""
     from src.evaluate import diebold_mariano
-    from src.surge_training_experiment import OVERALL_GUARD, SURGE_GAIN, surge_metrics
+    from src.surge import OVERALL_GUARD, SURGE_GAIN, surge_metrics
 
     days = sorted(h.loc[~h["excluded"], "delivery_day"].unique())[:DECISION_DAYS]
     g = h[h["delivery_day"].isin(days)]

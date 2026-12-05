@@ -20,7 +20,7 @@ Decision rule, written before the first run (CV months only; holdout and live ar
 It also writes the production band's coverage by hour, weekday and season (reports/band_coverage_breakdown.csv): an "80 %"
 band should hold about 80 % in every slice, not only on average.
 
-Usage: python -m src.band_experiment   (writes reports/band_experiment.csv, band_experiment_choice.json, band_coverage_breakdown.csv)
+Usage: python -m src.experiments.band_experiment   (writes reports/band_experiment.csv, band_experiment_choice.json, band_coverage_breakdown.csv)
 """
 from __future__ import annotations
 

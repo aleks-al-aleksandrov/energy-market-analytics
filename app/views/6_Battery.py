@@ -150,7 +150,7 @@ if _ls:
                        if _gap > 10 else "That is in line with the back-test. ")
                    + f"With {_ls['days']} days this is an early reading, not a verdict.", "insight" if _gap <= 10 else "warning")
 
-# --- 15-minute trading (src/battery_quarter.py) ---------------------------------------------------------
+# --- 15-minute trading (src/experiments/battery_quarter.py) ---------------------------------------------------------
 bq, bqc = T.load_csv("battery_quarter.csv"), T.load_json("battery_quarter_choice.json")
 if bq is not None and bqc:
     T.section("15-minute trading", anchor="quarter",

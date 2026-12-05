@@ -34,7 +34,7 @@ tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["Leaderboard", "Explainability", "
 
 # ================================================================== leaderboard
 with tab1:
-    # ---- what actually runs in production since November 2026 (src/phase1_experiment.py, src/ensemble.py)
+    # ---- what actually runs in production since November 2026 (src/experiments/phase1_experiment.py, src/ensemble.py)
     p1 = T.load_csv("phase1_metrics.csv")
     if p1 is not None and {"ada4", "lgbm_monthly"} <= set(p1["model"]):
         _c, _h = p1[p1["split"] == "cv"].set_index("model"), p1[p1["split"] == "holdout"].set_index("model")
@@ -406,7 +406,7 @@ with tab3:
             T.takeaway(f"The 10–90 % band covers only <b>{100 * q.loc['cv', 'coverage_10_90']:.0f}%</b> of outcomes in CV and "
                        f"<b>{100 * q.loc['holdout', 'coverage_10_90']:.0f}%</b> on the holdout (target 80 %).", "warning")
 
-    # --- is "80 %" 80 % in every slice? (src/band_experiment.py) --------------------------------------------------------------
+    # --- is "80 %" 80 % in every slice? (src/experiments/band_experiment.py) --------------------------------------------------------------
     bd = T.load_csv("band_coverage_breakdown.csv")
     if bd is not None and len(bd):
         T.section("Does 80 % mean 80 % everywhere?", anchor="calibration-slices",

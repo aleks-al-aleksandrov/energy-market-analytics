@@ -765,7 +765,7 @@ def _predictions(mtime: float, phase1_mtime: float | None = None) -> pd.DataFram
     df = df.copy()
     df["timestamp_utc"] = pd.to_datetime(df["timestamp_utc"], utc=True)
     if phase1_mtime is not None:
-        # the production model (adaptive ensemble) was back-tested in src/phase1_experiment.py on the same hours
+        # the production model (adaptive ensemble) was back-tested in src/experiments/phase1_experiment.py on the same hours
         p1 = _csv("phase1_predictions.csv", phase1_mtime, ())
         choice = load_json("phase1_choice.json") or {}
         col = choice.get("point_forecast", "ada4")
@@ -785,7 +785,7 @@ def load_predictions() -> pd.DataFrame | None:
 
 # --- one source of truth for the production model's numbers -------------------------------------------------------------
 def production_backtest() -> dict:
-    """Walk-forward numbers of the model in production (src/phase1_experiment.py): {'cv': {...}, 'holdout': {...}}."""
+    """Walk-forward numbers of the model in production (src/experiments/phase1_experiment.py): {'cv': {...}, 'holdout': {...}}."""
     pm, choice = load_csv("phase1_metrics.csv"), load_json("phase1_choice.json") or {}
     if pm is None:
         return {}

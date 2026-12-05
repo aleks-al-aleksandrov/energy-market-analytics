@@ -15,7 +15,7 @@ from i18n import tr
 T.setup("Home")
 m = T.load_market()
 nd = T.load_csv("forecast_next_day.csv")
-bt = T.production_backtest()                     # the model in production, walk-forward (src/phase1_experiment.py)
+bt = T.production_backtest()                     # the model in production, walk-forward (src/experiments/phase1_experiment.py)
 live = T.live_record()
 bat = T.load_csv("battery_results.csv")
 mc = T.load_json("mc_summary.json")

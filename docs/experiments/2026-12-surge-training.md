@@ -1,13 +1,13 @@
 # Pre-registration: surge-focused training (ADR-0002, item 3)
 
-**Written:** 2026-12-04, before any result was computed. This file is committed before `src/surge_training_experiment.py`
+**Written:** 2026-12-04, before any result was computed. This file is committed before `src/experiments/surge_training_experiment.py`
 runs, so the git history shows the rules came first.
 
 ## Why
 - **The problem:** over 22 live days the production ensemble is 8 % better than "same hour yesterday" overall but 26 % worse
   on the most expensive hours (back-test: +15 %). On 3 Dec 2026 it was €226/MWh too low on average against a €478 day.
 - **What already failed:** new inputs (surge signals, `docs/experiments/2026-12-surge-signals.md`), daily-level corrections
-  (`src/level_experiment.py`) and band variants (`docs/experiments/2026-12-band-volatility-tail.md`). The band test showed
+  (`src/experiments/level_experiment.py`) and band variants (`docs/experiments/2026-12-band-volatility-tail.md`). The band test showed
   that the gap is in the point forecast.
 - **Hypothesis A (recency):** the model averages over regimes; weighting recent training rows more lets it follow the current
   price regime, including its surge size.
@@ -73,7 +73,7 @@ All candidates use the production LightGBM features (`feature_columns()`), so ev
 Added on 4 December 2026, after the results were known. It decides only whether the two-step model's surge price `S`
 could be shown as an "if it spikes" figure next to the forecast; no model or rule changes. Hours with surge probability
 `p` of at least 10 % (the dashboard's medium level), from `data/processed/surge_training_preds.parquet`
-(`python -m src.surge_training_experiment --scenario-check`, `reports/surge_scenario_check.csv`):
+(`python -m src.experiments.surge_training_experiment --scenario-check`, `reports/surge_scenario_check.csv`):
 
 | Window | Flagged hours | Share that surged | `S` error when surged | Forecast error when surged | `S` too high when not |
 |---|---|---|---|---|---|

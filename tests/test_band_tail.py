@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src import band_tail_experiment as B
+from src.experiments import band_tail_experiment as B
 
 
 def _prices(days=30):

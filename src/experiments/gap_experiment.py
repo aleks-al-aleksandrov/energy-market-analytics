@@ -12,7 +12,7 @@ than `empty` at every gap length k = 1, 2, 3 over the 365 days before the model'
 model's training period, so the absolute errors are optimistic; the comparison between the two treatments is what counts,
 since both use the same model on the same days. Days after the cut-off are reported separately and not used to decide.
 
-Usage: python -m src.gap_experiment   (writes reports/gap_experiment.csv and reports/gap_choice.json)
+Usage: python -m src.experiments.gap_experiment   (writes reports/gap_experiment.csv and reports/gap_choice.json)
 """
 from __future__ import annotations
 
