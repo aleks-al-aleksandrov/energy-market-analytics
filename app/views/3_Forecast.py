@@ -19,6 +19,7 @@ from src import config as C
 T.setup("Forecast")
 top = st.container()
 nd = T.load_csv("forecast_next_day.csv")
+T.model_notice(nd)
 p = T.load_predictions()
 
 rec_txt = ""

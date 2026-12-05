@@ -35,3 +35,6 @@ reports/morning_brief.txt
 # test coverage data
 .coverage
 coverage.xml
+scripts/ui/node_modules/
+scripts/ui/ui-report/
+scripts/ui/package-lock.json

@@ -19,6 +19,7 @@ from src import config as C
 
 T.setup("Trader Brief")
 nd = T.load_csv("forecast_next_day.csv")
+T.model_notice(nd)
 m = T.load_market()
 if nd is None or m is None or not len(nd):
     T.header("Decide", "Trader brief")

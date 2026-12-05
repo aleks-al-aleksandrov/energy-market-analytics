@@ -73,6 +73,47 @@ jobs:
       - name: Build (type-checks every page against the committed JSON payloads)
         run: npx next build
 
+  ui:
+    # Browser check of the dashboard (ADR-0003 #29): every page loads without an exception, a full-page screenshot of each
+    # (artifact, for a person to look at), and an axe WCAG 2 A/AA scan that fails on critical findings.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EMA_AUTH_DISABLED: "1"          # the local preview has no password; the hosted app keeps its own
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the dashboard
+        run: |
+          pip install uv==${{ env.UV_VERSION }}
+          uv pip install --system -r app/requirements.txt -c requirements-lock.txt
+      - name: Install Playwright and axe (exact versions in scripts/ui/package.json)
+        working-directory: scripts/ui
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Start the dashboard
+        run: |
+          nohup streamlit run app/dashboard.py --server.headless true --server.port 8501 > streamlit.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8501/_stcore/health && break; sleep 2; done
+      - name: Load every page, screenshot, axe scan
+        working-directory: scripts/ui
+        run: node check.mjs
+      - name: Upload screenshots and the axe report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-report
+          path: |
+            scripts/ui/ui-report
+            streamlit.log
+          retention-days: 14
+
   pipeline-deps:
     # The daily forecast installs the full pipeline with the pins in requirements-lock.txt. This job proves that the pinned set
     # installs on the Linux runner and that every pipeline module and study imports, before a scheduled run depends on it.

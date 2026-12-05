@@ -147,20 +147,21 @@ def track_record() -> dict:
     t = pd.read_csv(p)
     if t.empty:
         return {"available": False, "days": []}
-    w = t["hours"].to_numpy(dtype=float)
-    mae_m = float(np.average(t["mae_model"], weights=w))
-    mae_n = float(np.average(t["mae_naive"], weights=w))
-    has_w = "mae_naive_w1" in t and t["mae_naive_w1"].notna().all()
-    mae_w = float(np.average(t["mae_naive_w1"], weights=w)) if has_w else None
+    from src import readmodels  # the dashboard's rule: days forecast with missing input prices are left out
+    rec = readmodels.read_live_record(p.parent)
+    if rec is None:
+        return {"available": False, "days": _records(t)}
+    mae_m, mae_n, mae_w = rec["mae"], rec["mae_naive"], rec.get("mae_naive_w1")
     return _clean(dict(
-        available=True, days=_records(t), n_days=int(len(t)), first_day=str(t["delivery_day"].min()),
-        last_day=str(t["delivery_day"].max()),
-        totals=dict(mae_model=mae_m, mae_naive=mae_n, skill_vs_naive=1 - mae_m / mae_n if mae_n else None,
+        available=True, days=_records(t), n_days=int(rec["days"]), all_days=int(rec["all_days"]), excluded_days=rec["excluded"],
+        backup_days=rec["backup_days"], first_day=str(rec["first"]), last_day=str(rec["last"]),
+        totals=dict(mae_model=mae_m, mae_naive=mae_n, skill_vs_naive=rec["skill"],
                     mae_naive_weekly=mae_w, skill_vs_naive_weekly=1 - mae_m / mae_w if mae_w else None,
-                    coverage_10_90=float(np.average(t["coverage_10_90"], weights=w)) if "coverage_10_90" in t else None,
-                    days_model_beat_naive=int((t["mae_model"] < t["mae_naive"]).sum())),
+                    coverage_10_90=rec["coverage"], days_model_beat_naive=int(rec["closer"])),
         detail=_live_detail(),
-        note="Only forecasts generated before gate closure (12:00 CET on D-1) count. Too few days prove nothing: read the totals with the day count."))
+        note="Only forecasts generated before gate closure (12:00 CET on D-1) count; days forecast with missing input prices "
+             "are listed in excluded_days and left out of the totals, as on the dashboard. Too few days prove nothing: read the "
+             "totals with the day count."))
 
 
 # ---------------------------------------------------------------------------------------------- model quality

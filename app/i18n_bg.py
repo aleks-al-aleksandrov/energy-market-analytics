@@ -2,6 +2,12 @@
 
 Generated once from the strings the dashboard actually renders; edit values freely, keep the {} count and any HTML tags."""
 BG: dict[str, str] = {
+    'latest TTF': 'последна цена на TTF',
+    'g/kWh': 'г/кВтч',
+    'Backup forecast: the models could not run, so this copies the BG prices of {} hour by hour. No spike risk is shown for it.':
+        'Резервна прогноза: моделите не можаха да се изпълнят, затова тя копира цените за България от {0} час по час. За нея не се показва риск от ценови скок.',
+    'This forecast comes from LightGBM alone: the adaptive ensemble failed on this run.':
+        'Тази прогноза е само от LightGBM: адаптивният ансамбъл не успя при това изпълнение.',
     'Live so far, {} has been closest (€{}); days scored: {}': 'На живо досега {0} е бил най-точен (€{1}); оценени дни: {2}',
     'Average miss of each model in the ensemble on the live days, EUR/MWh · lower is better': 'Средно отклонение на всеки модел от комбинацията в дните на живо, EUR/MWh · по-ниско е по-добре',
     'The ensemble weights follow these errors over the last 14 days. A handful of days says little about which model is better.': 'Тежестите в комбинацията следват тези грешки за последните 14 дни. Няколко дни казват малко за това кой модел е по-добър.',

@@ -1,0 +1,10 @@
+{
+  "name": "ema-ui-check",
+  "private": true,
+  "type": "module",
+  "description": "Browser check of the Streamlit dashboard (ADR-0003 #29); run by the ui job in .github/workflows/ci.yml",
+  "dependencies": {
+    "@axe-core/playwright": "4.10.1",
+    "playwright": "1.49.1"
+  }
+}

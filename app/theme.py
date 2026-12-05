@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import contextlib
 import html
-import json
 import os
 import re
 from pathlib import Path
@@ -682,145 +681,35 @@ def download_excel(sheets: dict[str, pd.DataFrame], name: str, label: str = "Dow
                        key=key or f"dlx_{name}", icon=":material/table_view:")
 
 
-# --- loaders -----------------------------------------------------------------
-# Every cached loader takes the file's mtime as an argument, so a pipeline re-run
-# invalidates the cache without restarting the dashboard.
-def _mtime(name: str) -> float | None:
-    p = REPORTS / name
-    return p.stat().st_mtime if p.exists() else None
+# --- data loaders: app/data.py (ADR-0003 #11); re-exported here so every page keeps calling T.load_csv(...) ---------
+from data import (  # noqa: E402,F401
+    _csv,
+    _market,
+    _mtime,
+    _predictions,
+    live_excluded_days,
+    live_record,
+    load_csv,
+    load_json,
+    load_market,
+    load_predictions,
+    load_ttf,
+    prices_through,
+    production_backtest,
+)
 
 
-@st.cache_data(show_spinner=False)
-def _market(mtime: float, recent_mtime: float | None = None) -> pd.DataFrame:
-    df = pd.read_parquet(REPORTS / "market_hourly.parquet")
-    df.index = pd.DatetimeIndex(df.index).tz_convert(LOCAL_TZ)
-    if recent_mtime is not None:
-        # market_hourly is rebuilt at the weekly retrain; market_recent.csv (90 days of zone prices) is rewritten by every daily
-        # run, so prices stay current. Only price columns are extended; other series end where the weekly file ends.
-        try:
-            r = pd.read_csv(REPORTS / "market_recent.csv", parse_dates=["timestamp_utc"]).set_index("timestamp_utc")
-            r.index = pd.DatetimeIndex(r.index).tz_convert(LOCAL_TZ)
-            cols = [c for c in r.columns if c.startswith("price_")]
-            df = df.reindex(df.index.union(r.index))
-            for c in cols:
-                df[c] = r[c].reindex(df.index).combine_first(df[c]) if c in df else r[c].reindex(df.index)
-            if "is_negative" in df and "price_BG" in df:
-                df["is_negative"] = (df["price_BG"] < 0).astype(float).where(df["price_BG"].notna())
-        except Exception:                                  # a damaged daily file must never break the weekly view
-            pass
-    return df
-
-
-def load_market() -> pd.DataFrame | None:
-    mt = _mtime("market_hourly.parquet")
-    return None if mt is None else _market(mt, _mtime("market_recent.csv"))
-
-
-def prices_through() -> pd.Timestamp | None:
-    """Last hour with a published BG price (local time)."""
-    m = load_market()
-    if m is None or "price_BG" not in m:
-        return None
-    s = m["price_BG"].dropna()
-    return s.index.max() if len(s) else None
-
-
-def load_ttf() -> pd.Series | None:
-    """Daily TTF front-month (EUR/MWh): the weekly fuel file, extended by the daily snapshots the forecast run logs."""
-    parts = []
-    fd = load_csv("fuels_daily.csv", parse_dates=["date"])
-    if fd is not None and "ttf" in fd:
-        parts.append(fd.set_index("date")["ttf"].dropna())
-    sn = load_csv("ttf_snapshots.csv", parse_dates=["date"])
-    if sn is not None and "ttf_front_eur_mwh" in sn:
-        parts.append(sn.set_index("date")["ttf_front_eur_mwh"].dropna())
-    if not parts:
-        return None
-    s = pd.concat(parts).sort_index()
-    s = s[~s.index.duplicated(keep="last")]
-    return s if len(s) else None
-
-
-@st.cache_data(show_spinner=False)
-def _csv(name: str, mtime: float, kw: tuple) -> pd.DataFrame | None:
-    try:
-        return pd.read_csv(REPORTS / name, **dict(kw))
-    except Exception:
-        return None
-
-
-def load_csv(name: str, **kw) -> pd.DataFrame | None:
-    mt = _mtime(name)
-    if mt is None:
-        return None
-    df = _csv(name, mt, tuple(sorted(kw.items())))
-    return None if df is None else df.copy()
-
-
-@st.cache_data(show_spinner=False)
-def _predictions(mtime: float, phase1_mtime: float | None = None) -> pd.DataFrame | None:
-    df = _csv("predictions.csv", mtime, ())
-    if df is None:
-        return None
-    df = df.copy()
-    df["timestamp_utc"] = pd.to_datetime(df["timestamp_utc"], utc=True)
-    if phase1_mtime is not None:
-        # the production model (adaptive ensemble) was back-tested in src/experiments/phase1_experiment.py on the same hours
-        p1 = _csv("phase1_predictions.csv", phase1_mtime, ())
-        choice = load_json("phase1_choice.json") or {}
-        col = choice.get("point_forecast", "ada4")
-        if p1 is not None and col in p1:
-            p1 = p1[["timestamp_utc", col]].copy()
-            p1["timestamp_utc"] = pd.to_datetime(p1["timestamp_utc"], utc=True)
-            df = df.merge(p1.rename(columns={col: "production"}), on="timestamp_utc", how="left")
-    df["time_local"] = df["timestamp_utc"].dt.tz_convert(LOCAL_TZ)
-    df["delivery_day"] = pd.to_datetime(df["delivery_day"])
-    return df.set_index("time_local")
-
-
-def load_predictions() -> pd.DataFrame | None:
-    mt = _mtime("predictions.csv")
-    return None if mt is None else _predictions(mt, _mtime("phase1_predictions.csv"))
-
-
-# --- one source of truth for the production model's numbers -------------------------------------------------------------
-def production_backtest() -> dict:
-    """Walk-forward numbers of the model in production (src/experiments/phase1_experiment.py): {'cv': {...}, 'holdout': {...}}."""
-    pm, choice = load_csv("phase1_metrics.csv"), load_json("phase1_choice.json") or {}
-    if pm is None:
-        return {}
-    g = pm[pm["model"] == choice.get("point_forecast", "ada4")].set_index("split")
-    return {sp: dict(mae=float(r["MAE"]), skill=float(r["skill_vs_naive"]), lo=float(r["skill_lo"]), hi=float(r["skill_hi"]), hours=int(r["n"]))
-            for sp, r in g.iterrows()}
-
-
-def live_excluded_days() -> set[str]:
-    """Live days left out of every live score: the forecast ran with missing recent prices (same rule as src/live_alarm.py)."""
-    days = set((load_json("live_alarm.json") or {}).get("excluded_days", []))
-    fl = load_csv("forecast_log.csv")
-    if fl is not None and "price_gap_hours" in fl:
-        days |= set(fl.loc[pd.to_numeric(fl["price_gap_hours"], errors="coerce").fillna(0) > 0, "delivery_day"].astype(str))
-    return days
-
-
-def live_record() -> dict | None:
-    """The production model's live record (forecasts logged before gate closure), hour-weighted, gap days excluded."""
-    t = load_csv("live_track_record.csv")
-    if t is None or not len(t):
-        return None
-    t["delivery_day"] = t["delivery_day"].astype(str)
-    excl = sorted(set(t["delivery_day"]) & live_excluded_days())
-    u = t[~t["delivery_day"].isin(excl)]
-    if not len(u):
-        return None
-    w = lambda c: float((u[c] * u["hours"]).sum() / u["hours"].sum())      # noqa: E731
-    out = dict(frame=u, all_days=len(t), days=len(u), excluded=excl, first=u["delivery_day"].min(), last=u["delivery_day"].max(),
-               mae=w("mae_model"), mae_naive=w("mae_naive"), bias=w("bias"), coverage=w("coverage_10_90"),
-               closer=int((u["mae_model"] < u["mae_naive"]).sum()))
-    out["skill"] = 1 - out["mae"] / out["mae_naive"]
-    if "mae_naive_w1" in u and u["mae_naive_w1"].notna().all():
-        out["mae_naive_w1"] = w("mae_naive_w1")
-    return out
+def model_notice(nd: pd.DataFrame | None) -> None:
+    """Say so when the published forecast came from the backup chain (src/fallback.py) instead of the adaptive ensemble."""
+    if nd is None or "model_used" not in nd or not len(nd):
+        return
+    used = str(nd["model_used"].iloc[0])
+    if used == "naive":
+        src = str(nd["backup_source_day"].iloc[0]) if "backup_source_day" in nd else "the newest complete day"
+        st.warning(f"Backup forecast: the models could not run, so this copies the BG prices of {src} hour by hour. "
+                   "No spike risk is shown for it.")
+    elif used == "lightgbm":
+        st.info("This forecast comes from LightGBM alone: the adaptive ensemble failed on this run.")
 
 
 def excluded_note(rec: dict) -> str:
@@ -869,10 +758,6 @@ def trust_strip() -> None:
             spark=live["frame"].sort_values("delivery_day")["mae_model"].tail(14).to_numpy(),
             help="Mean absolute error of the live forecast on the most recent delivery day with published prices. The sparkline shows the last 14 scored days.")
 
-
-def load_json(name: str) -> dict | None:
-    p = REPORTS / name
-    return json.loads(p.read_text()) if p.exists() else None
 
 
 def gen_color(name: str) -> str:
