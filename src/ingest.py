@@ -336,6 +336,7 @@ def ingest_fuels(force: bool = False) -> None:
 
 
 OILPRICE_URL = "https://api.oilpriceapi.com/v1/prices/past_month"
+OILPRICE_LATEST_URL = "https://api.oilpriceapi.com/v1/prices/latest"
 
 
 def ingest_ttf_daily(force: bool = False) -> None:
@@ -361,10 +362,19 @@ def ingest_ttf_daily(force: bool = False) -> None:
         return
     try:
         today = pd.Timestamp.now(tz="UTC")
-        r = _get(OILPRICE_URL, headers={"Authorization": f"Token {key}"},
-                 params=dict(by_code="DUTCH_TTF_EUR", interval="1d", start_date="2023-01-01",
-                             end_date=today.strftime("%Y-%m-%d")))
-        rows = r.json()["data"]["prices"]
+        auth = {"Authorization": f"Token {key}"}
+        try:
+            r = _get(OILPRICE_URL, headers=auth, params=dict(by_code="DUTCH_TTF_EUR", interval="1d", start_date="2023-01-01",
+                                                            end_date=today.strftime("%Y-%m-%d")))
+            rows = r.json()["data"]["prices"]
+        except requests.HTTPError as exc:
+            if getattr(exc.response, "status_code", None) != 402:
+                raise
+            # December 2026: the free plan no longer serves history ("Historical data requires paid access"), only the
+            # latest quote. One quote per run, dated by when it was recorded, keeps the cached series growing; from
+            # then on a day's value is its last recorded quote rather than the daily average.
+            log.warning("daily TTF history needs a paid plan: adding the latest quote only")
+            rows = [_get(OILPRICE_LATEST_URL, headers=auth, params=dict(by_code="DUTCH_TTF_EUR")).json()["data"]]
         new = pd.Series({pd.Timestamp(x["created_at"]).tz_convert("UTC").tz_localize(None).normalize(): float(x["price"])
                          for x in rows if not x.get("synthetic")}, name="ttf_eur_mwh").sort_index()
         new = new[new.index < today.tz_localize(None).normalize()]      # today's average is still incomplete
