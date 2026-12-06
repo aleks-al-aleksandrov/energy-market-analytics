@@ -823,7 +823,8 @@ Makefile, Dockerfile   one-command targets; dashboard-only container
 
 The dashboard only reads the committed files in `reports/`, so it can be hosted without the data or the models.
 On Streamlit Community Cloud point the app at `app/dashboard.py`; the lightweight `app/requirements.txt` (no torch,
-MLflow or SHAP) is picked up automatically. `requirements-lock.txt` pins the exact versions the project was tested with.
+MLflow or SHAP) is picked up automatically. `requirements-lock.txt` pins the exact versions the project was tested with; `scripts/update_lock.sh` rebuilds it with a
+resolver (see `docs/ops/quality.md`).
 
 ## Monitoring and retraining rule
 

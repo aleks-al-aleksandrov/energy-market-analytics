@@ -1,22 +1,13 @@
-# Weekly pull requests for security and version updates. Nothing merges by itself: every update runs CI first.
-# Minor and patch updates come grouped into one pull request per ecosystem (Dec 2026: twenty separate PRs in one
-# night filled the Actions cache). Major versions are left out of the groups and arrive one per pull request:
-# in Dec 2026 one group mixed python-dateutil 4, entsoe-py 1 and cachetools 8 with 52 routine updates and could
-# not be installed at all, so none of the safe updates could land either.
+# Weekly pull requests for the web app and the GitHub Actions pins. Nothing merges by itself: every update runs CI first.
+# Minor and patch updates come grouped into one pull request per ecosystem (Dec 2026: twenty separate PRs in one night
+# filled the Actions cache); major versions arrive one per pull request.
+#
+# Python is not here. Dependabot edited each pin in requirements-lock.txt on its own and never checked that the set still
+# installs together: in Dec 2026 three grouped PRs in a row failed (holidays 0.110 needs python-dateutil 4, mlflow refuses
+# cryptography 51). The lock is now rebuilt by a resolver with scripts/update_lock.sh (docs/ops/quality.md), and CI's
+# weekly pip-audit run reports any known vulnerability in a pin.
 version: 2
 updates:
-  - package-ecosystem: pip
-    directory: /
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 3
-    groups:
-      pipeline: { patterns: ["*"], update-types: ["minor", "patch"] }
-  - package-ecosystem: pip
-    directory: /app
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 3
-    groups:
-      dashboard: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
