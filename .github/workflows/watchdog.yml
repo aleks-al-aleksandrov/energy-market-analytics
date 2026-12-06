@@ -1,11 +1,11 @@
 # Dead man's switch (ADR-0003 #15): if no live forecast for tomorrow exists by about 10:30 Brussels time, open an issue.
-# Triggered by the external scheduler (docs/ops/quality.md) at 09:15 UTC; the cron is the backup for when it is not set up.
+# Triggered by the external scheduler (docs/ops/quality.md) at 09:40 UTC, after both forecast triggers; the cron is the backup for when it is not set up.
 # It reads only the repository (no secrets, no dependencies): the forecast log is the record of what was published.
 name: watchdog
 
 on:
   schedule:
-    - cron: "20 9 * * *"     # 10:20 CET in winter, 11:20 CEST in summer: both before the 12:00 gate closure
+    - cron: "45 9 * * *"     # 10:45 CET in winter (11:45 CEST in summer): after the 08:40 and 09:10 UTC forecast triggers
   workflow_dispatch:
 
 permissions:

@@ -47,3 +47,16 @@ def test_last_chance_window():
     # gate closure for 6 Dec: 5 Dec 11:00 UTC; last chance from 08:30 UTC
     assert not fallback.is_last_chance("2026-12-06", pd.Timestamp("2026-12-05 05:40", tz="UTC"))
     assert fallback.is_last_chance("2026-12-06", pd.Timestamp("2026-12-05 08:40", tz="UTC"))
+
+
+def test_load_forecast_missing_counts_the_delivery_day_only():
+    from src.predict_next_day import load_forecast_missing
+    d0, d1 = pd.Timestamp("2026-12-07 22:00", tz="UTC"), pd.Timestamp("2026-12-08 22:00", tz="UTC")
+    idx = pd.date_range(pd.Timestamp("2026-12-06 22:00", tz="UTC"), d1, freq="h", inclusive="left")
+    h = pd.DataFrame({"load_forecast": 4000.0}, index=idx)
+    assert not load_forecast_missing(h, d0, d1)
+    h.loc[idx >= d1 - pd.Timedelta(hours=1), "load_forecast"] = float("nan")      # the last hour comes with the next day
+    assert not load_forecast_missing(h, d0, d1)
+    h.loc[idx >= d0, "load_forecast"] = float("nan")
+    assert load_forecast_missing(h, d0, d1)
+    assert load_forecast_missing(h.drop(columns="load_forecast"), d0, d1)

@@ -112,6 +112,10 @@ handled and how a result can be checked.
   retry, which leaves about 2 hours before gate closure. Drop the 05:40 UTC trigger, and move or drop the GitHub backup
   crons at 04:23 and 06:23 UTC for the same reason. The cost is less protection against a slow cold start, now rare since
   the state is kept in the `pipeline-state` release. Summer timing (gate closure 10:00 UTC) has not been observed yet.
+  *Done 6 Dec 2026:* a run before the last chance (gate closure minus 150 min, 08:30 UTC in winter) that finds no load
+  forecast for D now publishes nothing and leaves the day to a later run, so an early trigger or the Monday 03:00 UTC
+  retrain can no longer lock in the weaker forecast; from the last chance a run publishes whatever it has. The GitHub
+  backup crons are now 08:53 and 09:23 UTC, and the external triggers are documented at 08:40 and 09:10 UTC.
 - **Month-end ingest bug fixed** (`src/ingest.py`). On the 28th–31st, `run_all --ingest-only` (end = today) stored the running
   month as finished (1st to today is at least 27 days), so the forecast step never downloaded it again. The live runs of
   28–30 November had **no load, wind or solar forecast for D-1 or D** at all. Now only a whole calendar month that has
@@ -185,9 +189,9 @@ handled and how a result can be checked.
   as the CSV downloads.
 - **Two live-record failures found and fixed.**
   - *Late runs:* GitHub started the 08:00 UTC daily job between 16:40 and 20:54 UTC on 27–30 November, after the 12:00 CET
-    gate closure, so 28–30 November do not count as live, and 2 December got no forecast at all. The workflow now has three
-    schedules before gate closure (04:23, 06:23, 08:53 UTC), and a guard job (`src/schedule_guard.py`) stops every run after the
-    first one that published a live forecast.
+    gate closure, so 28–30 November do not count as live, and 2 December got no forecast at all. The workflow then got three
+    schedules before gate closure (04:23, 06:23, 08:53 UTC; since 6 December 08:53 and 09:23 UTC behind the external trigger),
+    and a guard job (`src/schedule_guard.py`) stops every run after the first one that published a live forecast.
   - *Missing prices:* ENTSO-E had not published the prices for 28–30 November when the 1 December forecast ran. The newest price
     features were empty, and the forecast came out about €100/MWh too low in every hour. A recent month cached with missing
     price hours is now downloaded again, and missing recent prices are filled with the same hour of the newest day that has

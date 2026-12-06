@@ -77,8 +77,8 @@ def _raw(home: Path) -> None:
         _write(home / "data/raw/openmeteo/weather_fc_d1" / f"{name}_all.parquet", w)
 
 
-def _run(home: Path, *module_args: str, code: str | None = None) -> subprocess.CompletedProcess:
-    env = {**os.environ, "EMA_HOME": str(home), "EMA_NOW": NOW, "PYTHONHASHSEED": "0"}
+def _run(home: Path, *module_args: str, code: str | None = None, now: str = NOW) -> subprocess.CompletedProcess:
+    env = {**os.environ, "EMA_HOME": str(home), "EMA_NOW": now, "PYTHONHASHSEED": "0"}
     for k in ("GITHUB_ACTIONS", "GITHUB_RUN_ID", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
         env.pop(k, None)
     cmd = [sys.executable, "-c", code] if code else [sys.executable, "-m", *module_args]
@@ -158,3 +158,38 @@ def test_the_same_inputs_give_the_same_forecast(home, tmp_path):
     a = pd.read_csv(home / "reports/forecast_next_day.csv")[cols]
     b = pd.read_csv(other / "reports/forecast_next_day.csv")[cols]
     pd.testing.assert_frame_equal(a, b)
+
+
+EARLY = "2026-12-07T05:00:00Z"        # before the last chance (08:30 UTC in winter), like the Monday 03:00 retrain
+
+
+def _drop_load_forecast_for_d(home: Path) -> None:
+    p = home / "data/raw/entsoe/load_forecast/BG_all.parquet"
+    lf = pd.read_parquet(p)
+    lf[lf.index < pd.Timestamp("2026-12-07 22:00", tz="UTC")].to_parquet(p)       # not published yet for D
+
+
+def test_an_early_run_without_the_load_forecast_publishes_nothing_and_waits(home):
+    _drop_load_forecast_for_d(home)
+    _run(home, "src.predict_next_day", "--no-refresh", now=EARLY)
+    assert not (home / "reports/forecast_next_day.csv").exists() and not (home / "reports/forecast_log.csv").exists()
+    m = _manifest(home)
+    assert m["status"] == "ok" and "load forecast" in m["parts"][-1]["facts"]["waiting"]
+    assert "model forecast" not in _steps(home)
+
+
+def test_a_manual_early_run_can_publish_without_the_load_forecast(home):
+    _drop_load_forecast_for_d(home)
+    _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now=EARLY)
+    assert len(pd.read_csv(home / "reports/forecast_next_day.csv")) == 24
+
+
+def test_an_early_run_with_the_load_forecast_publishes(home):
+    _run(home, "src.predict_next_day", "--no-refresh", now=EARLY)
+    assert len(pd.read_csv(home / "reports/forecast_log.csv")) == 24
+
+
+def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(home):
+    _drop_load_forecast_for_d(home)
+    _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC
+    assert len(pd.read_csv(home / "reports/forecast_log.csv")) == 24
