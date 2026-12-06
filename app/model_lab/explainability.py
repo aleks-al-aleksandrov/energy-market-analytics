@@ -57,8 +57,8 @@ def render() -> None:
                     fig.add_trace(go.Scattergl(x=g["shap"], y=i + rng.uniform(-0.32, 0.32, len(g)), mode="markers",
                                                marker=dict(size=4, color=g["value_pct"], cmin=0, cmax=1, opacity=0.75,
                                                            colorscale=[[0, T.BLUE], [0.5, "#8A8A99"], [1, T.RED]],
-                                                           showscale=i == 0, colorbar=dict(title=dict(text="value", side="right"),
-                                                                                          tickvals=[0, 1], ticktext=["low", "high"])),
+                                                           showscale=i == 0, colorbar=dict(title=dict(text=T.tr("value"), side="right"),
+                                                                                          tickvals=[0, 1], ticktext=[T.tr("low"), T.tr("high")])),
                                                hovertemplate=feat + ": SHAP <b>%{x:.1f}</b><extra></extra>"))
                 fig.update_layout(hovermode="closest")
                 fig.update_yaxes(tickvals=list(range(len(order))), ticktext=list(order), showgrid=False)

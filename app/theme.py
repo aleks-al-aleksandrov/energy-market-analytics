@@ -224,6 +224,13 @@ def fig_to_df(fig: go.Figure, max_cells: int = 6000) -> pd.DataFrame | None:
 _CURRENT = {"title": "", "subtitle": "", "n": 0}
 
 
+def _category(v: str) -> str:
+    """A chart category in the viewer's language. Model feature names (price_lag48) and dates stay as they are."""
+    if "_" in v or not any(c.isalpha() for c in v):
+        return v
+    return tr(v)
+
+
 def _localize_fig(fig: go.Figure) -> None:
     """Translate the words a viewer reads in a figure (axis titles, series names, annotations, hover text)."""
     from i18n import lang
@@ -240,6 +247,10 @@ def _localize_fig(fig: go.Figure) -> None:
             t.name = tr(t.name)
         if getattr(t, "hovertemplate", None):
             t.hovertemplate = tr(t.hovertemplate)
+        for axis in ("x", "y"):            # category labels (bar and box charts): words are translated, feature names stay
+            vals = getattr(t, axis, None)
+            if vals is not None and len(vals) and all(isinstance(v, str) for v in vals):
+                setattr(t, axis, [_category(v) for v in vals])
         if t.type == "heatmap" and getattr(t, "colorbar", None) and t.colorbar.title and t.colorbar.title.text:
             t.colorbar.title.text = tr(t.colorbar.title.text)
     for a in fig.layout.annotations:

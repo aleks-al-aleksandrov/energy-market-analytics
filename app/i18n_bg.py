@@ -1866,3 +1866,37 @@ BG.update({
     "<b>Not shown.</b> On CV hours flagged at 10 % or more that did spike, the surge price was €{} off against €{} for the forecast: barely better. On flagged hours that stayed ordinary it was €{} too high. In August to October and in November it was worse than the forecast even on the hours that spiked (€{} vs €{}; €{} vs €{}, reported only). A second price that is often far too high would invite wrong trades, so the spike probability stays the signal.":
         "<b>Не се показва.</b> В часовете от кръстосаната проверка с вероятност 10 % или повече, в които наистина имаше скок, цената за скок се отклони с €{0} срещу €{1} за прогнозата: почти без подобрение. В отбелязаните часове, които останаха обикновени, тя беше с €{2} по-висока. През август–октомври и през ноември беше по-лоша от прогнозата дори в часовете със скок (€{3} срещу €{4}; €{5} срещу €{6}, само за информация). Втора цена, която често е твърде висока, би подтикнала към грешни сделки, затова сигналът остава вероятността за скок.",
 })
+
+# chart category labels (bar and box charts), translated since December 2026
+BG.update({
+    "50/50 blend": "Комбинация 50/50",
+    "LightGBM (baseline)": "LightGBM (базов)",
+    "No weather": "Без данни за времето",
+    "Oracle (observed)": "Оракул (наблюдавано)",
+    "Realistic (D-1)": "Реалистично (D-1)",
+    "Ridge + tree": "Ridge + дърво",
+    "all fuel features (11)": "всички горивни признаци (11)",
+    "calendar": "календар",
+    "daily TTF (3)": "дневен TTF (3)",
+    "daily TTF + Brent + carbon": "дневен TTF + Brent + въглерод",
+    "daily TTF scale-free (2)": "дневен TTF без мащаб (2)",
+    "dow": "ден от седмицата",
+    "expanding": "разширяващ се прозорец",
+    "flows": "потоци",
+    "guarded switch": "защитено превключване",
+    "level + shape": "ниво + форма",
+    "levels only": "само нива",
+    "monthly gas + Brent + carbon (8)": "месечен газ + Brent + въглерод (8)",
+    "monthly gas only": "само месечен газ",
+    "neighbours": "съседи",
+    "prediction": "прогноза",
+    "price lags": "минали цени",
+    "raw band": "некалибриран диапазон",
+    "recency-weighted": "с повече тегло на скорошните данни",
+    "regional": "регионални",
+    "scale-free changes only": "само промени без мащаб",
+    "system forecasts": "системни прогнози",
+    "weather": "време",
+    "value": "стойност",
+    "optimum {}": "оптимум {0}",
+})
