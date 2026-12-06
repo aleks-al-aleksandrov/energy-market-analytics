@@ -74,7 +74,8 @@ def render() -> None:
             ("band_tail_choice.json", "Band scaled by volatility, upper-tail anchor", lambda j: "rejected" if j["band"] == "production" else f"adopted: {j['band']}", "rule"),
             ("surge_training_choice.json", "Training aimed at surges (recency, two-step model)", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule"),
             ("gas_choice.json", "Gas flows from ENTSOG (demand, storage)", lambda j: f"stage 1 passed ({'surge' if j.get('surge_rule') else 'point'} rule)" if j.get("passed") else "rejected", "rule"),
-            ("spike_calibration_choice.json", "Spike probability without class weights", lambda j: "adopted" if j.get("adopted") else "rejected", "rule")]
+            ("spike_calibration_choice.json", "Spike probability without class weights", lambda j: "adopted" if j.get("adopted") else "rejected", "rule"),
+            ("surge_recal_choice.json", "Recalibrating the top of the forecast", lambda j: "rejected" if not j.get("winner") else f"stage 1 passed: {j['winner']}", "rule")]
     rows = []
     for fn, name, res, rule_key in _dec:
         j = T.load_json(fn)

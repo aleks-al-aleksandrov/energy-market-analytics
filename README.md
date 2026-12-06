@@ -246,6 +246,17 @@ handled and how a result can be checked.
   October. A two-step model (a level-adjusted surge model trained on surge hours, blended in by a calibrated surge
   probability) cut the surge-hour error by €4.8 (97.9 → 93.1), but not significantly (p 0.40), and cost €0.73 on all hours.
   Production is unchanged. A three-month smoke run checked the code before the full run; the rule was not changed.
+- **Recalibrating the top of the forecast, pre-registered, tested and rejected** (6 Dec 2026,
+  `src/experiments/surge_recal_experiment.py`, [registration](docs/experiments/2026-12-surge-recalibration.md)). When the
+  ensemble forecasts a high price, the actual is higher still (CV: top 1 % of forecasts €387 vs actual €419), so two
+  monotone layers on the forecast were tested, each fitted on earlier months only: an isotonic fit, and a lift above the
+  forecast's 90th percentile. Same surge rule as above. On CV neither passed: isotonic −€1.2 on surge hours (p 0.48) and
+  +€0.18 overall; the tail lift −€0.5 (p 0.80), +€0.10 overall. Production is unchanged. Reported only: in Aug–Oct 2026 the
+  tail lift cut the surge-hour error by €6.2, but those months were inspected before and cannot decide. Why the gain is
+  small: on hours where the forecast itself is in its top 5 %, the bias is only about −€14; most of the −€77 on surge
+  hours comes from surges the forecast did not see coming, which a recalibration cannot fix. The largest live surge factor
+  found so far is the missing load forecast in early runs (CV surge-hour error €130 without it vs €90 with it), which the
+  wait rule of PR #44 removes.
 - **ENTSOG gas flows** (`src/entsog.py`): Bulgartransgaz daily physical flows from the public ENTSOG API (national demand,
   Chiren storage, TurkStream, Serbia, Greece, IGB), cached from Dec 2022 and refreshed in the daily run. A gas day is first
   published around 10:00–12:30 CET the next day and revised for days, so every new or revised value is logged with its
