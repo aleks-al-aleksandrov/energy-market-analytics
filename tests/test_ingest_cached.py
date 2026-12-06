@@ -6,6 +6,15 @@ from src import ingest
 
 def _no_sleep(monkeypatch):
     monkeypatch.setattr(ingest.time, "sleep", lambda s: None)
+    try:
+        import entsoe.exceptions  # noqa: F401
+    except ImportError:          # the light CI install has no entsoe-py: give cached() the one name it imports
+        import sys
+        import types
+        exc = types.ModuleType("entsoe.exceptions")
+        exc.NoMatchingDataError = type("NoMatchingDataError", (Exception,), {})
+        monkeypatch.setitem(sys.modules, "entsoe", types.ModuleType("entsoe"))
+        monkeypatch.setitem(sys.modules, "entsoe.exceptions", exc)
 
 
 def test_empty_reply_every_attempt_is_stored_as_no_data(tmp_path, monkeypatch):
