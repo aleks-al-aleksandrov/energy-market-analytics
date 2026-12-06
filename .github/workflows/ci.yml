@@ -9,6 +9,8 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  schedule:
+    - cron: "17 7 * * 2"   # weekly, so a vulnerability published in a pinned package or an upstream break shows up on an idle week
 
 permissions:
   contents: read

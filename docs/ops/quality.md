@@ -56,6 +56,21 @@ failure issue quotes it.
   `python -m src.experiments.harness --register NAME --doc docs/experiments/x.md --study src/experiments/x.py --results ...`.
 * Studies can use `src.wfcache.cached_walk_forward` to skip refits when nothing changed (`EMA_WF_CACHE=0` turns it off).
 
+## Updating Python dependencies
+
+`requirements-lock.txt` is built by a resolver (uv), so every pin in it installs together on Linux, Windows and macOS.
+Dependabot does not touch it: it changed one pin at a time and three grouped PRs in a row could not be installed.
+
+* `scripts/update_lock.sh -P <package>` upgrades one package, plus whatever it needs. Use it for a security fix.
+* `scripts/update_lock.sh --upgrade` takes the newest versions that install together. Review the diff for major versions
+  (for example `entsoe-py`, which the daily download depends on) and upgrade those one at a time instead if any appear.
+* `scripts/update_lock.sh` with no option keeps every pin and only adds or drops what a change to `requirements.txt` or
+  `app/requirements.txt` needs.
+
+Then run the tests and open a pull request. CI's `pipeline-deps` job installs the pipeline from the new lock on Linux and
+imports every module; `security` audits each pin. CI also runs weekly, so a newly published vulnerability in a pin fails
+that run (GitHub emails the owner). The web app and the Actions pins still get weekly Dependabot pull requests.
+
 ## Size of the repository (ADR-0003 #7)
 
 Measured on 5 Dec 2026: `.git` 70 MB (32 MB packed), `reports/` 25 MB in 134 files. The weekly rewrite of
