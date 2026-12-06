@@ -38,6 +38,8 @@ def _args(argv: list[str] | None) -> argparse.Namespace:
     ap.add_argument("--date", help="delivery day (default: tomorrow)")
     ap.add_argument("--no-refresh", action="store_true", help="use cached data only (also skips the network-only steps)")
     ap.add_argument("--resume", action="store_true", help="skip extra steps already done for this delivery day")
+    ap.add_argument("--no-wait", action="store_true",
+                    help="publish now even if ENTSO-E's load forecast for the day is not out yet (manual and offline runs)")
     return ap.parse_args(argv)
 
 
@@ -64,6 +66,19 @@ def _hourly(d_start: pd.Timestamp, d_end: pd.Timestamp, strict: bool) -> pd.Data
     h, _, _ = build_hourly(end=d_end + pd.Timedelta(hours=1))
     validate.run(h[h.index < d_start], strict=strict, max_age_days=3)       # history up to D-1 must be healthy
     return h[h.index < d_end]
+
+
+def load_forecast_missing(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp) -> bool:
+    """Is ENTSO-E's load forecast for the delivery day not out yet?  True when most of its hours are missing.
+
+    It is published in the morning of D-1: missing in every fetch at or before 05:52 UTC and present in every fetch from
+    08:50 UTC (docs/experiments/2026-12-live-res-forecast.md). The model loses about EUR 2.56/MWh of accuracy without it.
+    The last hour of the day (00:00-01:00 Sofia time on D+1) always comes with the next day, so one missing hour is normal.
+    """
+    if "load_forecast" not in h:
+        return True
+    lf = h.loc[(h.index >= d_start) & (h.index < d_end), "load_forecast"]
+    return bool(lf.isna().sum() * 2 > max(len(lf), 1))
 
 
 def _market_recent(h: pd.DataFrame, d_start: pd.Timestamp) -> None:
@@ -195,7 +210,7 @@ def _github(manifest: dict, **outputs: Any) -> None:
 
 
 # ------------------------------------------------------------------------------------------------------------------ main
-def main(argv: list[str] | None = None) -> pd.DataFrame:
+def main(argv: list[str] | None = None) -> pd.DataFrame | None:
     a = _args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -219,6 +234,17 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
         bundle = None
         run.note(inputs_validated=False)
     assert h is not None                     # a required step either returns or raises
+
+    # Too early: without ENTSO-E's load forecast for D the model is about EUR 2.56/MWh worse, and the first published live
+    # forecast is the one that counts (the schedule guard stops every later run). So an early run (the Monday 03:00 retrain,
+    # an early trigger) publishes nothing and leaves the day to a later run; from the last chance on, it publishes anyway.
+    if not (last_chance or a.no_wait) and load_forecast_missing(h, d_start, d_end):
+        run.note(waiting="ENTSO-E load forecast for the delivery day not published yet; a later run publishes")
+        manifest = run.finish()
+        _github(manifest, waiting="true", models_changed=str(bool(registry.SAVED)).lower(), run_status=manifest["status"])
+        log.warning("load forecast for %s not out yet: nothing published, a later run (by the last chance at the latest) "
+                    "publishes the forecast", day.date())
+        return None
 
     actual = h.loc[(h.index >= d_start), TARGET].copy() if TARGET in h else None
     run.step("recent market prices", _market_recent, h, d_start, skippable=False)

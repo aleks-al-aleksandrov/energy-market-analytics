@@ -7,9 +7,10 @@ What changed for the person who runs this project, and the few steps only the ow
 
 1. **Watchdog in the external scheduler.** In cron-job.org (the same account that triggers the forecast,
    [external-trigger.md](external-trigger.md)), add a job that calls the `workflow_dispatch` API of `watchdog.yml` at
-   **09:15 UTC** every day, with the same token setup as the forecast trigger. The workflow's own cron (09:20 UTC) is the
+   **09:40 UTC** every day, with the same token setup as the forecast trigger. The workflow's own cron (09:45 UTC) is the
    backup. If tomorrow has no complete live forecast by then, it opens an issue "No live forecast for YYYY-MM-DD yet".
-   09:15 UTC is 10:15 CET in winter and 11:15 CEST in summer, before the 12:00 gate closure in both.
+   09:40 UTC comes after both forecast triggers (08:40 and 09:10 UTC) and is 10:40 CET in winter, 80 minutes before the 12:00
+   gate closure. In summer (11:40 CEST) that leaves only 20 minutes: move it earlier when the clocks change.
 2. **Optional dead man's switch.** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
    2 hours). Store its ping URL as the repository secret `HEALTHCHECK_URL`. The daily run pings it on success and calls
    `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub runs nothing at all.
@@ -41,6 +42,9 @@ failure issue quotes it.
 * **`IntegrityError` on a model file.** Its hash is not in `reports/state_checksums.json`. On the runner, this means the
   restored cache or release does not match what git recorded. A retrain fixes it (dispatch with `retrain`). Locally, run
   `git pull` then `python -m src.sync_state`, or trust a file you made yourself: `python -m src.registry --trust <path>`.
+* **A run that published nothing** (manifest fact `waiting`, step output `waiting=true`). It ran before the last chance and
+  ENTSO-E's load forecast for tomorrow was not out yet, so it left the day to a later run. Normal for the Monday 03:00 UTC
+  retrain and any trigger before about 08:50 UTC. Publish at once anyway: dispatch with `force`.
 * **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. Close the issue once the cause is fixed.
   The next miss opens a new one.
 * **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class

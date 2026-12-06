@@ -14,8 +14,14 @@ guard job stops every run after the first one that published tomorrow's live for
 
 ## 2. Create the jobs (cron-job.org, free account)
 
-Create **two** jobs with the same request, at **05:40** and **08:40 UTC** (06:40 and 09:40 CET in winter). A normal run takes
-about 11 minutes; the second job is a retry with two hours to spare before the 11:00 UTC gate closure.
+Create **two** jobs with the same request, at **08:40** and **09:10 UTC** (09:40 and 10:10 CET in winter). A normal run takes
+about 11 minutes; the second job is a retry with about 1 h 50 min to spare before the 11:00 UTC gate closure.
+
+Why not earlier: ENTSO-E publishes Bulgaria's load forecast for tomorrow in the morning (missing in every fetch up to 05:52 UTC,
+present from 08:50 UTC; docs/experiments/2026-12-live-res-forecast.md), and the model is about EUR 2.56/MWh worse without it.
+A run before the last chance (08:30 UTC in winter) that finds it missing publishes nothing and leaves the day to a later run;
+from the last chance on, a run publishes whatever it has. An earlier trigger is therefore harmless but useless.
+The watchdog job (docs/ops/quality.md) runs at 09:40 UTC, after both.
 
 | Field | Value |
 |---|---|
@@ -33,7 +39,7 @@ GitHub answers `204 No Content` when the run was created. Check under Actions th
 ## 3. Manual runs
 
 * Normal: `gh workflow run next_day_forecast.yml --ref main` (stops at the guard if tomorrow's live forecast exists).
-* Force a new forecast: add `-f force=true`. Retrain first: add `-f retrain=true`.
+* Force a new forecast, at once even without the load forecast: add `-f force=true`. Retrain first: add `-f retrain=true`.
 
 ## Fallback without a third party
 
