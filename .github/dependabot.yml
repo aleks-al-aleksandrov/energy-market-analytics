@@ -1,28 +1,31 @@
 # Weekly pull requests for security and version updates. Nothing merges by itself: every update runs CI first.
-# Grouped into one pull request per ecosystem (Dec 2026: twenty separate PRs in one night filled the Actions cache).
+# Minor and patch updates come grouped into one pull request per ecosystem (Dec 2026: twenty separate PRs in one
+# night filled the Actions cache). Major versions are left out of the groups and arrive one per pull request:
+# in Dec 2026 one group mixed python-dateutil 4, entsoe-py 1 and cachetools 8 with 52 routine updates and could
+# not be installed at all, so none of the safe updates could land either.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     groups:
-      pipeline: { patterns: ["*"] }
+      pipeline: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: pip
     directory: /app
     schedule: { interval: weekly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     groups:
-      dashboard: { patterns: ["*"] }
+      dashboard: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     groups:
-      web: { patterns: ["*"] }
+      web: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     groups:
-      actions: { patterns: ["*"] }
+      actions: { patterns: ["*"], update-types: ["minor", "patch"] }
