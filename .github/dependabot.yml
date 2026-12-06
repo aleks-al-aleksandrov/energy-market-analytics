@@ -3,6 +3,9 @@
 # night filled the Actions cache). Major versions are left out of the groups and arrive one per pull request:
 # in Dec 2026 one group mixed python-dateutil 4, entsoe-py 1 and cachetools 8 with 52 routine updates and could
 # not be installed at all, so none of the safe updates could land either.
+# For pip the group filter alone did not hold majors back (the next group still carried entsoe-py 1.0, python-dateutil 4
+# and cryptography 51, which mlflow refuses), so the pip entries ignore major versions outright: those are updated by
+# hand, one at a time, with the daily pipeline tested. CI's pip-audit still flags any known vulnerability in a pin.
 version: 2
 updates:
   - package-ecosystem: pip
@@ -11,12 +14,18 @@ updates:
     open-pull-requests-limit: 3
     groups:
       pipeline: { patterns: ["*"], update-types: ["minor", "patch"] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: pip
     directory: /app
     schedule: { interval: weekly }
     open-pull-requests-limit: 3
     groups:
       dashboard: { patterns: ["*"], update-types: ["minor", "patch"] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
