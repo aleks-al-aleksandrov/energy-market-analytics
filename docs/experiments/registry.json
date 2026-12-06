@@ -116,6 +116,23 @@
         "study_sha256": "3809c1b7392a2a91",
         "commit": "8750f187da07"
       }
+    },
+    {
+      "name": "surge-recalibration",
+      "doc": "docs/experiments/2026-12-surge-recalibration.md",
+      "study": "src/experiments/surge_recal_experiment.py",
+      "results": [
+        "reports/surge_recal.csv",
+        "reports/surge_recal_fits.csv",
+        "reports/surge_recal_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-06T20:19:44+00:00",
+      "fingerprint": {
+        "doc_sha256": "c2f13195cd0ed9aa",
+        "study_sha256": "888d1ea1d249a1eb",
+        "commit": "d5647f5a22bb"
+      }
     }
   ]
 }
