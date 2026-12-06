@@ -1,0 +1,37 @@
+{
+  "about": "SHA-256 of every model file the pipeline wrote (src/registry.py, ADR-0003); a file is loaded only if its hash is listed here",
+  "files": {
+    "models/final_models.joblib": [
+      {
+        "bytes": 8332023,
+        "note": "upgraded to schema 2",
+        "recorded_utc": "2026-12-06T05:52:20+00:00",
+        "sha256": "eadcac69a341fa10c7efd61f7098d230e27e5c829070178a01a2d8bdcad15240"
+      },
+      {
+        "bytes": 8334576,
+        "first_use": true,
+        "note": "first use",
+        "recorded_utc": "2026-12-06T05:49:18+00:00",
+        "sha256": "a01d058119e8e074bbbdd2a3c4ea0c57669848f4c8c6fd62e3a41b66b4b97533"
+      }
+    ],
+    "models/quarter_shape.joblib": [
+      {
+        "bytes": 1137810,
+        "first_use": true,
+        "note": "first use",
+        "recorded_utc": "2026-12-06T05:52:23+00:00",
+        "sha256": "f9ec3ac846499d1346230e3c2a4d266d14c90a147877c86e27c15c1269db82e9"
+      }
+    ],
+    "models/shadow_models.joblib": [
+      {
+        "bytes": 4558999,
+        "note": "shadow models, trained until 2026-12-02",
+        "recorded_utc": "2026-12-06T05:52:36+00:00",
+        "sha256": "288e77352876361c143e29a03ae8708c0ef3695fe337b3623673fcd9cf8358bc"
+      }
+    ]
+  }
+}

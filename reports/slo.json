@@ -1,0 +1,17 @@
+{
+  "target": 0.98,
+  "window_days": 30,
+  "rule": "live forecast complete by gate closure minus 30 min (11:30 Brussels on D-1)",
+  "days": 30,
+  "met": 25,
+  "share": 0.8333,
+  "status": "missed",
+  "missed_days": [
+    "2026-11-28",
+    "2026-11-29",
+    "2026-11-30",
+    "2026-12-02",
+    "2026-12-04"
+  ],
+  "as_of_utc": "2026-12-06T05:52+00:00"
+}

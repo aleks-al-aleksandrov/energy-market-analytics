@@ -107,3 +107,30 @@ def test_a_stored_month_with_a_missing_tail_is_found():
     full = pd.date_range("2026-10-31 22:00", "2026-11-30 21:00", freq="h", tz="UTC")
     assert not ingest.truncated(pd.DataFrame({"v": 1.0}, index=full), e)
     assert not ingest.truncated(pd.DataFrame(), e)                                       # "no data" stays as it is
+
+
+def test_ttf_falls_back_to_latest_quote_when_history_needs_payment(tmp_path, monkeypatch):
+    import requests
+
+    _no_sleep(monkeypatch)
+    monkeypatch.setattr(ingest.C, "DATA_RAW", tmp_path)
+    monkeypatch.setenv("OILPRICE_API_KEY", "test-key")
+    monkeypatch.setattr(ingest, "load_dotenv", lambda *a, **k: None, raising=False)
+    import dotenv
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: None)
+
+    def fake_get(url, **kw):
+        r = requests.Response()
+        r.url = url
+        if url == ingest.OILPRICE_URL:
+            r.status_code = 402
+            r._content = b'{"error": "Historical data requires paid access"}'
+            r.raise_for_status()
+        r.status_code = 200
+        r._content = b'{"data": {"price": 80.88, "created_at": "2026-12-04T17:03:08Z"}}'
+        return r
+
+    monkeypatch.setattr(ingest, "_get", fake_get)
+    ingest.ingest_ttf_daily(force=True)
+    s = pd.read_parquet(tmp_path / "fuels" / "ttf_daily.parquet").iloc[:, 0]
+    assert s.to_dict() == {pd.Timestamp("2026-12-04"): 80.88}

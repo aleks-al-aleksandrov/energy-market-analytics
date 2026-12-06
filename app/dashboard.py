@@ -1,11 +1,15 @@
 """Dashboard entry point:  streamlit run app/dashboard.py"""
 from __future__ import annotations
 
+import importlib
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+# Streamlit Cloud pulls new commits into the running process; Python caches each folder's file list, so a module added by
+# the update (e.g. src/readmodels.py) raised ModuleNotFoundError until a reboot. Re-reading the folders costs microseconds.
+importlib.invalidate_caches()
 
 import auth
 import streamlit as st

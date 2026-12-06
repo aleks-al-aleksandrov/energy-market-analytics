@@ -1,0 +1,28 @@
+{
+  "counted_days": 1,
+  "decision_days": 60,
+  "final": false,
+  "first_day": "2026-12-06",
+  "last_day": "2026-12-06",
+  "mix": {
+    "against": "production",
+    "mae": 46.674,
+    "mae_ref": 47.901,
+    "surge_mae": 100.98,
+    "surge_mae_ref": 102.88,
+    "surge_dm_p": null,
+    "mae_dm_p": null,
+    "outcome": "collecting"
+  },
+  "gas_lgbm": {
+    "against": "lgbm",
+    "mae": 52.935,
+    "mae_ref": 54.011,
+    "surge_mae": 99.6,
+    "surge_mae_ref": 93.71,
+    "surge_dm_p": null,
+    "mae_dm_p": null,
+    "outcome": "collecting"
+  },
+  "logging_since": "2026-12-06"
+}
