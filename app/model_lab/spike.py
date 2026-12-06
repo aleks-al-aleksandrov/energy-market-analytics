@@ -41,7 +41,7 @@ def render() -> None:
                 b = ct.loc[ct.cost.idxmin()]
                 fig = go.Figure(go.Scatter(x=ct["threshold"], y=ct["cost"], line=dict(color=T.UP, width=2.4), fill="tozeroy",
                                            fillcolor=T.rgba(T.UP, .06), hovertemplate="threshold %{x:.2f} · cost <b>%{y:,.0f}</b><extra></extra>"))
-                fig.add_trace(go.Scatter(x=[b.threshold], y=[b.cost], mode="markers+text", text=[f"  optimum {b.threshold:.2f}"],
+                fig.add_trace(go.Scatter(x=[b.threshold], y=[b.cost], mode="markers+text", text=["  " + T.tr(f"optimum {b.threshold:.2f}")],
                                          textposition="middle right", textfont=dict(color=T.TEXT, size=11),
                                          marker=dict(size=13, color=T.ACCENT, line=dict(color=T.SURFACE, width=2)), hoverinfo="skip"))
                 fig.update_layout(hovermode="closest")
