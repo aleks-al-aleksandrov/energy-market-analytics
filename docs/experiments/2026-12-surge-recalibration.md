@@ -66,3 +66,17 @@ Both are a monotone layer on the production ensemble's output `f` (`ada4`). No m
 - Overall bias and skill, surge-hour bias and skill, the fitted `b` per month (`tail`).
 - Holdout Aug - Oct 2026 and the October surge (looked at many times before, so not an untouched test).
 - The live record stays the clean test: an adopted layer is judged there after about 30 live days.
+
+## Result (added after the run, 6 December 2026)
+Stage 1 on `reports/phase1_predictions.csv` (`ada4`), CV Jul 2024 - Jul 2026 (`reports/surge_recal.csv`,
+`reports/surge_recal_choice.json`):
+
+| Variant | Overall MAE | Surge-hour MAE | Surge-hour bias | DM p (surge hours) | Passes |
+|---|---|---|---|---|---|
+| `base` | 21.35 | 91.69 | −77.0 | — | — |
+| `iso` | 21.52 (+0.18) | 90.51 (−1.19) | −70.4 | 0.48 | no (all three parts fail) |
+| `tail` | 21.44 (+0.10) | 91.22 (−0.47) | −73.3 | 0.80 | no (surge gain and p fail) |
+
+**None passed; production is unchanged; stage 2 is not run.** Reported only: in the holdout Aug - Oct 2026 `tail` cut the
+surge-hour error by €6.2 (p 0.005) for +€0.17 overall, and by €7.9 in October; those months were inspected before, so
+they cannot decide. The fitted slope `b` fell slowly from about 0.16 to 0.14 over 2026 (`reports/surge_recal_fits.csv`).

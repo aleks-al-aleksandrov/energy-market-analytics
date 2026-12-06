@@ -1,0 +1,30 @@
+{
+  "winner": null,
+  "passing": [],
+  "stage": "stage 1 (production ensemble CV predictions)",
+  "next_step": "production unchanged",
+  "rule": "CV surge-hour MAE at least 2.0 EUR/MWh lower than base, Diebold-Mariano p < 0.05 on those hours, and overall CV MAE at most 0.1 EUR/MWh worse; lowest CV surge-hour MAE wins",
+  "predictions": "phase1_predictions.csv:ada4",
+  "cv_months": "2024-07..2026-07",
+  "preregistration": "docs/experiments/2026-12-surge-recalibration.md",
+  "cv": {
+    "base": {
+      "mae": 21.345,
+      "surge_mae": 91.69,
+      "surge_bias": -77.01,
+      "surge_dm_p": null
+    },
+    "iso": {
+      "mae": 21.522,
+      "surge_mae": 90.5,
+      "surge_bias": -70.36,
+      "surge_dm_p": 0.4782
+    },
+    "tail": {
+      "mae": 21.44,
+      "surge_mae": 91.22,
+      "surge_bias": -73.33,
+      "surge_dm_p": 0.7998
+    }
+  }
+}
