@@ -16,7 +16,7 @@ import pandas as pd
 from src import battery as B
 from src import config as C
 from src.evaluate import error_by, mae, summarise, test_months, walk_forward
-from src.features import FEATURE_GROUPS, OPTIONAL_GROUPS, TARGET, build_features, default_excluded_groups, feature_columns
+from src.features import FEATURE_GROUPS, OPTIONAL_GROUPS, TARGET, default_excluded_groups, feature_columns
 from src.models import LevelAdjusted, Naive, make_lgbm, make_ridge
 
 log = logging.getLogger("run_all")
@@ -133,7 +133,8 @@ def main() -> None:
     from src.fuels import export_report
     export_report()
 
-    f = build_features(hourly)
+    from src.res_proxy import production_features
+    f = production_features(hourly)      # wind/solar from the weather forecast (published after gate closure otherwise)
     f.to_parquet(C.DATA_PROCESSED / "features.parquet")
     (C.REPORTS / "feature_groups.json").write_text(json.dumps(FEATURE_GROUPS, indent=2))
 

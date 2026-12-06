@@ -99,6 +99,23 @@
         "commit": "1c373f5",
         "note": "backfilled on 2026-12-05 from the git history of the doc"
       }
+    },
+    {
+      "name": "live-res-forecast",
+      "doc": "docs/experiments/2026-12-live-res-forecast.md",
+      "study": "src/experiments/live_res_forecast.py",
+      "results": [
+        "reports/live_res_forecast.csv",
+        "reports/live_res_forecast_members.csv",
+        "reports/live_res_forecast_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-05T15:47:45+00:00",
+      "fingerprint": {
+        "doc_sha256": "c51f2a725a6afbe8",
+        "study_sha256": "3809c1b7392a2a91",
+        "commit": "8750f187da07"
+      }
     }
   ]
 }

@@ -86,6 +86,29 @@ def test_get_does_not_retry_auth_or_payment_errors(monkeypatch):
     assert len(calls) == 1
 
 
+def test_a_month_is_complete_only_when_whole_and_over():
+    tz = "Europe/Sofia"
+    nov1, dec1 = pd.Timestamp("2026-11-01", tz=tz), pd.Timestamp("2026-12-01", tz=tz)
+    nov28 = pd.Timestamp("2026-11-28", tz=tz)
+    # run_all --ingest-only on 28 November: the chunk is 1-28 November (27 days), the month is still running
+    assert not ingest.whole_month(nov1, nov28, today=nov28)
+    # the forecast step on the same day asks up to 1 December: not over yet either
+    assert not ingest.whole_month(nov1, dec1, today=nov28)
+    assert ingest.whole_month(nov1, dec1, today=dec1)
+    # February has 28 days; a chunk that starts mid-month is never final
+    assert ingest.whole_month(pd.Timestamp("2026-02-01", tz=tz), pd.Timestamp("2026-03-01", tz=tz), today=dec1)
+    assert not ingest.whole_month(pd.Timestamp("2026-10-03", tz=tz), nov1, today=dec1)
+
+
+def test_a_stored_month_with_a_missing_tail_is_found():
+    e = pd.Timestamp("2026-12-01", tz="Europe/Sofia")
+    idx = pd.date_range("2026-10-31 22:00", "2026-11-27 21:00", freq="h", tz="UTC")     # stops at the end of 27 November
+    assert ingest.truncated(pd.DataFrame({"v": 1.0}, index=idx), e)
+    full = pd.date_range("2026-10-31 22:00", "2026-11-30 21:00", freq="h", tz="UTC")
+    assert not ingest.truncated(pd.DataFrame({"v": 1.0}, index=full), e)
+    assert not ingest.truncated(pd.DataFrame(), e)                                       # "no data" stays as it is
+
+
 def test_ttf_falls_back_to_latest_quote_when_history_needs_payment(tmp_path, monkeypatch):
     import requests
 

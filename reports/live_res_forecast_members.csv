@@ -1,0 +1,145 @@
+window,candidate,member,scenario,mae,bias
+CV Jul 2024 - Jul 2026,keep,lightgbm,asis,22.4801,0.0768
+CV Jul 2024 - Jul 2026,keep,lightgbm,live,26.2909,-1.2847
+CV Jul 2024 - Jul 2026,keep,lightgbm,live_noload,29.197,-18.1679
+CV Jul 2024 - Jul 2026,keep,ridge,asis,24.12,1.4476
+CV Jul 2024 - Jul 2026,keep,ridge,live,25.2708,-0.4831
+CV Jul 2024 - Jul 2026,keep,ridge,live_noload,25.8768,-2.4142
+CV Jul 2024 - Jul 2026,keep,level,asis,23.2485,1.4709
+CV Jul 2024 - Jul 2026,keep,level,live,28.3967,-1.0084
+CV Jul 2024 - Jul 2026,keep,level,live_noload,28.2752,-11.0734
+CV Jul 2024 - Jul 2026,keep,lear,asis,21.613,-3.1825
+CV Jul 2024 - Jul 2026,keep,lear,live,27.0944,9.8092
+CV Jul 2024 - Jul 2026,keep,lear,live_noload,27.0134,-1.5402
+CV Jul 2024 - Jul 2026,no_ws,lightgbm,asis,22.6906,0.7555
+CV Jul 2024 - Jul 2026,no_ws,lightgbm,live,22.7281,0.6393
+CV Jul 2024 - Jul 2026,no_ws,lightgbm,live_noload,23.4858,-7.4242
+CV Jul 2024 - Jul 2026,no_ws,ridge,asis,24.2064,1.1168
+CV Jul 2024 - Jul 2026,no_ws,ridge,live,24.33,1.2632
+CV Jul 2024 - Jul 2026,no_ws,ridge,live_noload,26.4591,-2.8584
+CV Jul 2024 - Jul 2026,no_ws,level,asis,23.5216,2.0859
+CV Jul 2024 - Jul 2026,no_ws,level,live,23.534,2.0054
+CV Jul 2024 - Jul 2026,no_ws,level,live_noload,23.449,-4.2004
+CV Jul 2024 - Jul 2026,no_ws,lear,asis,22.1335,-2.2898
+CV Jul 2024 - Jul 2026,no_ws,lear,live,22.159,-1.5997
+CV Jul 2024 - Jul 2026,no_ws,lear,live_noload,24.0749,-4.0413
+CV Jul 2024 - Jul 2026,lag_ws,lightgbm,asis,22.6346,0.6604
+CV Jul 2024 - Jul 2026,lag_ws,lightgbm,live,22.6567,0.6485
+CV Jul 2024 - Jul 2026,lag_ws,lightgbm,live_noload,24.6944,-8.8438
+CV Jul 2024 - Jul 2026,lag_ws,ridge,asis,24.1213,1.4983
+CV Jul 2024 - Jul 2026,lag_ws,ridge,live,24.2211,1.5459
+CV Jul 2024 - Jul 2026,lag_ws,ridge,live_noload,26.0016,-4.4605
+CV Jul 2024 - Jul 2026,lag_ws,level,asis,23.3693,2.1272
+CV Jul 2024 - Jul 2026,lag_ws,level,live,23.4183,2.3538
+CV Jul 2024 - Jul 2026,lag_ws,level,live_noload,26.6097,-6.2276
+CV Jul 2024 - Jul 2026,lag_ws,lear,asis,22.1577,-3.1257
+CV Jul 2024 - Jul 2026,lag_ws,lear,live,22.1529,-2.8023
+CV Jul 2024 - Jul 2026,lag_ws,lear,live_noload,23.6825,-2.2775
+CV Jul 2024 - Jul 2026,wx_ws,lightgbm,asis,22.4928,0.1939
+CV Jul 2024 - Jul 2026,wx_ws,lightgbm,live,22.51,-0.0629
+CV Jul 2024 - Jul 2026,wx_ws,lightgbm,live_noload,25.3473,-11.4089
+CV Jul 2024 - Jul 2026,wx_ws,ridge,asis,24.0977,1.1576
+CV Jul 2024 - Jul 2026,wx_ws,ridge,live,24.143,1.1127
+CV Jul 2024 - Jul 2026,wx_ws,ridge,live_noload,27.2761,-10.3886
+CV Jul 2024 - Jul 2026,wx_ws,level,asis,23.2764,1.3058
+CV Jul 2024 - Jul 2026,wx_ws,level,live,23.2605,1.2716
+CV Jul 2024 - Jul 2026,wx_ws,level,live_noload,27.6865,-7.5354
+CV Jul 2024 - Jul 2026,wx_ws,lear,asis,21.5788,-2.6285
+CV Jul 2024 - Jul 2026,wx_ws,lear,live,21.7597,-0.7855
+CV Jul 2024 - Jul 2026,wx_ws,lear,live_noload,28.1904,-1.16
+Holdout Aug - Oct 2026,keep,lightgbm,asis,27.2439,-10.1035
+Holdout Aug - Oct 2026,keep,lightgbm,live,27.6458,-3.1439
+Holdout Aug - Oct 2026,keep,lightgbm,live_noload,27.9632,-10.224
+Holdout Aug - Oct 2026,keep,ridge,asis,26.6096,-11.1792
+Holdout Aug - Oct 2026,keep,ridge,live,28.2043,-9.733
+Holdout Aug - Oct 2026,keep,ridge,live_noload,27.4359,-9.6231
+Holdout Aug - Oct 2026,keep,level,asis,25.0296,-1.5603
+Holdout Aug - Oct 2026,keep,level,live,31.5644,4.2898
+Holdout Aug - Oct 2026,keep,level,live_noload,27.8807,10.1302
+Holdout Aug - Oct 2026,keep,lear,asis,26.8614,-9.6791
+Holdout Aug - Oct 2026,keep,lear,live,30.895,6.9726
+Holdout Aug - Oct 2026,keep,lear,live_noload,29.0345,-0.1475
+Holdout Aug - Oct 2026,no_ws,lightgbm,asis,26.5231,-6.7019
+Holdout Aug - Oct 2026,no_ws,lightgbm,live,26.4996,-6.5838
+Holdout Aug - Oct 2026,no_ws,lightgbm,live_noload,26.6268,-8.6571
+Holdout Aug - Oct 2026,no_ws,ridge,asis,26.9251,-10.9928
+Holdout Aug - Oct 2026,no_ws,ridge,live,26.7602,-10.5724
+Holdout Aug - Oct 2026,no_ws,ridge,live_noload,26.3368,-7.912
+Holdout Aug - Oct 2026,no_ws,level,asis,25.3922,1.3249
+Holdout Aug - Oct 2026,no_ws,level,live,25.3992,1.4198
+Holdout Aug - Oct 2026,no_ws,level,live_noload,24.9015,0.519
+Holdout Aug - Oct 2026,no_ws,lear,asis,28.0241,-12.4236
+Holdout Aug - Oct 2026,no_ws,lear,live,28.0159,-12.3594
+Holdout Aug - Oct 2026,no_ws,lear,live_noload,27.2563,-7.9787
+Holdout Aug - Oct 2026,lag_ws,lightgbm,asis,27.1783,-7.6052
+Holdout Aug - Oct 2026,lag_ws,lightgbm,live,27.1185,-7.3858
+Holdout Aug - Oct 2026,lag_ws,lightgbm,live_noload,28.6602,-11.7157
+Holdout Aug - Oct 2026,lag_ws,ridge,asis,26.3704,-9.7801
+Holdout Aug - Oct 2026,lag_ws,ridge,live,26.3338,-9.6096
+Holdout Aug - Oct 2026,lag_ws,ridge,live_noload,27.5178,-12.4591
+Holdout Aug - Oct 2026,lag_ws,level,asis,25.0831,0.6331
+Holdout Aug - Oct 2026,lag_ws,level,live,25.1691,1.1304
+Holdout Aug - Oct 2026,lag_ws,level,live_noload,26.9597,2.3633
+Holdout Aug - Oct 2026,lag_ws,lear,asis,27.2114,-10.012
+Holdout Aug - Oct 2026,lag_ws,lear,live,27.0711,-9.7621
+Holdout Aug - Oct 2026,lag_ws,lear,live_noload,27.1259,-8.4722
+Holdout Aug - Oct 2026,wx_ws,lightgbm,asis,27.3925,-9.2564
+Holdout Aug - Oct 2026,wx_ws,lightgbm,live,27.4298,-9.4014
+Holdout Aug - Oct 2026,wx_ws,lightgbm,live_noload,30.6833,-15.8843
+Holdout Aug - Oct 2026,wx_ws,ridge,asis,26.8137,-11.0066
+Holdout Aug - Oct 2026,wx_ws,ridge,live,26.8491,-10.9852
+Holdout Aug - Oct 2026,wx_ws,ridge,live_noload,29.6643,-17.2484
+Holdout Aug - Oct 2026,wx_ws,level,asis,24.8391,-1.1245
+Holdout Aug - Oct 2026,wx_ws,level,live,24.8426,-0.9211
+Holdout Aug - Oct 2026,wx_ws,level,live_noload,28.5,-0.7612
+Holdout Aug - Oct 2026,wx_ws,lear,asis,26.9933,-10.6323
+Holdout Aug - Oct 2026,wx_ws,lear,live,26.813,-8.8628
+Holdout Aug - Oct 2026,wx_ws,lear,live_noload,30.4014,2.5663
+Nov 2026,keep,lightgbm,asis,38.0278,-1.2218
+Nov 2026,keep,lightgbm,live,39.2948,7.9519
+Nov 2026,keep,lightgbm,live_noload,45.1123,-17.0724
+Nov 2026,keep,ridge,asis,36.0067,1.1365
+Nov 2026,keep,ridge,live,36.5698,4.6272
+Nov 2026,keep,ridge,live_noload,37.3014,-6.0805
+Nov 2026,keep,level,asis,37.6863,8.4979
+Nov 2026,keep,level,live,42.1656,23.4895
+Nov 2026,keep,level,live_noload,44.8915,26.5471
+Nov 2026,keep,lear,asis,35.2861,-8.0489
+Nov 2026,keep,lear,live,42.1426,18.2686
+Nov 2026,keep,lear,live_noload,44.0233,-28.9678
+Nov 2026,no_ws,lightgbm,asis,37.6838,1.5805
+Nov 2026,no_ws,lightgbm,live,37.5005,1.3244
+Nov 2026,no_ws,lightgbm,live_noload,42.3251,-18.3816
+Nov 2026,no_ws,ridge,asis,35.9784,1.5322
+Nov 2026,no_ws,ridge,live,35.9799,1.4112
+Nov 2026,no_ws,ridge,live_noload,37.3105,-7.6853
+Nov 2026,no_ws,level,asis,37.1355,13.7167
+Nov 2026,no_ws,level,live,37.1443,13.6982
+Nov 2026,no_ws,level,live_noload,34.9822,5.0891
+Nov 2026,no_ws,lear,asis,36.0395,-9.7942
+Nov 2026,no_ws,lear,live,36.0059,-9.6594
+Nov 2026,no_ws,lear,live_noload,38.66,-19.5895
+Nov 2026,lag_ws,lightgbm,asis,37.8505,-1.9335
+Nov 2026,lag_ws,lightgbm,live,37.7283,-2.0806
+Nov 2026,lag_ws,lightgbm,live_noload,44.7342,-21.7268
+Nov 2026,lag_ws,ridge,asis,35.9995,2.4481
+Nov 2026,lag_ws,ridge,live,36.0681,2.4636
+Nov 2026,lag_ws,ridge,live_noload,37.0942,-7.5674
+Nov 2026,lag_ws,level,asis,38.036,9.3004
+Nov 2026,lag_ws,level,live,39.0244,10.6601
+Nov 2026,lag_ws,level,live_noload,40.904,18.1008
+Nov 2026,lag_ws,lear,asis,35.7089,-7.6253
+Nov 2026,lag_ws,lear,live,35.6281,-7.425
+Nov 2026,lag_ws,lear,live_noload,36.6594,-15.5294
+Nov 2026,wx_ws,lightgbm,asis,37.5767,-1.4595
+Nov 2026,wx_ws,lightgbm,live,37.3833,-1.8151
+Nov 2026,wx_ws,lightgbm,live_noload,46.9092,-27.984
+Nov 2026,wx_ws,ridge,asis,36.1426,1.8303
+Nov 2026,wx_ws,ridge,live,36.2088,1.851
+Nov 2026,wx_ws,ridge,live_noload,38.7173,-12.9032
+Nov 2026,wx_ws,level,asis,37.908,8.1557
+Nov 2026,wx_ws,level,live,38.4824,8.7579
+Nov 2026,wx_ws,level,live_noload,39.7967,7.1778
+Nov 2026,wx_ws,lear,asis,34.9123,-6.6527
+Nov 2026,wx_ws,lear,live,35.1476,-4.7353
+Nov 2026,wx_ws,lear,live_noload,44.6041,-28.8948

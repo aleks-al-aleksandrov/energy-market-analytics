@@ -24,7 +24,8 @@ import pandas as pd
 
 from src import clock, fallback, registry
 from src import config as C
-from src.features import MARKET_TZ, TARGET, build_features
+from src.features import MARKET_TZ, TARGET
+from src.res_proxy import production_features
 from src.steps import Run, markdown, summary
 
 log = logging.getLogger("predict")
@@ -105,9 +106,12 @@ def _model_forecast(bundle: dict, f: pd.DataFrame, h: pd.DataFrame, day: pd.Time
     X = f.loc[f["delivery_day"] == day.tz_localize(None), bundle["features"]]
     if X.empty:
         raise RuntimeError(f"no feature rows for {day.date()}")
+    # wind/solar are estimated from the weather forecast (ENTSO-E publishes them after gate closure, src/res_proxy.py); the
+    # load forecast is ENTSO-E's own, due two hours before gate closure; its last CET hour belongs to the next Sofia day.
     missing = X[["load_forecast", "wind_forecast", "solar_forecast"]].isna().mean()
     if (missing > 0.5).any():
-        log.warning("ENTSO-E day-ahead forecasts for %s not (fully) published yet:\n%s", day.date(), missing)
+        log.warning("inputs for %s not (fully) available yet (load: ENTSO-E; wind/solar: weather-based estimate):\n%s",
+                    day.date(), missing)
 
     m = bundle["models"]
     out = pd.DataFrame(index=X.index)
@@ -239,7 +243,7 @@ def main(argv: list[str] | None = None) -> pd.DataFrame:
     f = X = None
     model_used = "naive"
     if bundle is not None:
-        f = run.step("features", build_features, h, skippable=False)
+        f = run.step("features", production_features, h, skippable=False)   # wind/solar estimated (src/res_proxy.py)
     if bundle is not None and f is not None and registry.needs_upgrade(bundle):
         bundle = run.step("model upgrade", registry.upgrade, bundle, f, skippable=False) or bundle   # declared upgrades
     res = run.step("model forecast", _model_forecast, bundle, f, h, day, run, skippable=False) \

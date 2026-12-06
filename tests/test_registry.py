@@ -74,7 +74,8 @@ def test_history_is_capped(reg, monkeypatch):
 
 
 def test_compatibility(reg):
-    assert registry.check(_bundle(schema=2)) == []
+    assert registry.check(_bundle(schema=registry.SCHEMA)) == []
+    assert any("upgrade pending" in w for w in registry.check(_bundle(schema=2)))
     assert any("upgrade pending" in w for w in registry.check(_bundle()))
     with pytest.raises(registry.IncompatibleModel, match="newer"):
         registry.check(_bundle(schema=registry.SCHEMA + 1))
