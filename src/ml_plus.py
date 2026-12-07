@@ -33,6 +33,14 @@ def _lgbm_params():
     return json.loads(p.read_text()) if p.exists() else None
 
 
+def make_q50(q10_model):
+    """An unfitted 50 % quantile model built like the given q10 model (level-adjusted or not, tuned parameters)."""
+    params = _lgbm_params()
+    if isinstance(q10_model, LevelAdjusted):
+        return LevelAdjusted(make_lgbm(params, objective="quantile", alpha=0.5))
+    return make_lgbm(params, objective="quantile", alpha=0.5)
+
+
 def ensemble_weights(pred: pd.DataFrame, models: list[str], step: float = 0.05) -> dict:
     """Grid search on the simplex minimising MAE (on CV predictions only)."""
     best, best_w = np.inf, None
@@ -238,7 +246,7 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
 
     allv = valid
     final = {"point": wrap(make_lgbm(params)).fit(f.loc[allv, feats], f.loc[allv, TARGET])}
-    for q in (0.1, 0.9):
+    for q in (0.1, 0.5, 0.9):          # q50 centres the band on the forecast (docs/experiments/2026-12-band-recentre.md)
         final[f"q{int(q * 100)}"] = wrap(make_lgbm(params, objective="quantile", alpha=q)).fit(
             f.loc[allv, feats], f.loc[allv, TARGET])
     thr_spike = float(f.loc[allv, TARGET].quantile(C.SPIKE_QUANTILE))          # fixed-EUR level, kept for reference

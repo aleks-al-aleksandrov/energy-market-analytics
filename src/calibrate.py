@@ -73,6 +73,15 @@ TARGET_MISS = 1 - LEVEL               # each side of the band should be exceeded
 ALPHA_RANGE = (0.005, 0.5)
 
 
+def centre_band(q10: np.ndarray, q90: np.ndarray, forecast: np.ndarray, q50: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
+    """Move the raw quantile band by (forecast - q50) so it sits around the forecast; unchanged without q50.
+    Adopted on CV months in docs/experiments/2026-12-band-recentre.md (`shift_q50`)."""
+    if q50 is None:
+        return np.asarray(q10, float), np.asarray(q90, float)
+    shift = np.asarray(forecast, float) - np.asarray(q50, float)
+    return np.asarray(q10, float) + shift, np.asarray(q90, float) + shift
+
+
 def _aci_step(alpha: float, miss: float, gamma: float = ACI_GAMMA, alpha_range: tuple[float, float] = ALPHA_RANGE) -> float:
     """Adaptive conformal inference update: missing more often than planned lowers alpha, which widens the band."""
     return float(np.clip(alpha + gamma * (TARGET_MISS - miss), *alpha_range))
@@ -178,11 +187,30 @@ def update_live(actual: pd.Series) -> dict | None:
     return st
 
 
+def centred_history(p: pd.DataFrame) -> pd.DataFrame:
+    """CV / holdout band moved by (ensemble - q50), as the daily forecast does (docs/experiments/2026-12-band-recentre.md).
+    The ensemble's back-test forecast is `ada4` in phase1_predictions.csv; hours without it keep the models' band."""
+    path = C.REPORTS / "phase1_predictions.csv"
+    if "q50" not in p.columns or not path.exists():
+        return p
+    e = pd.read_csv(path, usecols=["timestamp_utc", "ada4"])
+    e["timestamp_utc"] = pd.to_datetime(e["timestamp_utc"], utc=True)
+    ens = e.set_index("timestamp_utc")["ada4"].reindex(p.index)
+    ok = ens.notna() & p["q50"].notna()
+    p = p.copy()
+    lo, hi = centre_band(p.loc[ok, "q10"], p.loc[ok, "q90"], ens[ok], p.loc[ok, "q50"])
+    p.loc[ok, "q10"], p.loc[ok, "q90"] = lo, hi
+    log.info("band centred on the ensemble for %d of %d hours", int(ok.sum()), len(p))
+    return p
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     p = pd.read_csv(C.REPORTS / "predictions.csv", parse_dates=["timestamp_utc", "delivery_day"])
     p["timestamp_utc"] = pd.to_datetime(p["timestamp_utc"], utc=True)
     p = p.set_index("timestamp_utc")
+    raw = p[["q10", "q90"]].copy()
+    p = centred_history(p)
     base = p.dropna(subset=["actual", "q10", "q90"])
     offs = {w: offsets_by_day(base, w) for w in WINDOWS}
     first_cal = max(o.index.min() for o in offs.values())        # common evaluation days for a fair comparison
@@ -227,6 +255,7 @@ def main() -> None:
     off = aci_off if use_aci else offs[window]
     cal = apply(p, off)
     p["q10_cal"], p["q90_cal"] = cal["q10_cal"], cal["q90_cal"]
+    p["q10"], p["q90"] = raw["q10"], raw["q90"]           # the file keeps the models' own quantiles
     p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
 
     # by-hour coverage after calibration (CV + holdout), for the dashboard

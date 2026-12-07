@@ -1213,6 +1213,7 @@ for _k, _v in {
     'rejected': 'отхвърлено',
     'adopted: ensemble of four models': 'прието: комбинация от четири модела',
     'adopted: adaptive conformal band': 'прието: адаптивен конформен диапазон',
+    'adopted: band moved by forecast minus median': 'прието: интервалът е изместен с прогнозата минус медианата',
     'Point forecast': 'Точкова прогноза',
     'Uncertainty band': 'Диапазон на несигурност',
     'Band from ensemble spread': 'Диапазон от разсейването на моделите',
@@ -1804,6 +1805,7 @@ BG.update({
     "Training aimed at surges (recency, two-step model)": "Обучение, насочено към скоковете (скорошност, двустъпков модел)",
     "Gas flows from ENTSOG (demand, storage)": "Газови потоци от ENTSOG (потребление, съхранение)",
     "Recalibrating the top of the forecast": "Прекалибриране на горния край на прогнозата",
+    "Band centred on the forecast": "Интервал, центриран спрямо прогнозата",
     "stage 1 passed (point rule)": "първи етап преминат (точково правило)",
     "stage 1 passed (surge rule)": "първи етап преминат (правило за скокове)",
 })

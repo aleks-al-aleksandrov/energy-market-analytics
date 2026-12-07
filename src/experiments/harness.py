@@ -59,8 +59,10 @@ def _git(*args: str) -> str:
 
 
 def first_commit(path: str) -> str:
-    """ISO time of the commit that added `path` ("" if it is not in git)."""
-    out = _git("log", "--diff-filter=A", "--follow", "--format=%cI", "--", path)
+    """ISO time of the commit that added `path` ("" if it is not in git). No --follow: git's rename detection can take a
+    new result file for a copy of a similar older one (band_recentre_choice.json for band_tail_choice.json) and date it
+    to the older file's first commit."""
+    out = _git("log", "--diff-filter=A", "--format=%cI", "--", path)
     return out.splitlines()[-1] if out else ""
 
 
