@@ -40,8 +40,9 @@ log = logging.getLogger("registry")
 BUNDLE = C.MODELS_DIR / "final_models.joblib"
 CHECKSUMS = C.REPORTS / "state_checksums.json"
 KEEP = SETTINGS.run.keep_model_hashes     # recorded hashes kept per file
-SCHEMA = 3                      # 1: no metadata, spike model may be class-weighted; 2: metadata + unweighted spike model;
-                                # 3: trained on wind/solar estimated from the weather forecast (src/res_proxy.py)
+SCHEMA = 4                      # 1: no metadata, spike model may be class-weighted; 2: metadata + unweighted spike model;
+                                # 3: trained on wind/solar estimated from the weather forecast (src/res_proxy.py);
+                                # 4: a 50 % quantile model that centres the band on the forecast (docs/experiments/2026-12-band-recentre.md)
 LIBRARIES = ("lightgbm", "scikit-learn", "numpy", "pandas", "joblib")
 REQUIRED_PARTS = ("models", "features", "trained_until")
 REQUIRED_MODELS = ("point", "q10", "q90", "spike")
@@ -261,10 +262,24 @@ def _refit_estimated_res(bundle: dict[str, Any], f: pd.DataFrame) -> None:
         ensemble.seed_member_log(f, bundle["features"], _lgbm_params())
 
 
+def _add_q50(bundle: dict[str, Any], f: pd.DataFrame) -> None:
+    """3 -> 4: a 50 % quantile model trained like q10 / q90 on the bundle's rows; the raw band is moved by
+    (forecast - q50) so it sits around the ensemble forecast (docs/experiments/2026-12-band-recentre.md)."""
+    from src.features import TARGET
+    from src.ml_plus import make_q50
+    models = bundle["models"]
+    if not hasattr(models.get("q10"), "fit"):
+        return                                  # a bundle stub: nothing to train alongside
+    rows = (f["delivery_day"] <= pd.Timestamp(bundle["trained_until"])) & f[TARGET].notna()
+    models["q50"] = make_q50(models["q10"]).fit(f.loc[rows, bundle["features"]], f.loc[rows, TARGET])
+    log.info("fitted q50 (%d rows)", int(rows.sum()))
+
+
 # schema s -> s + 1: (what it does, function(bundle, features) changing the bundle in place)
 UPGRADES: dict[int, tuple[str, Callable[[dict[str, Any], pd.DataFrame], None]]] = {
     1: ("spike model without class weights", _spike_unweighted),
     2: ("refit on wind/solar estimated from the weather forecast", _refit_estimated_res),
+    3: ("50 % quantile model that centres the band on the forecast", _add_q50),
 }
 
 

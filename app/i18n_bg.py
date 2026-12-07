@@ -1804,6 +1804,7 @@ BG.update({
     "Training aimed at surges (recency, two-step model)": "Обучение, насочено към скоковете (скорошност, двустъпков модел)",
     "Gas flows from ENTSOG (demand, storage)": "Газови потоци от ENTSOG (потребление, съхранение)",
     "Recalibrating the top of the forecast": "Прекалибриране на горния край на прогнозата",
+    "Band centred on the forecast": "Интервал, центриран спрямо прогнозата",
     "stage 1 passed (point rule)": "първи етап преминат (точково правило)",
     "stage 1 passed (surge rule)": "първи етап преминат (правило за скокове)",
 })

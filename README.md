@@ -257,6 +257,14 @@ handled and how a result can be checked.
   hours comes from surges the forecast did not see coming, which a recalibration cannot fix. The largest live surge factor
   found so far is the missing load forecast in early runs (CV surge-hour error €130 without it vs €90 with it), which the
   wait rule of PR #44 removes.
+- **Band centred on the forecast, pre-registered, tested and adopted** (7 Dec 2026,
+  `src/experiments/band_recentre_experiment.py`, [registration](docs/experiments/2026-12-band-recentre.md)). The 10 % and
+  90 % quantile models are LightGBM on the price level, so in a surge they stay near their training range while the
+  ensemble does not (8 Dec forecast: ensemble up to €475, raw 90 % line €280–475). The band is now moved by
+  (ensemble − a 50 % quantile model trained with them) before the adaptive update. Band rule (unchanged): CV coverage 80.0 %
+  (same), worst 30-day CV coverage 73.1 % → 74.3 % (bar: +1 point), width +2.9 % (limit 5 %). Moving it by
+  (ensemble − LightGBM point) instead did not pass (+0.7 points). A small gain, not a cure for the 64 % live coverage;
+  the live record judges it. The model bundle goes to schema 4 (the daily run adds the 50 % model once, in seconds).
 - **ENTSOG gas flows** (`src/entsog.py`): Bulgartransgaz daily physical flows from the public ENTSOG API (national demand,
   Chiren storage, TurkStream, Serbia, Greece, IGB), cached from Dec 2022 and refreshed in the daily run. A gas day is first
   published around 10:00–12:30 CET the next day and revised for days, so every new or revised value is logged with its

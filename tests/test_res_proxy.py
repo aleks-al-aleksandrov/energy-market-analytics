@@ -85,7 +85,7 @@ def test_upgrade_to_schema_3_refits_on_the_new_frame(monkeypatch, tmp_path):
     old = {"models": {"point": Model(), "ridge": Model(), "q10": Model(), "q90": Model(), "spike": object()},
            "features": ["a"], "trained_until": "2026-11-29", "spike_threshold_eur": 1.0, "meta": {"schema": 2}}
     new = registry.upgrade(old, f, tmp_path / "b.joblib")
-    assert registry.schema(new) == 3 and new["meta"]["upgrades"][-1].startswith("2->3")
+    assert registry.schema(new) == registry.SCHEMA and any(u.startswith("2->3") for u in new["meta"]["upgrades"])
     assert all(new["models"][k].n == 2 for k in ("point", "ridge", "q10", "q90"))     # the bundle's own rows only
     assert old["models"]["point"].n == 0 and seeded == [3]                             # the original untouched
 

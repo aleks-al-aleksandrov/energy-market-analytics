@@ -141,7 +141,12 @@ def _model_forecast(bundle: dict, f: pd.DataFrame, h: pd.DataFrame, day: pd.Time
     if "level" in m:      # cross-check: forecast of the deviation from yesterday's mean, and a 50/50 blend (see robust_experiment)
         out["forecast_level_eur_mwh"] = m["level"].predict(X)
         out["forecast_blend_eur_mwh"] = 0.5 * out["forecast_eur_mwh"] + 0.5 * out["forecast_level_eur_mwh"]
-    q = np.sort(np.column_stack([m["q10"].predict(X), out["forecast_eur_mwh"], m["q90"].predict(X)]), axis=1)
+    # the raw band is moved to sit around the forecast when the bundle has a 50 % model (docs/experiments/2026-12-band-recentre.md);
+    # the moved band is what is logged, so the adaptive update keeps scoring what is published
+    from src.calibrate import centre_band
+    q10, q90 = centre_band(m["q10"].predict(X), m["q90"].predict(X), out["forecast_eur_mwh"].to_numpy(),
+                           m["q50"].predict(X) if "q50" in m else None)
+    q = np.sort(np.column_stack([q10, out["forecast_eur_mwh"], q90]), axis=1)
     out["p10_raw_eur_mwh"], out["p90_raw_eur_mwh"] = q[:, 0], q[:, 2]
     out["p10_eur_mwh"], out["p90_eur_mwh"] = q[:, 0], q[:, 2]
     out["delivery_day"] = str(day.date())
