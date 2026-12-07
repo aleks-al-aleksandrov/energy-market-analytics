@@ -221,6 +221,10 @@ def main(argv: list[str] | None = None) -> pd.DataFrame | None:
 
     # calendar arithmetic: on clock-change days a delivery day has 23 or 25 hours (src/clock.py)
     day = clock.day_start(a.date, MARKET_TZ) if a.date else clock.next_delivery_day(tz=MARKET_TZ)
+    if not a.date and clock.now() >= clock.gate_closure(day):
+        # tomorrow's auction has closed: the next forecast that can still be submitted is for the day after. A late run
+        # (GitHub starts schedules hours late) must not replace the forecast that was published before the auction.
+        day = clock.day_start(day.date() + pd.Timedelta(days=1), MARKET_TZ)
     d_start, d_end = clock.day_bounds(day, MARKET_TZ)
     naive_day = day.tz_localize(None)
     run = Run("predict_next_day", str(day.date()), resume=a.resume)

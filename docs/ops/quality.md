@@ -45,6 +45,9 @@ failure issue quotes it.
 * **A run that published nothing** (manifest fact `waiting`, step output `waiting=true`). It ran before the last chance and
   ENTSO-E's load forecast for tomorrow was not out yet, so it left the day to a later run. Normal for the Monday 03:00 UTC
   retrain and any trigger before about 08:50 UTC. Publish at once anyway: dispatch with `force`.
+  A run after gate closure (12:00 CET) forecasts the day after tomorrow, the next auction, so it also waits: GitHub
+  sometimes starts the Monday retrain hours late (7 Dec 2026: 12:58 UTC), and a late run never replaces the forecast that
+  was published before the auction.
 * **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. Close the issue once the cause is fixed.
   The next miss opens a new one.
 * **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class
