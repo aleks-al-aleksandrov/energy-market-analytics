@@ -3,6 +3,12 @@
   "files": {
     "models/final_models.joblib": [
       {
+        "bytes": 10064834,
+        "note": "forecast bundle, trained until 2026-12-06",
+        "recorded_utc": "2026-12-07T13:21:01+00:00",
+        "sha256": "77f7b006becd34425d7e6210bc8937545c9b0a927d4e5be2bbfa56e130514d14"
+      },
+      {
         "bytes": 8327255,
         "note": "upgraded to schema 3",
         "recorded_utc": "2026-12-07T08:51:59+00:00",
@@ -23,6 +29,12 @@
       }
     ],
     "models/quarter_shape.joblib": [
+      {
+        "bytes": 1135555,
+        "note": "quarter-hour shape model",
+        "recorded_utc": "2026-12-07T13:21:02+00:00",
+        "sha256": "1d1b4665ee089e6929c8b5ccb23c7f49435d2fe2b10a1b42a6dac7efd02c0ec2"
+      },
       {
         "bytes": 1137810,
         "first_use": true,
