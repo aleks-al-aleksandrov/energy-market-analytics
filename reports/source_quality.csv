@@ -3,6 +3,6 @@ price_BG,7 days before delivery,168,1.0,0,1,ok,
 price_RO,7 days before delivery,168,1.0,0,1,ok,
 price_GR,7 days before delivery,168,1.0,0,2,ok,
 price_HU,7 days before delivery,168,1.0,0,1,ok,
-load_forecast,delivery day,24,0.0,0,0,warn,0% of hours present
+load_forecast,delivery day,24,0.958,0,2,ok,
 wind_forecast,delivery day,24,0.0,0,0,warn,0% of hours present
 solar_forecast,delivery day,24,0.0,0,0,warn,0% of hours present

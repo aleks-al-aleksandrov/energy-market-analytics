@@ -3,6 +3,12 @@
   "files": {
     "models/final_models.joblib": [
       {
+        "bytes": 8327255,
+        "note": "upgraded to schema 3",
+        "recorded_utc": "2026-12-07T08:51:59+00:00",
+        "sha256": "62495da5c81faa3ab2ead9a36b005c64859b26298ae0a8af489c4e9e2147b77f"
+      },
+      {
         "bytes": 8332023,
         "note": "upgraded to schema 2",
         "recorded_utc": "2026-12-06T05:52:20+00:00",
