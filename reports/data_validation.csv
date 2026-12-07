@@ -1,1 +1,2 @@
 severity,check,message
+warning,stuck,fuel_ttf_vs_gasm has not changed for 30 days

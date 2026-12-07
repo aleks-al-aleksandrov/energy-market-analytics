@@ -94,7 +94,6 @@
     "fuel_gas_chg3",
     "fuel_gas_cost_ccgt",
     "fuel_ttf_eur_mwh",
-    "fuel_ttf_chg20",
     "fuel_ttf_vs_gasm"
   ]
 }

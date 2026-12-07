@@ -1,5 +1,5 @@
 {
-  "lightgbm": 0.5,
-  "ridge": 0.2,
+  "lightgbm": 0.45,
+  "ridge": 0.25,
   "mlp": 0.3
 }

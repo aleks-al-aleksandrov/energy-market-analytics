@@ -1,6 +1,6 @@
 {
   "variant": "lightgbm",
-  "baseline_cv_mae": 23.161234807671462,
+  "baseline_cv_mae": 23.078998179939475,
   "rule": "replace the baseline only if CV MAE is >= 0.1 lower and Diebold-Mariano p < 0.05 on the CV months",
   "episodes": [
     "2024-07",
@@ -13,6 +13,7 @@
     "2025-11",
     "2026-08",
     "2026-09",
-    "2026-10"
+    "2026-10",
+    "2026-11"
   ]
 }
