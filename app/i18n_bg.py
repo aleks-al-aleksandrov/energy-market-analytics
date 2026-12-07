@@ -103,6 +103,8 @@ BG: dict[str, str] = {
     'spike probability (%)': 'вероятност за скок (%)',
     'Model trained until {}': 'Моделът е обучен до {0}',
     '/MWh · {}% in 30 days · {}': '/MWh · {0}% за 30 дни · {1}',
+    '/MWh · {}': '/MWh · {0}',                         # TTF caption when under 30 days of quotes exist
+    'dow = {}': 'ден от седмицата = {0}',               # SHAP waterfall label of the weekday feature
     'Trader brief · delivery {}': 'Търговски бриф · доставка {0}',
     '10–90 % band is {} EUR wide': 'Диапазонът 10–90 % е {0} EUR широк',
     'Back-test MAE, last 30 days': 'MAE на бектеста, последните 30 дни',
@@ -1912,3 +1914,4 @@ BG.update({
     "value": "стойност",
     "optimum {}": "оптимум {0}",
 })
+BG['/MWh · {}'] = BG.pop('/MWh · {}')     # generic: tried after the specific '/MWh · {} (...)' captions

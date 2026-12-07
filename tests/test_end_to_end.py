@@ -193,3 +193,15 @@ def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(hom
     _drop_load_forecast_for_d(home)
     _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC
     assert len(pd.read_csv(home / "reports/forecast_log.csv")) == 24
+
+
+LATE = "2026-12-07T13:00:00Z"         # after gate closure for D (11:00 UTC), like the Monday retrain GitHub started 10 h late
+
+
+def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrows_forecast(home):
+    _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC: the live forecast for D
+    before = pd.read_csv(home / "reports/forecast_next_day.csv")
+    _run(home, "src.predict_next_day", "--no-refresh", now=LATE)                    # D+1: its load forecast is not out yet
+    m = _manifest(home)
+    assert m["delivery_day"] == "2026-12-09" and "load forecast" in m["parts"][-1]["facts"]["waiting"]
+    pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
