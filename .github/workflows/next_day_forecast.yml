@@ -79,14 +79,14 @@ jobs:
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
         id: cache_data
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
           restore-keys: ema-data-
       - name: Restore models
         id: cache_models
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -109,7 +109,7 @@ jobs:
         run: python -m src.run_all --ingest-only
       - name: Save raw data cache
         if: always()
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
@@ -128,7 +128,7 @@ jobs:
           bash scripts/push_with_retry.sh
       - name: Save models cache
         if: steps.checksums.conclusion == 'success'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}
@@ -168,7 +168,7 @@ jobs:
           bash scripts/push_with_retry.sh
       - name: Save models cache (models changed during the forecast, e.g. a declared upgrade or a shadow refit)
         if: steps.forecast.outputs.models_changed == 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: models
           key: ema-models-${{ github.run_id }}-${{ github.run_attempt }}-forecast
