@@ -133,6 +133,22 @@
         "study_sha256": "888d1ea1d249a1eb",
         "commit": "d5647f5a22bb"
       }
+    },
+    {
+      "name": "band-recentre",
+      "doc": "docs/experiments/2026-12-band-recentre.md",
+      "study": "src/experiments/band_recentre_experiment.py",
+      "results": [
+        "reports/band_recentre.csv",
+        "reports/band_recentre_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-07T09:04:17+00:00",
+      "fingerprint": {
+        "doc_sha256": "3839a5e9915ee53c",
+        "study_sha256": "70b4111f0f36214c",
+        "commit": "ba5bfa65cd98"
+      }
     }
   ]
 }
