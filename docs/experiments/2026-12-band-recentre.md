@@ -45,3 +45,19 @@ Every variant goes through the production adaptive conformal update unchanged (A
 - Coverage on the most expensive 5 % of hours, the share above the band.
 - Holdout Aug - Oct 2026 (inspected before, not untouched) and the live days (`shift_lgbm` only).
 - The live record stays the clean test: an adopted band is judged there after about 30 live days.
+
+## Result (added after the run, 7 December 2026)
+`reports/band_recentre.csv`, `reports/band_recentre_choice.json`; CV Jul 2024 - Jul 2026, 701 days on common hours:
+
+| Variant | CV coverage | Worst 30-day CV | CV width (€) | Most expensive 5 %: covered | Passes |
+|---|---|---|---|---|---|
+| `production` | 80.0 % | 73.1 % | 67.8 | 55.5 % | — |
+| `shift_lgbm` | 79.9 % | 73.8 % (+0.7) | 67.8 | 52.3 % | no (worst-window gain under 1 point) |
+| `shift_q50` | 80.0 % | 74.3 % (+1.2) | 69.8 (+2.9 %) | 59.0 % | **yes** |
+
+**`shift_q50` passes all three parts and is adopted.** The margin is small (1.2 points against a 1-point bar), so this is
+a modest change, not a cure for the live coverage gap. Reported only: holdout Aug - Oct 2026 coverage 81.3 % → 81.7 %,
+the most expensive 5 % covered 73.9 % → 80.2 %. **Live: no live day could be scored.** The local copy of the market prices
+ends on 29 Nov and the only live member rows are for 8 Dec, which has no prices yet. Disclosed limitation: the study
+used the ensemble's CV predictions with ENTSO-E wind/solar (`ada4`); production now estimates wind/solar from the weather
+forecast (`wx_ws`), whose CV error is almost the same (€21.41 vs €21.34).
