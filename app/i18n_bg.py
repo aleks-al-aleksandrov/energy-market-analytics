@@ -1213,6 +1213,7 @@ for _k, _v in {
     'rejected': 'отхвърлено',
     'adopted: ensemble of four models': 'прието: комбинация от четири модела',
     'adopted: adaptive conformal band': 'прието: адаптивен конформен диапазон',
+    'adopted: band moved by forecast minus median': 'прието: интервалът е изместен с прогнозата минус медианата',
     'Point forecast': 'Точкова прогноза',
     'Uncertainty band': 'Диапазон на несигурност',
     'Band from ensemble spread': 'Диапазон от разсейването на моделите',
