@@ -698,6 +698,7 @@ from data import (  # noqa: E402,F401
     _market,
     _mtime,
     _predictions,
+    live_day_frame,
     live_excluded_days,
     live_record,
     load_csv,
