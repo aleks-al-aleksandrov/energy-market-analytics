@@ -323,6 +323,35 @@ if tr is not None and len(tr) and T.live_record():
         fig.update_layout(barmode="group")
         fig.update_yaxes(title="MAE (EUR/MWh)")
         T.chart(fig, 300, legend=False)
+    # --- one live day: the forecast published before gate closure against the price that cleared ------------------------
+    lv = T.live_day_frame(fl, T.load_csv("market_recent.csv"))
+    if lv is not None:
+        _days = sorted(lv["delivery_day"].unique(), reverse=True)
+        with T.controls("Live day"):
+            _d = st.selectbox("Delivery day", _days, index=0, key="live_day",
+                              format_func=lambda d: f"{pd.Timestamp(d):%a %d %b %Y}",
+                              help="Every day here was forecast before the 12:00 CET auction closed, then scored against the published price.")
+        g = lv[lv["delivery_day"] == _d]
+        _mae, _naive = (g["actual"] - g["forecast"]).abs().mean(), (g["actual"] - g["naive"]).abs().mean()
+        _inside = ((g["actual"] >= g["p10"]) & (g["actual"] <= g["p90"])).mean()
+        with T.card(f"{pd.Timestamp(_d):%a %d %b}: the forecast missed by €{_mae:.0f} per MWh on average, naive by €{_naive:.0f}",
+                    f"Forecast published before gate closure, with its 80% band, against the published day-ahead price · the band held in {100 * _inside:.0f}% of hours",
+                    T.legend_html([("Actual price", T.TEXT), ("Published forecast", T.ACCENT), ("Naive · yesterday", T.NEUTRAL),
+                                   ("80% band", T.rgba(T.ACCENT, .4))])):
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=g["time"], y=g["p90"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
+            fig.add_trace(go.Scatter(x=g["time"], y=g["p10"], fill="tonexty", fillcolor=T.rgba(T.ACCENT, .12), line=dict(width=0),
+                                     showlegend=False, hoverinfo="skip"))
+            fig.add_trace(go.Scatter(x=g["time"], y=g["naive"], line=dict(color=T.NEUTRAL, width=1.6, dash="dot"),
+                                     hovertemplate="naive %{y:.1f}<extra></extra>"))
+            fig.add_trace(go.Scatter(x=g["time"], y=g["forecast"], line=dict(color=T.ACCENT, width=2.2),
+                                     hovertemplate="forecast <b>%{y:.1f}</b><extra></extra>"))
+            fig.add_trace(go.Scatter(x=g["time"], y=g["actual"], line=dict(color=T.TEXT, width=2.4),
+                                     hovertemplate="actual <b>%{y:.1f}</b><extra></extra>"))
+            fig.update_layout(hovermode="x unified")
+            fig.update_yaxes(title="EUR/MWh")
+            fig.update_xaxes(tickformat="%H:%M")
+            T.chart(fig, 360, legend=False)
     # --- live score of each ensemble member and of the 15-minute forecast (src/live_scores.py) ---------------------------
     ld = T.load_csv("live_detail.csv")
     if ld is not None and len(ld):

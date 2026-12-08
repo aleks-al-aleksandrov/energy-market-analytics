@@ -70,7 +70,7 @@ _FULL = re.compile(r"\b(" + "|".join(list(_DAYS) + list(_MONTHS)) + r")\b")
 def dates(s: str) -> str:
     s = _FULL.sub(lambda m: _DAYS.get(m.group(1)) or _MONTHS[m.group(1)], s)
     s = re.sub(r"\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?= \d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b)", lambda m: _DAYS_SHORT[m.group(1)], s)
-    s = re.sub(r"(?<=\d )(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?= ?(?:20\d\d|,|\)|<|$|\s|\.))", lambda m: _MONTHS_SHORT[m.group(1)], s)
+    s = re.sub(r"(?<=\d )(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?= ?(?:20\d\d|,|:|\)|<|$|\s|\.))", lambda m: _MONTHS_SHORT[m.group(1)], s)
     s = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?= 20\d\d\b)", lambda m: _MONTHS_SHORT[m.group(1)], s)
     return s
 

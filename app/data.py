@@ -143,6 +143,29 @@ def live_excluded_days() -> set[str]:
     return readmodels.excluded_days(load_csv("forecast_log.csv"), load_json("live_alarm.json"))
 
 
+def live_day_frame(fl: pd.DataFrame | None, market: pd.DataFrame | None) -> pd.DataFrame | None:
+    """Hour by hour, each live forecast (logged before gate closure) next to the price that cleared and yesterday's price.
+
+    Only hours whose actual price is known are kept, so a day appears once it can be scored. Times are in Sofia time.
+    """
+    if fl is None or market is None or not len(fl) or "price_BG" not in market:
+        return None
+    f = fl[fl["is_live"].astype(str).str.lower() == "true"].copy()
+    if f.empty:
+        return None
+    f["timestamp_utc"] = pd.to_datetime(f["timestamp_utc"], utc=True)
+    f = f.sort_values("generated_at_utc").drop_duplicates("timestamp_utc", keep="first")   # the first live run is the published one
+    px = market.assign(timestamp_utc=pd.to_datetime(market["timestamp_utc"], utc=True)).set_index("timestamp_utc")["price_BG"]
+    px = px[~px.index.duplicated()].resample("1h").mean()
+    out = pd.DataFrame({"delivery_day": f["delivery_day"].astype(str).to_numpy(),
+                        "time": f["timestamp_utc"].dt.tz_convert(LOCAL_TZ).dt.tz_localize(None).to_numpy(),
+                        "forecast": f["forecast_eur_mwh"].to_numpy(), "p10": f["p10_eur_mwh"].to_numpy(), "p90": f["p90_eur_mwh"].to_numpy(),
+                        "actual": px.reindex(f["timestamp_utc"]).to_numpy(),
+                        "naive": px.shift(24, freq="h").reindex(f["timestamp_utc"]).to_numpy()})
+    out = out.dropna(subset=["actual"]).sort_values("time").reset_index(drop=True)
+    return out if len(out) else None
+
+
 def live_record() -> dict | None:
     """The production model's live record (forecasts logged before gate closure), hour-weighted, gap days excluded.
     The same function feeds the API (src/readmodels.py), so the two never disagree."""

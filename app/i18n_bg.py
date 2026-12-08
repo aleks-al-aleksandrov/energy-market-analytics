@@ -1913,5 +1913,14 @@ BG.update({
     "weather": "време",
     "value": "стойност",
     "optimum {}": "оптимум {0}",
+    "Live day": "Ден на живо",
+    "Published forecast": "Публикувана прогноза",
+    "80% band": "80% интервал",
+    "Every day here was forecast before the 12:00 CET auction closed, then scored against the published price.":
+        "Всеки ден тук е прогнозиран преди затварянето на търга в 12:00 CET и после оценен спрямо публикуваната цена.",
+    "{}: the forecast missed by €{} per MWh on average, naive by €{}":
+        "{0}: прогнозата сгреши средно с €{1} за MWh, наивната с €{2}",
+    "Forecast published before gate closure, with its 80% band, against the published day-ahead price · the band held in {}% of hours":
+        "Прогноза, публикувана преди затварянето на търга, с 80% интервал, срещу публикуваната цена ден напред · интервалът обхвана {0}% от часовете",
 })
 BG['/MWh · {}'] = BG.pop('/MWh · {}')     # generic: tried after the specific '/MWh · {} (...)' captions
