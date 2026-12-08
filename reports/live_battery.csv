@@ -25,3 +25,4 @@ delivery_day,hours,forecast_eur,naive_eur,perfect_eur,capture,excluded
 2026-12-05,24,118.1,117.69,145.35,0.81,False
 2026-12-06,24,94.33,127.33,168.39,0.56,False
 2026-12-07,24,620.46,448.77,681.02,0.91,False
+2026-12-08,24,157.97,42.8,311.81,0.51,False

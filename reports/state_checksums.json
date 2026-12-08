@@ -45,6 +45,12 @@
     ],
     "models/shadow_models.joblib": [
       {
+        "bytes": 4551643,
+        "note": "shadow models, trained until 2026-12-06",
+        "recorded_utc": "2026-12-08T08:49:34+00:00",
+        "sha256": "5e3dc503ac9e5b9338c303ca93908c690c1f7cefe9a23ac14dab7bbd0f71b1c6"
+      },
+      {
         "bytes": 4558999,
         "note": "shadow models, trained until 2026-12-02",
         "recorded_utc": "2026-12-06T05:52:36+00:00",

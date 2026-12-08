@@ -2,7 +2,7 @@
   "rule": "Written on 2 December 2026, before the rule was computed on any live data. Over the last 30 scored live days (at least 20):",
   "window_days": 30,
   "min_days": 20,
-  "days": 25,
+  "days": 26,
   "excluded_days": [
     "2026-12-01"
   ],
@@ -12,13 +12,13 @@
     "coverage_watch": 0.75
   },
   "status": "retest",
-  "reason": "band coverage 63% below 71%",
-  "skill": 0.1512,
+  "reason": "band coverage 64% below 71%",
+  "skill": 0.1877,
   "skill_ci95": [
-    -0.0871,
-    0.3718
+    -0.0463,
+    0.407
   ],
-  "coverage": 0.6267,
+  "coverage": 0.641,
   "from": "2026-11-07",
-  "to": "2026-12-07"
+  "to": "2026-12-08"
 }

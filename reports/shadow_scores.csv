@@ -1,3 +1,4 @@
 delivery_day,hours,mae_production,mae_lgbm,mae_mix,mae_gas_lgbm,avg_price,max_mix_p,excluded
 2026-12-06,24,47.901,54.011,46.674,52.935,270.954,0.019,False
 2026-12-07,24,185.35,168.959,178.044,181.693,455.124,0.178,False
+2026-12-08,24,48.761,38.037,55.28,43.971,345.103,0.23,False
