@@ -765,8 +765,6 @@ BG: dict[str, str] = {
     'Lock in my plan': 'Заключи плана',
     'Same day last week': 'Същият ден миналата седмица',
     'same day last week': 'същият ден миналата седмица',
-    'Discharge: sell in 2 hours': 'Разреждане: продавам в 2 часа',
-    'Charge: buy 1 MW in 2 hours': 'Зареждане: купувам 1 MW в 2 часа',
     'Hourly prices in EUR/MWh · local time': 'Часови цени в EUR/MWh · местно време',
     "Tomorrow's real schedule and its range.": 'Реалният утрешен график и диапазонът му.',
     'Your scores stay in this browser session': 'Резултатите ви остават в тази сесия на браузъра',
@@ -779,7 +777,6 @@ BG: dict[str, str] = {
     'Share of the perfect-foresight revenue captured over the days you played': 'Дял от приходите при перфектна прогноза, постигнат през изиграните от вас дни',
     'Can you out-schedule a forecasting model? Pick the hours, lock in your plan and find out.': 'Можете ли да планирате по-добре от прогнозен модел? Изберете часовете, заключете плана си и вижте.',
     'Look at the two reference days, decide when the battery should buy and sell, then lock in': 'Вижте двата референтни дни, решете кога батерията да купува и продава, после заключете',
-    'Tap the hours. The battery starts empty and ends empty; all charging must come before all selling.': 'Докоснете часовете. Батерията започва празна и свършва празна; цялото зареждане трябва да е преди цялата продажба.',
     'Your first round starts above. The scoreboard compares you with the model over every day you play, so the comparison is always like for like.': 'Първият ви рунд започва горе. Таблото ви сравнява с модела по всеки изигран от вас ден, така че сравнението е винаги като за като.',
     "The model's schedule is the optimiser run on its forecast and settled at actual prices, the same way the battery study does it. Your plan is limited to two charge and two discharge hours at full power, which is simpler than the optimiser's freedom to split hours, so the model has a small structural advantage. Perfect foresight is a ceiling, not something any forecaster can reach.": 'Графикът на модела е оптимизаторът, пуснат върху неговата прогноза и отчетен по реалните цени, по същия начин като в изследването на батерията. Вашият план е ограничен до два часа зареждане и два часа разреждане с пълна мощност, което е по-просто от свободата на оптимизатора да дели часовете, така че моделът има малко структурно предимство. Перфектната прогноза е таван, а не нещо, до което някой прогнозист може да стигне.',
     'Max': 'Макс',
@@ -990,8 +987,6 @@ BG: dict[str, str] = {
     'on the same days': 'в същите дни',
     'Ten days is a small sample: one volatile day can swing these shares by many points. Play more rounds before drawing conclusions.': 'Десет дни са малка извадка: един волатилен ден може да раздвижи тези дялове с много пункта. Изиграйте повече рундове, преди да правите изводи.',
     'Reset my score': 'Нулирай резултата ми',
-    'Pick exactly two charge hours and two discharge hours, or leave both empty to sit this day out.': 'Изберете точно два часа за зареждане и два за разреждане, или оставете и двете празни, за да пропуснете този ден.',
-    'Charge hours must all come before the discharge hours.': 'Часовете за зареждане трябва да са всички преди часовете за разреждане.',
     'your charge': 'вашето зареждане',
     'your discharge': 'вашето разреждане',
     'The highest spike risk is <b>{}%</b> at <b>{}</b> (a spike means a price above about €{}/MWh).': 'Най-високият риск от скок е <b>{0}%</b> в <b>{1}</b> (скок означава цена над около €{2}/MWh).',
@@ -1980,8 +1975,6 @@ BG.update({                                           # one way to write an hour
 BG.update({
     'The dearest hour of the year is {} in {} (€{})': 'Най-скъпият час на годината е {0} през {1} (€{2})',
     "Hourly prices in EUR/MWh · {}": 'Почасови цени в EUR/MWh · {0}',
-    'Tap the hours. The battery starts empty and ends empty; all charging must come before all selling. {}':
-        'Докоснете часовете. Батерията започва и завършва празна; цялото зареждане трябва да е преди цялата продажба. {0}',
 })
 BG.update({                                           # plain headline on Price Drivers (J10, J12); no commands on user pages (J11)
     'a weak': 'слаба', 'a moderate': 'умерена', 'a fairly strong': 'доста силна', 'a strong': 'силна',
@@ -2029,4 +2022,12 @@ BG.update({                                           # Battery: settings applie
         'Цена на износването за всеки цикличен MWh; графикът се оптимизира след приспадането ѝ.',
     'Nothing changes until you apply. A new duration, efficiency, degradation or grid fee re-optimises every day of the back-test (about 30 s the first time; settings seen before are instant).':
         'Нищо не се променя, докато не приложите. Нова продължителност, ефективност, износване или мрежова такса оптимизира отново всеки ден от обратния тест (около 30 s първия път; вече виждани настройки са мигновени).',
+})
+BG.update({                                           # Beat the Model: two-hour blocks on two sliders (J20)
+    'Pick a two-hour block to charge and a later one to sell. The battery starts empty and ends empty. {}':
+        'Изберете двучасов блок за зареждане и по-късен за продажба. Батерията започва и завършва празна. {0}',
+    'Sit this day out': 'Пропускам този ден',
+    'Charge: buy 1 MW for two hours': 'Зареждане: купувам 1 MW за два часа',
+    'Sell: two hours, later in the day': 'Продажба: два часа, по-късно през деня',
+    'Selling must start after the charge block ends.': 'Продажбата трябва да започне след края на блока за зареждане.',
 })

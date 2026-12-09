@@ -116,16 +116,23 @@ with c1, T.card("What you can see before the day: yesterday and last week", f"Ho
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 340, legend=False, table=False)
 
-with c2, T.card("Your plan", f"Tap the hours. The battery starts empty and ends empty; all charging must come before all selling. {T.tr(T.HOUR_NOTE)}"):
-    ch = st.pills("Charge: buy 1 MW in 2 hours", HOURS, selection_mode="multi", key=f"ch_{g['i']}", disabled=revealed)
-    di = st.pills("Discharge: sell in 2 hours", HOURS, selection_mode="multi", key=f"di_{g['i']}", disabled=revealed)
-    ci, dj = sorted(HOURS.index(h) for h in (ch or [])), sorted(HOURS.index(h) for h in (di or []))     # positions in the delivery day
-    problem = ""
-    if ci or dj:
-        if len(ci) != 2 or len(dj) != 2:
-            problem = "Pick exactly two charge hours and two discharge hours, or leave both empty to sit this day out."
-        elif max(ci) >= min(dj):
-            problem = "Charge hours must all come before the discharge hours."
+# J20: two wide sliders (a two-hour block each) instead of 48 small hour buttons; a block is two consecutive delivery periods
+BLOCKS = list(range(23))                                     # block i = positions i and i + 1 of the delivery day
+
+
+def _block(i: int) -> str:
+    return T.hour_runs([SOFIA_START[i], SOFIA_START[i + 1]])
+
+
+with c2, T.card("Your plan", "Pick a two-hour block to charge and a later one to sell. The battery starts empty and ends empty. "
+                f"{T.tr(T.HOUR_NOTE)}"):
+    out = st.toggle("Sit this day out", key=f"out_{g['i']}", disabled=revealed)
+    cb = st.select_slider("Charge: buy 1 MW for two hours", BLOCKS, value=2, format_func=_block, key=f"ch_{g['i']}",
+                          disabled=revealed or out)
+    db = st.select_slider("Sell: two hours, later in the day", BLOCKS, value=18, format_func=_block, key=f"di_{g['i']}",
+                          disabled=revealed or out)
+    ci, dj = ([], []) if out else ([cb, cb + 1], [db, db + 1])                                         # positions in the delivery day
+    problem = "Selling must start after the charge block ends." if ci and max(ci) >= min(dj) else ""
     if problem and not revealed:
         st.caption(problem)
     b1, b2 = st.columns(2)
