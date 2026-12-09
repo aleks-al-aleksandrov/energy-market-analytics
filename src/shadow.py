@@ -74,7 +74,8 @@ def train(f: pd.DataFrame, feats: list[str], trained_until: str, params: dict | 
     s_feats = feats + [c for c in ("price_d1_mean", "price_7d_mean") if c not in feats]
     surge_rows = rows & lab
     s = LevelAdjusted(make_lgbm()).fit(f.loc[surge_rows, s_feats], f.loc[surge_rows, TARGET])
-    clf = lgb.LGBMClassifier(objective="binary", **{**LGBM_DEFAULT, "n_estimators": 400}).fit(f.loc[rows, feats], lab[rows].astype(int))  # type: ignore[arg-type]
+    clf_params: dict[str, Any] = {**LGBM_DEFAULT, "n_estimators": 400}
+    clf = lgb.LGBMClassifier(objective="binary", **clf_params).fit(f.loc[rows, feats], lab[rows].astype(int))
     gas = make_lgbm(params).fit(f.loc[rows, feats + GAS], f.loc[rows, TARGET])
     log.info("shadow models trained to %s (%d rows, %d surge rows, label +%.1f over D-1 mean)", trained_until, int(rows.sum()),
              int(surge_rows.sum()), thr)

@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:         # the functions below import src/ (read models), whichever page called them first
+    sys.path.append(str(ROOT))
 REPORTS = ROOT / "reports"
 LOCAL_TZ = "Europe/Sofia"
 log = logging.getLogger("dashboard.data")

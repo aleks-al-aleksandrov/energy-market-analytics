@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from src.evaluate import model_confidence_set
+from src.mcs import model_confidence_set
 
 
 def _losses(n=400, seed=1):

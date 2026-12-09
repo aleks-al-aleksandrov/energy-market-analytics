@@ -12,7 +12,7 @@ from i18n import tr
 @st.cache_data(show_spinner=False)
 def _mcs(split: str, models: tuple[str, ...], mtime: float) -> pd.Series:
     """C7: which models the Model Confidence Set (90%) keeps on daily MAE of this evaluation set; empty without predictions."""
-    from src.evaluate import model_confidence_set
+    from src.mcs import model_confidence_set
     pr = T.load_predictions()
     if pr is None:
         return pd.Series(dtype=bool)
