@@ -149,6 +149,22 @@
         "study_sha256": "70b4111f0f36214c",
         "commit": "ba5bfa65cd98"
       }
+    },
+    {
+      "name": "pooled-regional",
+      "doc": "docs/experiments/2026-12-pooled-regional.md",
+      "study": "src/experiments/pooled_regional_experiment.py",
+      "results": [
+        "reports/pooled_regional_experiment.csv",
+        "reports/pooled_regional_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-09T16:47:54+00:00",
+      "fingerprint": {
+        "doc_sha256": "15962c7285c43827",
+        "study_sha256": "68d48afa0af38c64",
+        "commit": "72bf0a78f6f1"
+      }
     }
   ]
 }

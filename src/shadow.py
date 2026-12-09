@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
@@ -27,8 +28,32 @@ LOG = C.REPORTS / "shadow_log.csv"
 SCORES = C.REPORTS / "shadow_scores.csv"
 SUMMARY = C.REPORTS / "shadow_summary.json"
 GATE_TZ = "Europe/Brussels"
-DECISION_DAYS = 60
-PAIRS = {"mix": "production", "gas_lgbm": "lgbm"}            # shadow -> the production series it is judged against
+POINT_GAIN = 0.10            # point route: MAE at least EUR 0.10/MWh lower than the reference, DM p < 0.05 (all hours)
+
+
+@dataclass(frozen=True)
+class Registration:
+    """One pre-registered shadow test (ADR-0004): its candidates, the rules that can adopt each one, and when it decides.
+
+    routes: "surge" = the ADR-0002 surge rule (surge-hour MAE at least EUR 2 lower, DM p < 0.05 on those hours, overall MAE at
+    most EUR 0.10 worse); "point" = MAE at least EUR 0.10 lower with DM p < 0.05 on all hours. A candidate is adopted if any
+    of its routes passes. holm=True adjusts every (candidate, route) p-value of the registration together (Holm), as ADR-0004
+    requires of registrations made after it; the December 2026 registration predates that and keeps its own rule.
+    """
+    name: str
+    doc: str
+    pairs: dict[str, str]                       # shadow -> the production series it is judged against
+    routes: dict[str, tuple[str, ...]]
+    decision_days: int = 60
+    holm: bool = False
+
+
+DEC_2026 = Registration("shadow-forecasts", "docs/experiments/2026-12-shadow-forecasts.md",
+                        pairs={"mix": "production", "gas_lgbm": "lgbm"},
+                        routes={"mix": ("surge",), "gas_lgbm": ("point", "surge")}, decision_days=60, holm=False)
+REGISTRATIONS = [DEC_2026]
+DECISION_DAYS = DEC_2026.decision_days
+PAIRS = DEC_2026.pairs
 LOG_COLUMNS = ["timestamp_utc", "delivery_day", "production", "lgbm", "mix", "mix_p", "mix_s", "gas_lgbm",
                "gas_inputs", "shadow_trained_until", "generated_at_utc", "is_live"]
 
@@ -131,28 +156,57 @@ def daily(h: pd.DataFrame) -> pd.DataFrame:
     return out.reset_index()
 
 
-def verdict(h: pd.DataFrame) -> dict:
-    """The registered decision on the first DECISION_DAYS counted days (also computed on fewer days, as a running view)."""
-    from src.evaluate import diebold_mariano
-    from src.surge import OVERALL_GUARD, SURGE_GAIN, surge_metrics
+def counted_days(h: pd.DataFrame, reg: Registration = DEC_2026) -> list[str]:
+    """The registration's counted days, oldest first, at most `decision_days`: not excluded, and every hour carries every
+    series the registration compares (a candidate registered later has no forecasts on the days before it started)."""
+    cols = sorted(set(reg.pairs) | set(reg.pairs.values()))
+    full = h[cols].notna().all(axis=1).groupby(h["delivery_day"]).transform("all")
+    return sorted(h.loc[full & ~h["excluded"], "delivery_day"].unique())[:reg.decision_days]
 
-    days = sorted(h.loc[~h["excluded"], "delivery_day"].unique())[:DECISION_DAYS]
+
+def _p(x: float) -> float | None:
+    return None if x is None or np.isnan(x) else round(float(x), 4)
+
+
+def route_passes(route: str, m: dict, r: dict, p: float) -> bool:
+    """One adoption rule: `m` / `r` are surge_metrics of the shadow and its reference, `p` the (possibly Holm-adjusted)
+    DM p-value of that route."""
+    from src.surge import OVERALL_GUARD, SURGE_GAIN
+    if route == "surge":
+        return bool(m["surge_mae"] <= r["surge_mae"] - SURGE_GAIN and p < 0.05 and m["mae"] <= r["mae"] + OVERALL_GUARD)
+    if route == "point":
+        return bool(m["mae"] <= r["mae"] - POINT_GAIN and p < 0.05)
+    raise ValueError(f"unknown route {route!r}")
+
+
+def verdict(h: pd.DataFrame, reg: Registration = DEC_2026) -> dict:
+    """The registered decision on the first `decision_days` counted days (also computed on fewer days, as a running view)."""
+    from src.evaluate import diebold_mariano, holm
+    from src.surge import surge_metrics
+
+    days = counted_days(h, reg)
     g = h[h["delivery_day"].isin(days)]
-    res = {"counted_days": len(days), "decision_days": DECISION_DAYS, "final": len(days) >= DECISION_DAYS,
+    res = {"counted_days": len(days), "decision_days": reg.decision_days, "final": len(days) >= reg.decision_days,
            "first_day": days[0] if days else None, "last_day": days[-1] if days else None}
-    for shadow, ref in PAIRS.items():
-        if not len(g):
-            continue
+    if not len(g):
+        return res
+    stats, pvals = {}, {}
+    for shadow, ref in reg.pairs.items():
         m = surge_metrics(g["actual"], g[shadow], g[ref], g[ref], g["delivery_day"])
         r = surge_metrics(g["actual"], g[ref], g[ref], g[ref], g["delivery_day"])
         _, p_all = diebold_mariano(g["actual"] - g[shadow], g["actual"] - g[ref], g["delivery_day"])
-        surge_ok = bool(m["surge_mae"] <= r["surge_mae"] - SURGE_GAIN and m["surge_dm_p"] < 0.05 and m["mae"] <= r["mae"] + OVERALL_GUARD)
-        point_ok = bool(m["mae"] <= r["mae"] - 0.10 and p_all < 0.05)
-        passed = surge_ok if shadow == "mix" else (surge_ok or point_ok)
+        stats[shadow] = (m, r, p_all)
+        for route in reg.routes[shadow]:
+            pvals[f"{shadow}:{route}"] = m["surge_dm_p"] if route == "surge" else p_all
+    adj = holm(pvals) if reg.holm else pvals
+    for shadow, ref in reg.pairs.items():
+        m, r, p_all = stats[shadow]
+        passed = any(route_passes(route, m, r, adj[f"{shadow}:{route}"]) for route in reg.routes[shadow])
         res[shadow] = dict(against=ref, mae=round(m["mae"], 3), mae_ref=round(r["mae"], 3), surge_mae=round(m["surge_mae"], 2),
-                           surge_mae_ref=round(r["surge_mae"], 2), surge_dm_p=None if np.isnan(m["surge_dm_p"]) else round(m["surge_dm_p"], 4),
-                           mae_dm_p=None if np.isnan(p_all) else round(p_all, 4),
+                           surge_mae_ref=round(r["surge_mae"], 2), surge_dm_p=_p(m["surge_dm_p"]), mae_dm_p=_p(p_all),
                            outcome=("adopt" if passed else "stop") if res["final"] else "collecting")
+        if reg.holm:
+            res[shadow]["holm_p"] = {route: _p(adj[f"{shadow}:{route}"]) for route in reg.routes[shadow]}
     return res
 
 

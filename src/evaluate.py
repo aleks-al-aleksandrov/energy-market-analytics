@@ -62,6 +62,34 @@ def pinball(y, q_pred, q: float) -> float:
     return float(np.nanmean(np.maximum(q * d, (q - 1) * d)))
 
 
+def pinball_loss(y, q_pred, q: float) -> np.ndarray:
+    """Pinball (quantile) loss per observation: q * (y - pred) above the quantile, (1 - q) * (pred - y) below it."""
+    d = np.asarray(y, dtype=float) - np.asarray(q_pred, dtype=float)
+    return np.maximum(q * d, (q - 1) * d)
+
+
+def interval_score(y, lo, hi, alpha: float = 0.2) -> np.ndarray:
+    """Interval (Winkler) score of a central (1 - alpha) band per observation, in the price unit; lower is better.
+
+    width + (2 / alpha) x how far the price landed outside the band. A proper scoring rule (Gneiting & Raftery 2007): a band
+    cannot improve it by being too wide (width costs) or too narrow (misses cost 10 x for the 80 % band). It equals
+    (2 / alpha) x (pinball at alpha / 2 of `lo` + pinball at 1 - alpha / 2 of `hi`).
+    """
+    y, lo, hi = (np.asarray(v, dtype=float) for v in (y, lo, hi))
+    return (hi - lo) + (2 / alpha) * (np.maximum(lo - y, 0) + np.maximum(y - hi, 0))
+
+
+def holm(pvalues: dict[str, float]) -> dict[str, float]:
+    """Holm-adjusted p-values (step-down, monotone) for a family of hypotheses tested together; NaN stays NaN."""
+    known = sorted(((k, p) for k, p in pvalues.items() if p is not None and not np.isnan(p)), key=lambda kv: kv[1])
+    out: dict[str, float] = {k: float("nan") for k in pvalues}
+    run = 0.0
+    for i, (name, p) in enumerate(known):
+        run = max(run, min(1.0, (len(known) - i) * p))
+        out[name] = run
+    return out
+
+
 def diebold_mariano(e_model, e_bench, day, loss: str = "abs", max_lag: int = 7) -> tuple[float, float]:
     """DM test on daily-averaged loss differentials (hours within a day are correlated).
 

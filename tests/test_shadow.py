@@ -67,5 +67,23 @@ def test_excluded_days_do_not_count_and_partial_days_are_not_scored():
     assert len(d) == 1 and np.isclose(d["mae_production"].iloc[0], 20.0) and not d["excluded"].iloc[0]
 
 
+def test_holm_registration_can_stop_a_borderline_pass(monkeypatch):
+    import src.evaluate as E
+    monkeypatch.setattr(E, "diebold_mariano", lambda *a, **k: (-2.0, 0.03))      # every test: p = 0.03
+    h = _hourly_frame(60, True)
+    assert S.verdict(h)["mix"]["outcome"] == "adopt"                             # December 2026 rule: no correction
+    reg = S.Registration("later", "docs/x.md", pairs=S.PAIRS, routes=S.DEC_2026.routes, holm=True)
+    v = S.verdict(h, reg)
+    assert v["mix"]["outcome"] == "stop" and v["mix"]["holm_p"] == {"surge": 0.09}  # three tests in the family: 3 x 0.03
+
+
+def test_a_later_candidate_counts_only_its_own_days():
+    h = _hourly_frame(20, True)
+    h["pool"] = h["production"].where(h["delivery_day"] >= "2026-12-16")      # first logged ten days after the others
+    reg = S.Registration("later", "docs/x.md", pairs={"pool": "production"}, routes={"pool": ("point",)}, decision_days=60, holm=True)
+    assert S.counted_days(h, reg)[0] == "2026-12-16" and S.verdict(h, reg)["counted_days"] == 10
+    assert S.verdict(h)["counted_days"] == 20
+
+
 def test_blend_limits():
     assert np.allclose(S.blend(np.array([100.0, 100.0]), np.array([300.0, 300.0]), np.array([-1.0, 2.0])), [100.0, 300.0])
