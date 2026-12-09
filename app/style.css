@@ -288,6 +288,7 @@ html { scroll-behavior: smooth; }
 .rb-day i.d { background: rgba(var(--accent-rgb), .55); }
 .rb-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: .8rem; color: var(--text-2); }
 .rb-key .k-hi { color: var(--accent-ui); font-weight: 600; }
+.rb-key i { font-style: normal; }
 @keyframes rb-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
 .rb-cell:nth-child(1){--i:0}.rb-cell:nth-child(2){--i:1}.rb-cell:nth-child(3){--i:2}.rb-cell:nth-child(4){--i:3}.rb-cell:nth-child(5){--i:4}.rb-cell:nth-child(6){--i:5}
 .rb-cell:nth-child(7){--i:6}.rb-cell:nth-child(8){--i:7}.rb-cell:nth-child(9){--i:8}.rb-cell:nth-child(10){--i:9}.rb-cell:nth-child(11){--i:10}.rb-cell:nth-child(12){--i:11}

@@ -38,10 +38,11 @@ def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
     show.index.name = "Model"
 
     def sig(v):
-        t, k = {"better": ("✓ better", "good"), "worse": ("✗ worse", "bad"), "not significant": ("not significant", "neutral")}.get(v, ("baseline", "neutral"))
-        return tr(t), k
+        t, k = {"better": ("better", "good"), "worse": ("worse", "bad"), "not significant": ("not significant", "neutral")}.get(v, ("baseline", "neutral"))
+        mark = {"good": "✓ ", "bad": "✗ "}.get(k, "")               # the word carries the meaning; the mark is hidden from screen readers
+        return (f"<span aria-hidden='true'>{mark}</span>" if mark else "") + tr(t), k
 
-    T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": "{:.3g}",
+    T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": T.P_VALUE,
                        "Spike-hour MAE": "{:.1f}", "Negative-hour MAE": "{:.1f}"},
             bars={"MAE": T.ACCENT}, badges={"Significant": sig}, highlight=T.MODEL_LABEL.get(best, best))
 

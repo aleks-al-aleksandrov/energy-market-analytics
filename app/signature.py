@@ -147,7 +147,8 @@ def ribbon_html(nd: pd.DataFrame, hi: set[int], hi2: set[int]) -> str:
         bar.append(f"<i class='{'n' if night else 'd'}'></i>")
     return (f"<div class='ribbon' role='group' aria-label='{html.escape(tr('Forecast price by hour, EUR/MWh'))}'><ol>{''.join(cells)}</ol>"
             f"<div class='rb-day' aria-hidden='true'><span>☾</span>{''.join(bar)}<span>☀</span></div>"
-            f"<div class='rb-key'><span>▼ {tr('cheapest')}</span><span>▲ {tr('dearest')}</span><span>⚡ {tr('spike risk')} ≥ 10%</span>"
+            f"<div class='rb-key'><span><i aria-hidden='true'>▼</i> {tr('cheapest')}</span><span><i aria-hidden='true'>▲</i> {tr('dearest')}</span>"
+            f"<span><i aria-hidden='true'>⚡</i> {tr('spike risk')} ≥ 10%</span>"
             f"<span class='k-hi'>{tr('highlighted by your question')}</span></div></div>")
 
 

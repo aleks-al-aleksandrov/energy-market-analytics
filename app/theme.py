@@ -610,6 +610,17 @@ def legend_html(items: list[tuple[str, str]], kind: str = "line") -> str:
     return "".join(f"<span class='lg'><i class='{kind}' style='background:{c}'></i>{html.escape(tr(n))}</span>" for n, c in items)
 
 
+class Fmt:
+    """A table format given as a function, for table_html's fmt (which calls .format(v))."""
+
+    def __init__(self, f):
+        self.format = f
+
+
+# p-values in words-first form (J10): the exact tiny number (6.14e-31) means nothing to a reader; below 0.001 is all it says
+P_VALUE = Fmt(lambda v: "< 0.001" if v < 0.001 else f"{v:.3f}")
+
+
 def table_html(df: pd.DataFrame, fmt: dict | None = None, bars: dict | None = None, highlight: str | None = None,
                badges: dict | None = None) -> None:
     fmt, bars, badges = fmt or {}, bars or {}, badges or {}

@@ -106,7 +106,7 @@ steps = [("01", "Collect", "Prices, load, wind and solar forecasts, flows and we
          ("02", "Forecast", "Models that only use what is known at 12:00 on the day before delivery."),
          ("03", "Test", "A walk-forward back-test over 25 months, a final three-month check, and a live record scored every day."),
          ("04", "Value", "Settle a battery schedule at the real prices to see what the forecast is worth.")]
-st.markdown("<div class='flow'>" + "<span class='arrow'>→</span>".join(
+st.markdown("<div class='flow'>" + "<span class='arrow' aria-hidden='true'>→</span>".join(
     f"<div class='step'><div class='n'>{n}</div><div class='t'>{tr(t)}</div><div class='d'>{tr(d)}</div></div>" for n, t, d in steps) + "</div>", unsafe_allow_html=True)
 
 # ---- honest by design ---------------------------------------------------------------------------------------------------------

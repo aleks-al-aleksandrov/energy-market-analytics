@@ -20,7 +20,7 @@ steps = [("01", "Ingest", "ENTSO-E prices, load, wind/solar forecasts, generatio
          ("04", "Models", "Naive ×2 · Ridge · LightGBM (Optuna) · LEAR · MLP · adaptive ensemble · quantiles · spike classifier"),
          ("05", "Evaluate", "Expanding-window walk-forward · 3-month final holdout · MAE, skill, Diebold-Mariano"),
          ("06", "Value", "Battery LP settled at actual prices · SHAP · drift monitoring · next-day forecast")]
-st.markdown("<div class='flow'>" + "<span class='arrow'>→</span>".join(
+st.markdown("<div class='flow'>" + "<span class='arrow' aria-hidden='true'>→</span>".join(
     f"<div class='step'><div class='n'>{n}</div><div class='t'>{tr(t)}</div><div class='d'>{tr(d)}</div></div>" for n, t, d in steps)
     + "</div>", unsafe_allow_html=True)
 

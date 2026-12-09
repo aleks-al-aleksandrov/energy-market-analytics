@@ -58,7 +58,7 @@ T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak, 0), f"{(peak - base) / base * 
 T.kpi(k[2], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), f"{hrs[int(f.argmin())]} low → {hrs[int(f.argmax())]} high")
 T.kpi(k[3], "Uncertainty", f"±{band_rel * 50:.0f}%", f"10–90 % band is {np.mean(p90 - p10):.0f} EUR wide")
 level = C.spike_risk_level(spike.max())
-T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
+T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}' aria-hidden='true'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
 T.trust_strip()                                                  # how far to trust it, before the chart
 
 # --- chart ------------------------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ actions.append(("Cheapest hour", f"Cheapest forecast hour is {hrs[lowest]} at �
                 "Near-zero hours (< €5) happen on sunny weekends and holidays at midday; avoid selling into them and consider charging."))
 for title, headline, why in actions:
     # translate each part on its own (the composed block would only match a wrapper key and stay English)
-    st.markdown(f"<div class='takeaway action'><span class='ti'>→</span><div><b>{tr(title)}.</b> {tr(headline)}<br><span style='color:var(--muted)'>{tr(why)}</span></div></div>",
+    st.markdown(f"<div class='takeaway action' role='note'><span class='ti' aria-hidden='true'>→</span><div><b>{tr(title)}.</b> {tr(headline)}<br><span style='color:var(--muted)'>{tr(why)}</span></div></div>",
                 unsafe_allow_html=True)
 
 # --- context: gas, coupling ---------------------------------------------------------------------------------------
