@@ -53,6 +53,7 @@ jobs:
     permissions:
       contents: write    # publish the forecast commit and the pipeline-state release assets
       issues: write      # morning brief, live alarm and failure issues
+      actions: write     # start a retrain run when the models are more than a week old (src/model_age.py)
     # skip when tomorrow's live forecast is already out, except for the Monday retrain and forced or retraining manual runs
     if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || inputs.force || inputs.retrain
     runs-on: ubuntu-latest
@@ -170,6 +171,17 @@ jobs:
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
           bash scripts/push_with_retry.sh
+      # A6: when the Monday schedule did not run, the models age past a week; ask for a retrain run now. After publishing on
+      # purpose: a retrain takes far longer than the time left before the deadline, so it never delays a forecast.
+      - name: Start a retrain run when the models are more than 7 days old (src/model_age.py)
+        if: steps.forecast.outputs.waiting != 'true' && steps.retrain.conclusion != 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python -m src.model_age; then
+            gh workflow run next_day_forecast.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f retrain=true
+          fi
       - name: Save models cache (models changed during the forecast, e.g. a declared upgrade or a shadow refit)
         if: steps.forecast.outputs.models_changed == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
