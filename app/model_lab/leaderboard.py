@@ -9,6 +9,21 @@ import theme as T
 from i18n import tr
 
 
+@st.cache_data(show_spinner=False)
+def _mcs(split: str, models: tuple[str, ...], mtime: float) -> pd.Series:
+    """C7: which models the Model Confidence Set (90%) keeps on daily MAE of this evaluation set; empty without predictions."""
+    from src.evaluate import model_confidence_set
+    pr = T.load_predictions()
+    if pr is None:
+        return pd.Series(dtype=bool)
+    g = pr[pr["split"] == split]
+    cols = [m for m in models if m in g]
+    if len(cols) < 2:
+        return pd.Series(dtype=bool)
+    daily = g[cols].sub(g["actual"], axis=0).abs().groupby(g["delivery_day"]).mean()
+    return model_confidence_set(daily, alpha=0.10)["in_set"]
+
+
 @st.fragment
 def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
     """The evaluation-set switch and what it changes (KPIs, table, skill intervals); a fragment, so a switch redraws only these."""
@@ -34,6 +49,10 @@ def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
         sc = sc[sc.split == ("cv" if split.startswith("Walk") else "holdout")].set_index("variant")
         show["Skill 95% CI"] = [f"[{100 * sc.loc[i, 'skill_lo']:+.0f}%, {100 * sc.loc[i, 'skill_hi']:+.0f}%]".replace("-", "−") if i in sc.index and pd.notna(sc.loc[i, "skill_lo"]) else "—"
                                 for i in show.index]
+    _pm = T._mtime("predictions.csv")
+    mcs = _mcs("cv" if split.startswith("Walk") else "holdout", tuple(mt.index), _pm) if _pm else pd.Series(dtype=bool)
+    if len(mcs):
+        show["Best set (MCS 90%)"] = ["in the set" if mcs.get(i, False) else "out" if i in mcs.index else "—" for i in show.index]
     show.index = [T.MODEL_LABEL.get(i, i) for i in show.index]
     show.index.name = "Model"
 
@@ -45,6 +64,11 @@ def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
     T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": T.P_VALUE,
                        "Spike-hour MAE": "{:.1f}", "Negative-hour MAE": "{:.1f}"},
             bars={"MAE": T.ACCENT}, badges={"Significant": sig}, highlight=T.MODEL_LABEL.get(best, best))
+    if len(mcs):
+        _in = [T.MODEL_LABEL.get(i, i) for i in mcs.index[mcs]]
+        T.takeaway(f"<b>Model Confidence Set:</b> on daily errors, {len(_in)} of {len(mcs)} models cannot be told apart from the best at the 90% level "
+                   f"({', '.join(_in)}). The pairwise tests above compare each model with the naive; this one asks which models could be the best.",
+                   "insight")
 
     if sc is not None and len(sc):
         with T.card("Skill vs the best naive baseline, with 95% intervals",

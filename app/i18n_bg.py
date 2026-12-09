@@ -2041,3 +2041,8 @@ BG.update({                                           # Forecast: the live recor
     'Day type': 'Тип ден', 'Days': 'Дни', 'MAE model': 'MAE модел', 'MAE naive': 'MAE наивен', 'Skill vs naive': 'Умение спрямо наивния', 'Bias': 'Отклонение',
 })
 BG.update({"band score €{} worse than the naive band's €{}": 'оценката на диапазона €{0} е по-лоша от тази на наивния диапазон €{1}'})
+BG.update({                                           # Model Lab: Model Confidence Set (C7)
+    'Best set (MCS 90%)': 'Най-добър набор (MCS 90%)', 'in the set': 'в набора', 'out': 'извън',
+    '<b>Model Confidence Set:</b> on daily errors, {} of {} models cannot be told apart from the best at the 90% level ({}). The pairwise tests above compare each model with the naive; this one asks which models could be the best.':
+        '<b>Набор на увереност за модели:</b> по дневните грешки {0} от {1} модела не могат да бъдат разграничени от най-добрия при ниво 90% ({2}). Тестовете по двойки по-горе сравняват всеки модел с наивния; този пита кои модели биха могли да са най-добрите.',
+})
