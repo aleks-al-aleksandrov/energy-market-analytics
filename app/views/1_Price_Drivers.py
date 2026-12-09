@@ -124,26 +124,30 @@ if "residual_load_forecast" in d:
 gen = [c for c in m.columns if c.startswith("gen_")]
 if gen:
     T.section("Generation mix over time", "Actual generation (ENTSO-E): analysis only, never a model feature")
-    with T.controls("View"):
-        mode = st.segmented_control("Show", ["Share of generation", "Megawatts"], default="Share of generation") or "Share of generation"
-    w = m[gen].clip(lower=0).resample("W").mean()
-    wg = w.T.groupby([T.gen_group(c[4:]) for c in gen]).sum().T
-    order = [g_ for g_ in T.GEN_ORDER if g_ in wg.columns]
-    share = wg.div(wg.sum(axis=1), axis=0) * 100
-    first, last = share.iloc[:52].mean(), share.iloc[-52:].mean()
-    mover = (last - first).abs().idxmax()
-    with T.card(f"{mover}'s share moved from {first[mover]:.0f}% to {last[mover]:.0f}% between the first and the last year",
-                "Weekly average generation by technology, stacked bottom → top in a fixed order; 7 groups (small sources folded into Other)",
-                T.legend_html([(g_, T.GEN_GROUP_COLOR[g_]) for g_ in order], "box")):
-        data = share if mode.startswith("Share") else wg
-        fig = go.Figure()
-        for g_ in order:
-            fig.add_trace(go.Scatter(x=data.index, y=data[g_], stackgroup="g", name=g_, line=dict(width=1.5, color=T.SURFACE),
-                                     fillcolor=T.rgba(T.GEN_GROUP_COLOR[g_], .9),
-                                     hovertemplate=g_ + ": %{y:,.1f}" + ("%" if mode.startswith("Share") else " MW") + "<extra></extra>"))
-        fig.update_yaxes(title="% of generation" if mode.startswith("Share") else "MW", range=[0, 100] if mode.startswith("Share") else None)
-        T.range_buttons(fig)
-        T.chart(fig, 440, legend=False)
+    @st.fragment                                               # switching the view redraws this chart, not the page
+    def _generation_mix(m: pd.DataFrame, gen: list[str]) -> None:
+        with T.controls("View"):
+            mode = st.segmented_control("Show", ["Share of generation", "Megawatts"], default="Share of generation") or "Share of generation"
+        w = m[gen].clip(lower=0).resample("W").mean()
+        wg = w.T.groupby([T.gen_group(c[4:]) for c in gen]).sum().T
+        order = [g_ for g_ in T.GEN_ORDER if g_ in wg.columns]
+        share = wg.div(wg.sum(axis=1), axis=0) * 100
+        first, last = share.iloc[:52].mean(), share.iloc[-52:].mean()
+        mover = (last - first).abs().idxmax()
+        with T.card(f"{mover}'s share moved from {first[mover]:.0f}% to {last[mover]:.0f}% between the first and the last year",
+                    "Weekly average generation by technology, stacked bottom → top in a fixed order; 7 groups (small sources folded into Other)",
+                    T.legend_html([(g_, T.GEN_GROUP_COLOR[g_]) for g_ in order], "box")):
+            data = share if mode.startswith("Share") else wg
+            fig = go.Figure()
+            for g_ in order:
+                fig.add_trace(go.Scatter(x=data.index, y=data[g_], stackgroup="g", name=g_, line=dict(width=1.5, color=T.SURFACE),
+                                         fillcolor=T.rgba(T.GEN_GROUP_COLOR[g_], .9),
+                                         hovertemplate=g_ + ": %{y:,.1f}" + ("%" if mode.startswith("Share") else " MW") + "<extra></extra>"))
+            fig.update_yaxes(title="% of generation" if mode.startswith("Share") else "MW", range=[0, 100] if mode.startswith("Share") else None)
+            T.range_buttons(fig)
+            T.chart(fig, 440, legend=False)
+
+    _generation_mix(m, gen)
 
 # --- fuel and carbon prices -----------------------------------------------------------------------------------------------------
 fm, fd, snap = T.load_csv("fuels_monthly.csv", parse_dates=["month"]), T.load_csv("fuels_daily.csv", parse_dates=["date"]), T.load_csv("ttf_snapshots.csv")

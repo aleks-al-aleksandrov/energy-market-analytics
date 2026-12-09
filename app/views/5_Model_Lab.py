@@ -1,6 +1,7 @@
 """Model Lab (Data Scientist view): leaderboard, SHAP, calibration, classifier, monitoring."""
 from __future__ import annotations
 
+import importlib
 import sys
 from pathlib import Path
 
@@ -26,20 +27,23 @@ with top:
              "3-month holdout, with Diebold-Mariano significance against the best naive baseline.",
              ["Optuna · 50 trials", "MLflow tracked", "SHAP", "Quantile LightGBM", "PSI drift"], headline=_head)
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(["Leaderboard", "Explainability", "Probabilistic", "Spike classifier", "Monitoring", "History"])
+from i18n import tr  # noqa: E402
+from i18n_bg import BG  # noqa: E402
+from model_lab import KEY, TABS  # noqa: E402
 
-# ================================================================== leaderboard
-from model_lab import explainability, history, leaderboard, monitoring, probabilistic, spike  # noqa: E402
+# Lazy tabs: only the open tab runs. Before, every visit ran all six: 21 charts, 14 of them in tabs nobody had opened.
+_shown = [tr(t) for t in TABS]
+if st.session_state.get(KEY) not in (None, *_shown):
+    # a label in the other language (the language was switched, or a test named the tab in English): keep the same tab
+    _was = next((t for t in TABS if st.session_state[KEY] in (t, BG.get(t))), None)
+    st.session_state[KEY] = tr(_was) if _was else _shown[0]
 
-with tab1:
-    leaderboard.render()
-with tab2:
-    explainability.render()
-with tab3:
-    probabilistic.render()
-with tab4:
-    spike.render()
-with tab5:
-    monitoring.render()
-with tab6:
-    history.render()
+for _tab, _module in zip(st.tabs(list(TABS), key=KEY, on_change="rerun"), TABS.values()):
+    if _tab.open:
+        with _tab:
+            importlib.import_module(f"model_lab.{_module}").render()
+
+# the page's foot, below every tab (it sat in history.py at module level, so it ran once per server process)
+T.next_steps([("views/3_Forecast.py", "Forecast", "The chosen model in the back-test and live."),
+              ("views/6_Battery.py", "Battery simulation", "What forecast skill is worth in money."),
+              ("views/7_About.py", "About and method", "Data, cleaning and limitations.")])

@@ -9,6 +9,64 @@ import theme as T
 from i18n import tr
 
 
+@st.fragment
+def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
+    """The evaluation-set switch and what it changes (KPIs, table, skill intervals); a fragment, so a switch redraws only these."""
+    split = st.segmented_control("Evaluation set", ["Walk-forward CV", "Final holdout"], default="Walk-forward CV") \
+        or "Walk-forward CV"
+    mt = mc if split.startswith("Walk") else mh
+    best = mt["MAE"].idxmin()
+    k = st.columns(4)
+    T.kpi(k[0], "Best model", T.MODEL_LABEL.get(best, best), split.lower(), accent=True)
+    T.kpi(k[1], "Best MAE", T.fmt_eur(mt.loc[best, "MAE"], 2), f"RMSE {mt.loc[best, 'RMSE']:.1f}")
+    T.kpi(k[2], "Skill vs naive", f"{100 * mt.loc[best, 'skill_vs_best_naive']:+.1f}%", "1 − MAE / MAE(naive · yesterday)")
+    nsig = int(((pd.to_numeric(mt["DM_p"], errors="coerce") < 0.05) & (mt["skill_vs_best_naive"] > 0)).sum())
+    T.kpi(k[3], "Significant improvements", f"{nsig} / {len(mt) - 1}", "Diebold-Mariano, 5 % level")
+    show = pd.DataFrame({
+        "MAE": mt["MAE"], "RMSE": mt["RMSE"],
+        "Fold MAE ± sd": [f"{a:.1f} ± {b:.1f}" for a, b in zip(mt["MAE_fold_mean"], mt["MAE_fold_std"].fillna(0))],
+        "Skill": 100 * mt["skill_vs_best_naive"], "DM p": pd.to_numeric(mt["DM_p"], errors="coerce"),
+        "Significant": [("baseline" if pd.isna(pv) else "worse" if pv < 0.05 and sk < 0 else "better" if pv < 0.05 else "not significant")
+                        for pv, sk in zip(pd.to_numeric(mt["DM_p"], errors="coerce"), mt["skill_vs_best_naive"])],
+        "Spike-hour MAE": mt["MAE_spike_hours"], "Negative-hour MAE": mt["MAE_negative_hours"]}).sort_values("MAE")
+    sc = T.load_csv("skill_confidence.csv")
+    if sc is not None:
+        sc = sc[sc.split == ("cv" if split.startswith("Walk") else "holdout")].set_index("variant")
+        show["Skill 95% CI"] = [f"[{100 * sc.loc[i, 'skill_lo']:+.0f}%, {100 * sc.loc[i, 'skill_hi']:+.0f}%]".replace("-", "−") if i in sc.index and pd.notna(sc.loc[i, "skill_lo"]) else "—"
+                                for i in show.index]
+    show.index = [T.MODEL_LABEL.get(i, i) for i in show.index]
+    show.index.name = "Model"
+
+    def sig(v):
+        t, k = {"better": ("✓ better", "good"), "worse": ("✗ worse", "bad"), "not significant": ("not significant", "neutral")}.get(v, ("baseline", "neutral"))
+        return tr(t), k
+
+    T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": "{:.3g}",
+                       "Spike-hour MAE": "{:.1f}", "Negative-hour MAE": "{:.1f}"},
+            bars={"MAE": T.ACCENT}, badges={"Significant": sig}, highlight=T.MODEL_LABEL.get(best, best))
+
+    if sc is not None and len(sc):
+        with T.card("Skill vs the best naive baseline, with 95% intervals",
+                    "Moving-block bootstrap over days · an interval crossing 0 means the gain is not distinguishable from noise",
+                    T.legend_html([("Interval excludes 0", T.AQUA), ("Interval includes 0", T.NEUTRAL)], "box")):
+            f = sc.dropna(subset=["skill_lo"]).sort_values("skill", ascending=False)
+            ok = (f["skill_lo"] > 0)
+            fig = go.Figure()
+            labs_f = [T.MODEL_LABEL.get(i, i.replace("_", " ")) for i in f.index]
+            for lab_, (_, rr), good in zip(labs_f, f.iterrows(), ok):
+                col = T.AQUA if good else T.NEUTRAL
+                fig.add_trace(go.Scatter(x=[100 * rr.skill_lo, 100 * rr.skill_hi], y=[lab_, lab_], mode="lines", line=dict(color=col, width=4),
+                                         hoverinfo="skip", showlegend=False))
+                fig.add_trace(go.Scatter(x=[100 * rr.skill], y=[lab_], mode="markers", marker=dict(size=12, color=col, line=dict(color=T.SURFACE, width=2)),
+                                         showlegend=False, customdata=[[100 * rr.skill_lo, 100 * rr.skill_hi]],
+                                         hovertemplate="%{y}: skill <b>%{x:+.1f}%</b> [%{customdata[0]:+.1f}, %{customdata[1]:+.1f}]<extra></extra>"))
+            fig.add_vline(x=0, line=dict(color=T.MUTED, width=1))
+            fig.update_layout(hovermode="closest")
+            fig.update_xaxes(title="skill vs naive (%)", showgrid=True, showspikes=False, zeroline=False)
+            fig.update_yaxes(autorange="reversed", showgrid=False)
+            T.chart(fig, 60 + 38 * len(f), legend=False)
+
+
 def render() -> None:
     # ---- what actually runs in production since November 2026 (src/experiments/phase1_experiment.py, src/ensemble.py)
     p1 = T.load_csv("phase1_metrics.csv")
@@ -37,59 +95,7 @@ def render() -> None:
         T.missing("Model metrics")
     else:
         mc, mh = mc.set_index("model"), mh.set_index("model")
-        split = st.segmented_control("Evaluation set", ["Walk-forward CV", "Final holdout"], default="Walk-forward CV") \
-            or "Walk-forward CV"
-        mt = mc if split.startswith("Walk") else mh
-        best = mt["MAE"].idxmin()
-        k = st.columns(4)
-        T.kpi(k[0], "Best model", T.MODEL_LABEL.get(best, best), split.lower(), accent=True)
-        T.kpi(k[1], "Best MAE", T.fmt_eur(mt.loc[best, "MAE"], 2), f"RMSE {mt.loc[best, 'RMSE']:.1f}")
-        T.kpi(k[2], "Skill vs naive", f"{100 * mt.loc[best, 'skill_vs_best_naive']:+.1f}%", "1 − MAE / MAE(naive · yesterday)")
-        nsig = int(((pd.to_numeric(mt["DM_p"], errors="coerce") < 0.05) & (mt["skill_vs_best_naive"] > 0)).sum())
-        T.kpi(k[3], "Significant improvements", f"{nsig} / {len(mt) - 1}", "Diebold-Mariano, 5 % level")
-        show = pd.DataFrame({
-            "MAE": mt["MAE"], "RMSE": mt["RMSE"],
-            "Fold MAE ± sd": [f"{a:.1f} ± {b:.1f}" for a, b in zip(mt["MAE_fold_mean"], mt["MAE_fold_std"].fillna(0))],
-            "Skill": 100 * mt["skill_vs_best_naive"], "DM p": pd.to_numeric(mt["DM_p"], errors="coerce"),
-            "Significant": [("baseline" if pd.isna(pv) else "worse" if pv < 0.05 and sk < 0 else "better" if pv < 0.05 else "not significant")
-                            for pv, sk in zip(pd.to_numeric(mt["DM_p"], errors="coerce"), mt["skill_vs_best_naive"])],
-            "Spike-hour MAE": mt["MAE_spike_hours"], "Negative-hour MAE": mt["MAE_negative_hours"]}).sort_values("MAE")
-        sc = T.load_csv("skill_confidence.csv")
-        if sc is not None:
-            sc = sc[sc.split == ("cv" if split.startswith("Walk") else "holdout")].set_index("variant")
-            show["Skill 95% CI"] = [f"[{100 * sc.loc[i, 'skill_lo']:+.0f}%, {100 * sc.loc[i, 'skill_hi']:+.0f}%]".replace("-", "−") if i in sc.index and pd.notna(sc.loc[i, "skill_lo"]) else "—"
-                                    for i in show.index]
-        show.index = [T.MODEL_LABEL.get(i, i) for i in show.index]
-        show.index.name = "Model"
-
-        def sig(v):
-            t, k = {"better": ("✓ better", "good"), "worse": ("✗ worse", "bad"), "not significant": ("not significant", "neutral")}.get(v, ("baseline", "neutral"))
-            return tr(t), k
-
-        T.table(show, fmt={"MAE": "{:.2f}", "RMSE": "{:.2f}", "Skill": "{:+.1f}%", "DM p": "{:.3g}",
-                           "Spike-hour MAE": "{:.1f}", "Negative-hour MAE": "{:.1f}"},
-                bars={"MAE": T.ACCENT}, badges={"Significant": sig}, highlight=T.MODEL_LABEL.get(best, best))
-
-        if sc is not None and len(sc):
-            with T.card("Skill vs the best naive baseline, with 95% intervals",
-                        "Moving-block bootstrap over days · an interval crossing 0 means the gain is not distinguishable from noise",
-                        T.legend_html([("Interval excludes 0", T.AQUA), ("Interval includes 0", T.NEUTRAL)], "box")):
-                f = sc.dropna(subset=["skill_lo"]).sort_values("skill", ascending=False)
-                ok = (f["skill_lo"] > 0)
-                fig = go.Figure()
-                labs_f = [T.MODEL_LABEL.get(i, i.replace("_", " ")) for i in f.index]
-                for lab_, (_, rr), good in zip(labs_f, f.iterrows(), ok):
-                    col = T.AQUA if good else T.NEUTRAL
-                    fig.add_trace(go.Scatter(x=[100 * rr.skill_lo, 100 * rr.skill_hi], y=[lab_, lab_], mode="lines", line=dict(color=col, width=4),
-                                             hoverinfo="skip", showlegend=False))
-                    fig.add_trace(go.Scatter(x=[100 * rr.skill], y=[lab_], mode="markers", marker=dict(size=12, color=col, line=dict(color=T.SURFACE, width=2)),
-                                             showlegend=False, customdata=[[100 * rr.skill_lo, 100 * rr.skill_hi]],
-                                             hovertemplate="%{y}: skill <b>%{x:+.1f}%</b> [%{customdata[0]:+.1f}, %{customdata[1]:+.1f}]<extra></extra>"))
-                fig.add_vline(x=0, line=dict(color=T.MUTED, width=1))
-                fig.update_layout(hovermode="closest")
-                fig.update_xaxes(title="skill vs naive (%)", showgrid=True, showspikes=False, zeroline=False)
-                fig.update_yaxes(autorange="reversed", showgrid=False)
-                T.chart(fig, 60 + 38 * len(f), legend=False)
+        _by_split(mc, mh)
         c1, c2 = st.columns([1.2, 1])
         with c1, T.card("CV vs holdout", "Same models, two evaluation periods — the gap is the October-2026 level shift",
                         T.legend_html([("Walk-forward CV", T.BLUE), ("Final holdout", T.ACCENT)], "box")):

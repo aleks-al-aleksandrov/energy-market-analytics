@@ -419,39 +419,43 @@ if rv is not None and rm is not None:
                f"{rv.set_index('product').loc['FCR (symmetric)', 'contracted_mw']:.0f} MW and aFRR-up about {rv.set_index('product').loc['aFRR up', 'contracted_mw']:.0f} MW "
                "are contracted, so one battery is a large share and a small fleet saturates them (the price-taker assumption fails). "
                "Only the capacity payment is counted; activation, state-of-charge management and prequalification are ignored.", "warning")
-    with T.controls("Reserve assumption"):
-        haircut = st.slider("Share of the year actually awarded and available (%)", 5, 100, 30, 5,
-                            help="Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.")
-    c1, c2 = st.columns([1.5, 1])
-    prices = [c for c in rm.columns if c.endswith(" price")]
-    cols_ = {"FCR (symmetric) price": T.ACCENT, "aFRR up price": T.RED, "aFRR down price": T.BLUE, "mFRR up price": T.VIOLET}
-    with c1, T.card("Contracted reserve capacity price", "Monthly average, EUR per MW per hour",
-                    T.legend_html([(c.replace(" price", ""), cols_.get(c, T.MUTED)) for c in prices])):
-        fig = go.Figure()
-        for c in prices:
-            fig.add_trace(go.Scatter(x=rm["month"], y=rm[c], name=c.replace(" price", ""), line=dict(color=cols_.get(c, T.MUTED), width=2, shape="hv"),
-                                     hovertemplate=c.replace(" price", "") + " <b>€%{y:.1f}</b><extra></extra>"))
-        fig.update_yaxes(title="EUR / MW / h")
-        T.chart(fig, 320, legend=False)
-    with c2:
-        rv2 = rv.set_index("product")
-        eur = rv2["capacity_eur_per_mw_year_100pct"] * haircut / 100
-        with T.card("Reserve vs day-ahead arbitrage", f"EUR per MW-year at {haircut}% awarded · latest 12 months of prices"):
-            fig = go.Figure(go.Bar(x=list(eur.index) + ["Day-ahead arbitrage"], y=list(eur.values) + [float(rv2["arbitrage_eur_per_mw_year"].iloc[0])],
-                                   marker=dict(color=[T.AQUA] * len(eur) + [T.ACCENT], cornerradius=4),
-                                   text=[f"€{v / 1000:,.0f}k" for v in list(eur.values) + [float(rv2['arbitrage_eur_per_mw_year'].iloc[0])]],
-                                   textposition="outside", textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
-                                   hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))
-            fig.update_layout(hovermode="closest")
-            fig.update_yaxes(title="EUR / MW-year", range=[0, max(eur.max(), rv2["arbitrage_eur_per_mw_year"].iloc[0]) * 1.2])
-            fig.update_xaxes(showspikes=False)
-            T.chart(fig, 250, legend=False)
-    depth = rv.set_index("product")
-    T.table(depth[["price_eur_mw_h", "contracted_mw", "fleet_mw_that_would_be_10pct_of_market"]].rename(columns={
-        "price_eur_mw_h": "Price (€/MW/h, 12-mo avg)", "contracted_mw": "Contracted (MW)",
-        "fleet_mw_that_would_be_10pct_of_market": "Fleet = 10 % of market (MW)"}).rename_axis("Product"),
-        fmt={"Price (€/MW/h, 12-mo avg)": "{:.1f}", "Contracted (MW)": "{:.0f}", "Fleet = 10 % of market (MW)": "{:.1f}"},
-        bars={"Contracted (MW)": T.AQUA})
+    @st.fragment                                               # moving the slider redraws this section, not the page
+    def _reserve(rv: pd.DataFrame, rm: pd.DataFrame) -> None:
+        with T.controls("Reserve assumption"):
+            haircut = st.slider("Share of the year actually awarded and available (%)", 5, 100, 30, 5,
+                                help="Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.")
+        c1, c2 = st.columns([1.5, 1])
+        prices = [c for c in rm.columns if c.endswith(" price")]
+        cols_ = {"FCR (symmetric) price": T.ACCENT, "aFRR up price": T.RED, "aFRR down price": T.BLUE, "mFRR up price": T.VIOLET}
+        with c1, T.card("Contracted reserve capacity price", "Monthly average, EUR per MW per hour",
+                        T.legend_html([(c.replace(" price", ""), cols_.get(c, T.MUTED)) for c in prices])):
+            fig = go.Figure()
+            for c in prices:
+                fig.add_trace(go.Scatter(x=rm["month"], y=rm[c], name=c.replace(" price", ""), line=dict(color=cols_.get(c, T.MUTED), width=2, shape="hv"),
+                                         hovertemplate=c.replace(" price", "") + " <b>€%{y:.1f}</b><extra></extra>"))
+            fig.update_yaxes(title="EUR / MW / h")
+            T.chart(fig, 320, legend=False)
+        with c2:
+            rv2 = rv.set_index("product")
+            eur = rv2["capacity_eur_per_mw_year_100pct"] * haircut / 100
+            with T.card("Reserve vs day-ahead arbitrage", f"EUR per MW-year at {haircut}% awarded · latest 12 months of prices"):
+                fig = go.Figure(go.Bar(x=list(eur.index) + ["Day-ahead arbitrage"], y=list(eur.values) + [float(rv2["arbitrage_eur_per_mw_year"].iloc[0])],
+                                       marker=dict(color=[T.AQUA] * len(eur) + [T.ACCENT], cornerradius=4),
+                                       text=[f"€{v / 1000:,.0f}k" for v in list(eur.values) + [float(rv2['arbitrage_eur_per_mw_year'].iloc[0])]],
+                                       textposition="outside", textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
+                                       hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))
+                fig.update_layout(hovermode="closest")
+                fig.update_yaxes(title="EUR / MW-year", range=[0, max(eur.max(), rv2["arbitrage_eur_per_mw_year"].iloc[0]) * 1.2])
+                fig.update_xaxes(showspikes=False)
+                T.chart(fig, 250, legend=False)
+        depth = rv.set_index("product")
+        T.table(depth[["price_eur_mw_h", "contracted_mw", "fleet_mw_that_would_be_10pct_of_market"]].rename(columns={
+            "price_eur_mw_h": "Price (€/MW/h, 12-mo avg)", "contracted_mw": "Contracted (MW)",
+            "fleet_mw_that_would_be_10pct_of_market": "Fleet = 10 % of market (MW)"}).rename_axis("Product"),
+            fmt={"Price (€/MW/h, 12-mo avg)": "{:.1f}", "Contracted (MW)": "{:.0f}", "Fleet = 10 % of market (MW)": "{:.1f}"},
+            bars={"Contracted (MW)": T.AQUA})
+
+    _reserve(rv, rm)
 
 with st.expander("Assumptions and limitations"):
     st.markdown("""

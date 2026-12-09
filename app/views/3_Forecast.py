@@ -340,8 +340,8 @@ if tr is not None and len(tr) and T.live_record():
             fig.update_yaxes(title="Interval score (EUR/MWh)")
             T.chart(fig, 300, legend=False)
     # --- one live day: the forecast published before gate closure against the price that cleared ------------------------
-    lv = T.live_day_frame(fl, T.load_csv("market_recent.csv"))
-    if lv is not None:
+    @st.fragment                                               # picking another day redraws this section, not the page
+    def _live_day(lv: pd.DataFrame) -> None:
         _days = sorted(lv["delivery_day"].unique(), reverse=True)
         with T.controls("Live day"):
             _d = st.selectbox("Delivery day", _days, index=0, key="live_day",
@@ -368,6 +368,10 @@ if tr is not None and len(tr) and T.live_record():
             fig.update_yaxes(title="EUR/MWh")
             fig.update_xaxes(tickformat="%H:%M")
             T.chart(fig, 360, legend=False)
+
+    lv = T.live_day_frame(fl, T.load_csv("market_recent.csv"))
+    if lv is not None:
+        _live_day(lv)
     # --- live score of each ensemble member and of the 15-minute forecast (src/live_scores.py) ---------------------------
     ld = T.load_csv("live_detail.csv")
     if ld is not None and len(ld):
