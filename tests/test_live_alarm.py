@@ -41,3 +41,18 @@ def test_excel_export_has_every_sheet():
     data = T.excel_bytes({"Hourly": pd.DataFrame({"a": [1, 2]}), "About": pd.DataFrame({"Item": ["x"], "Value": [1]})})
     book = pd.read_excel(io.BytesIO(data), sheet_name=None)
     assert list(book) == ["Hourly", "About"] and book["Hourly"]["a"].tolist() == [1, 2]
+
+
+def test_band_score_worse_than_naive_raises_watch_never_retest():
+    # D1: an otherwise healthy model whose band scores worse than the naive band is put on watch
+    t = _tr(30, 10.0, 20.0, 0.80)
+    t["interval_score"], t["interval_score_naive"] = 60.0, 50.0
+    r = A.evaluate(t)
+    assert r["status"] == "watch" and "band score" in r["reason"] and r["band"]["days"] == 30
+    t["interval_score"] = 40.0
+    assert A.evaluate(t)["status"] == "ok"
+    t = t.iloc[:25].copy()
+    t.loc[t.index[:10], "interval_score"] = None                   # only 15 days with both scores: too few to judge
+    t["interval_score"] = t["interval_score"].where(t["interval_score"].isna(), 60.0)
+    r = A.evaluate(t)
+    assert r["status"] == "ok" and "band" not in r

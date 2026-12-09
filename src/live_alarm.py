@@ -8,7 +8,8 @@ Written on 2 December 2026, before the rule was computed on any live data. Over 
 
     retest    the model is clearly worse than naive (upper end of the skill CI below 0), or coverage is below 71 %,
               the worst 30-day coverage the band had in the 25-month back-test
-    watch     skill below 0, or coverage below 75 %
+    watch     skill below 0, or coverage below 75 %, or (added 10 Dec 2026, D1, before it was computed on live days) the
+              band's interval score worse than the naive band's, over the days of the window that have both (at least 20)
     ok        otherwise
     collecting   fewer than 20 scored days
 
@@ -66,6 +67,7 @@ def evaluate(tr: pd.DataFrame, excluded: set[str] | None = None) -> dict:
     boot = 1 - m[idx].mean(axis=1) / n[idx].mean(axis=1)
     lo, hi = np.percentile(boot, [2.5, 97.5])
     cover = float((w["coverage_10_90"] * w["hours"]).sum() / w["hours"].sum())
+    band = _band_scores(w)
     reasons = []
     if hi < 0:
         reasons.append("model clearly worse than naive")
@@ -77,10 +79,24 @@ def evaluate(tr: pd.DataFrame, excluded: set[str] | None = None) -> dict:
             reasons.append("model behind naive on average")
         if cover < COVER_WATCH:
             reasons.append(f"band coverage {cover:.0%} below {COVER_WATCH:.0%}")
+        if band and band["interval_score"] > band["interval_score_naive"]:
+            reasons.append(f"band score €{band['interval_score']:.0f} worse than the naive band's €{band['interval_score_naive']:.0f}")
         status = "watch" if reasons else "ok"
     return out | {"status": status, "reason": "; ".join(reasons) or "within expectations",
                   "skill": round(float(skill), 4), "skill_ci95": [round(float(lo), 4), round(float(hi), 4)],
-                  "coverage": round(cover, 4), "from": w["delivery_day"].iloc[0], "to": w["delivery_day"].iloc[-1]}
+                  "coverage": round(cover, 4), "from": w["delivery_day"].iloc[0], "to": w["delivery_day"].iloc[-1]} | ({"band": band} if band else {})
+
+
+def _band_scores(w: pd.DataFrame) -> dict:
+    """Hour-weighted interval scores of the model band and the naive band over the window's days that have both (D1)."""
+    need = {"interval_score", "interval_score_naive"}
+    if not need <= set(w.columns):
+        return {}
+    b = w.dropna(subset=list(need))
+    if len(b) < MIN_DAYS:
+        return {}
+    h = b["hours"].astype(float)
+    return {"days": int(len(b)), **{c: round(float((b[c].astype(float) * h).sum() / h.sum()), 2) for c in sorted(need)}}
 
 
 def update() -> dict | None:

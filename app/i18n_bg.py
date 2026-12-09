@@ -2040,3 +2040,4 @@ BG.update({                                           # Forecast: the live recor
     'Bias = actual − forecast: negative means the forecast was too high.': 'Отклонение = реална − прогнозна цена: отрицателно означава, че прогнозата е била твърде висока.',
     'Day type': 'Тип ден', 'Days': 'Дни', 'MAE model': 'MAE модел', 'MAE naive': 'MAE наивен', 'Skill vs naive': 'Умение спрямо наивния', 'Bias': 'Отклонение',
 })
+BG.update({"band score €{} worse than the naive band's €{}": 'оценката на диапазона €{0} е по-лоша от тази на наивния диапазон €{1}'})
