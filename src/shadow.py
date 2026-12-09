@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -73,7 +74,7 @@ def train(f: pd.DataFrame, feats: list[str], trained_until: str, params: dict | 
     s_feats = feats + [c for c in ("price_d1_mean", "price_7d_mean") if c not in feats]
     surge_rows = rows & lab
     s = LevelAdjusted(make_lgbm()).fit(f.loc[surge_rows, s_feats], f.loc[surge_rows, TARGET])
-    clf = lgb.LGBMClassifier(objective="binary", **{**LGBM_DEFAULT, "n_estimators": 400}).fit(f.loc[rows, feats], lab[rows].astype(int))
+    clf = lgb.LGBMClassifier(objective="binary", **{**LGBM_DEFAULT, "n_estimators": 400}).fit(f.loc[rows, feats], lab[rows].astype(int))  # type: ignore[arg-type]
     gas = make_lgbm(params).fit(f.loc[rows, feats + GAS], f.loc[rows, TARGET])
     log.info("shadow models trained to %s (%d rows, %d surge rows, label +%.1f over D-1 mean)", trained_until, int(rows.sum()),
              int(surge_rows.sum()), thr)
@@ -151,7 +152,7 @@ def hourly(lg: pd.DataFrame, prices: pd.Series, excluded: set[str]) -> pd.DataFr
 def daily(h: pd.DataFrame) -> pd.DataFrame:
     cols = ["production", "lgbm", "mix", "gas_lgbm"]
     g = h.groupby("delivery_day")
-    out = pd.DataFrame({"hours": g.size(), **{f"mae_{c}": g.apply(lambda x, c=c: (x["actual"] - x[c]).abs().mean()) for c in cols},
+    out = pd.DataFrame({"hours": g.size(), **{f"mae_{c}": g.apply(lambda x, c=c: (x["actual"] - x[c]).abs().mean()) for c in cols},  # type: ignore[call-overload]
                         "avg_price": g["actual"].mean(), "max_mix_p": g["mix_p"].max(), "excluded": g["excluded"].first()})
     return out.reset_index()
 
@@ -186,7 +187,7 @@ def verdict(h: pd.DataFrame, reg: Registration = DEC_2026) -> dict:
 
     days = counted_days(h, reg)
     g = h[h["delivery_day"].isin(days)]
-    res = {"counted_days": len(days), "decision_days": reg.decision_days, "final": len(days) >= reg.decision_days,
+    res: dict[str, Any] = {"counted_days": len(days), "decision_days": reg.decision_days, "final": len(days) >= reg.decision_days,
            "first_day": days[0] if days else None, "last_day": days[-1] if days else None}
     if not len(g):
         return res

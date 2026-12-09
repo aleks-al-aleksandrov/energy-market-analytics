@@ -16,6 +16,7 @@ Usage: python -m src.track_record          (called automatically by predict_next
 from __future__ import annotations
 
 import logging
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -39,7 +40,7 @@ def naive_band(prices: pd.Series, ts: pd.Series, days: pd.Series, window: int = 
     percentiles of that rule's errors (price - price 24 h earlier) in the same market hour, over the `window` delivery
     days before the delivery day. Day D-1's prices are published on D-2, so every error used is known at gate closure."""
     err = (prices - prices.shift(24)).dropna()
-    mkt = err.index.tz_convert(GATE_TZ)
+    mkt = cast(pd.DatetimeIndex, err.index).tz_convert(GATE_TZ)
     e_day = pd.DatetimeIndex(mkt.normalize().tz_localize(None))
     e_hour = mkt.hour
     t = pd.DatetimeIndex(pd.to_datetime(ts, utc=True))
@@ -51,7 +52,7 @@ def naive_band(prices: pd.Series, ts: pd.Series, days: pd.Series, window: int = 
         w = (e_day >= d - pd.Timedelta(days=window)) & (e_day < d)
         if not w.any():
             continue
-        q = err[w].groupby(e_hour[w]).quantile([0.1, 0.9]).unstack()
+        q = err[w].groupby(e_hour[w]).quantile([0.1, 0.9]).unstack()     # type: ignore[arg-type]  # a list is valid
         sel = t_day == d
         lo[sel] = q[0.1].reindex(t_hour[sel]).to_numpy()
         hi[sel] = q[0.9].reindex(t_hour[sel]).to_numpy()

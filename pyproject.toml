@@ -47,6 +47,16 @@ files = [
     "src/ops_issues.py",
     "src/res_proxy.py",
     "src/experiments/harness.py",
+    # F1 (10 Dec 2026): the forecasting path. Type-only changes (casts, annotations); src/ingest.py (38 errors) is next.
+    "src/predict_next_day.py",
+    "src/track_record.py",
+    "src/shadow.py",
+    "src/calibrate.py",
+    "src/features.py",
+    "src/ensemble.py",
+    "src/serving.py",
+    "src/model_age.py",
+    "src/canary.py",
 ]
 
 [[tool.mypy.overrides]]
