@@ -58,6 +58,7 @@ files = [
     "src/model_age.py",
     "src/canary.py",
     "src/mcs.py",
+    "src/alerts.py",
 ]
 
 [[tool.mypy.overrides]]

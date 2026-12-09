@@ -209,6 +209,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           OWNER: ${{ github.repository_owner }}
+          ALERT_PRICE_ABOVE: ${{ vars.ALERT_PRICE_ABOVE }}     # H1: optional price levels for the alerts (src/alerts.py)
+          ALERT_PRICE_BELOW: ${{ vars.ALERT_PRICE_BELOW }}
         run: |
           python -m src.morning_brief
           day=$(head -1 reports/morning_brief.md | sed -n 's/^<!-- brief:\(.*\) -->$/\1/p')
