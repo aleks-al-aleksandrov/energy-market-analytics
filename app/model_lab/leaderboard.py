@@ -32,7 +32,7 @@ def _by_split(mc: pd.DataFrame, mh: pd.DataFrame) -> None:
     mt = mc if split.startswith("Walk") else mh
     best = mt["MAE"].idxmin()
     k = st.columns(4)
-    T.kpi(k[0], "Best model", T.MODEL_LABEL.get(best, best), split.lower(), accent=True)
+    T.kpi(k[0], "Best single model", T.MODEL_LABEL.get(best, best), split.lower(), accent=True)
     T.kpi(k[1], "Best MAE", T.fmt_eur(mt.loc[best, "MAE"], 2), f"RMSE {mt.loc[best, 'RMSE']:.1f}")
     T.kpi(k[2], "Skill vs naive", f"{100 * mt.loc[best, 'skill_vs_best_naive']:+.1f}%", "1 − MAE / MAE(naive · yesterday)")
     nsig = int(((pd.to_numeric(mt["DM_p"], errors="coerce") < 0.05) & (mt["skill_vs_best_naive"] > 0)).sum())
@@ -102,8 +102,9 @@ def render() -> None:
                   "lgbm_monthly": "LightGBM, monthly refit (previous model)"}
         _order = [m for m in _names if m in _c.index]
         T.section("In production: an adaptive ensemble of four models",
-                  "LightGBM, Ridge, a level-adjusted LightGBM and LEAR, blended by each one's error over the last 14 days. "
-                  "It replaced the single model because it passed the rule fixed in advance on the walk-forward months.",
+                  "Question: what forecasts tomorrow, and how good is it? LightGBM, Ridge, a level-adjusted LightGBM and LEAR, blended "
+                  "by each one's error over the last 14 days. It replaced the single model because it passed the rule fixed in advance "
+                  "on the walk-forward months.",
                   anchor="production")
         _t = pd.DataFrame({"CV MAE": _c.loc[_order, "MAE"], "CV skill": 100 * _c.loc[_order, "skill_vs_naive"],
                            "Aug–Oct 2026 MAE": _h["MAE"].reindex(_order), "Aug–Oct 2026 skill": 100 * _h["skill_vs_naive"].reindex(_order)})
@@ -114,7 +115,10 @@ def render() -> None:
         T.takeaway(f"The ensemble cut the walk-forward error from €{_c.loc['lgbm_monthly', 'MAE']:.2f} to €{_c.loc['ada4', 'MAE']:.2f}. "
                    "Aug–Oct 2026 is shown for information only: those months were inspected while the ensemble was built, so the clean "
                    "test from here on is the live track record.", "warning")
-        T.section("Every single model, on its own", "The earlier comparison of individual models, each refitted monthly.", anchor="single-models")
+        T.section("Every single model, on its own",
+                  "Question: which model is best alone? Each refitted monthly, without the blend. These are the ensemble's "
+                  "ingredients, so the winner here is not the model in production; the ensemble above beats each of them.",
+                  anchor="single-models")
     mc, mh = T.load_csv("metrics_cv.csv"), T.load_csv("metrics_holdout.csv")
     if mc is None or mh is None:
         T.missing("Model metrics")
