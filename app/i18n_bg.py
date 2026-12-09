@@ -2018,3 +2018,15 @@ BG.update({                                           # plain headline on Price 
         "<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>Проследяването на живо все още е празно.</b><br><span>Всяка прогноза от ежедневното изпълнение се записва ({0} часа досега). Като живи се броят само изпълненията преди 12:00 CET в деня преди доставката, което ежедневният GitHub Action прави автоматично. Оценките се появяват тук, когато се публикуват цените за тези дни.</span></div></div>",
 })
 BG.update({'The cheapest hour was <b>{}</b> ({}); <b>{}%</b> of hours were negative.': 'Най-евтиният час беше <b>{0}</b> ({1}); <b>{2}%</b> от часовете бяха с отрицателна цена.'})
+BG.update({                                           # Trader Brief spike watch as ranges (J15)
+    'Spike probability: highest {}; 10% or more in {}.': 'Вероятност за скок: най-висока {0}; 10% или повече в {1}.',
+    'Spike probability: no hour reaches 10%.': 'Вероятност за скок: нито един час не достига 10%.',
+})
+BG.update({                                           # Grid & carbon: why the newest day is older (J18), hour labels (J7)
+    'Hour (Sofia time)': 'Час (софийско време)',
+    'Generation data runs to {} Sofia time: ENTSO-E publishes actual generation a few days after the day, so the newest day here is older than the newest price.':
+        'Данните за производството са до {0} софийско време: ENTSO-E публикува реалното производство няколко дни след деня, затова най-новият ден тук е по-стар от най-новата цена.',
+    '{}, {} Sofia time': '{0}, {1} софийско време',
+})
+BG.update({'On {}, {}, power cost <b>€{}/MWh</b> and each kWh made in Bulgaria emitted about <b>{} g CO₂</b>; <b>{}%</b> came from carbon-free sources. Over the last year the average was {} g.':
+           'На {0}, {1}, токът струваше <b>€{2}/MWh</b>, а всеки kWh, произведен в България, е отделил около <b>{3} g CO₂</b>; <b>{4}%</b> е дошъл от безвъглеродни източници. Средното за последната година е {5} g.'})

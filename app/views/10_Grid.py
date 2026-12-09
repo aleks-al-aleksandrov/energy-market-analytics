@@ -47,7 +47,10 @@ with T.controls("Pick a moment"):
     c1, c2 = st.columns([2, 1])
     day = c1.select_slider("Day", options=list(days), value=days[-1], format_func=lambda d: f"{d:%a %d %b}")
     max_h = last.hour if day == days[-1] else 23
-    hour = c2.slider("Hour (local)", 0, 23, min(20, max_h), format="%d:00")
+    hour = c2.select_slider("Hour (Sofia time)", options=list(range(max_h + 1)), value=min(20, max_h), format_func=T.hour_label)
+# J18: the newest day here is the newest day with generation data, which ENTSO-E publishes a few days late; say so
+st.caption(T.tr(f"Generation data runs to {last:%a %d %b, %H:%M} Sofia time: ENTSO-E publishes actual generation a few days after "
+                "the day, so the newest day here is older than the newest price."))
 t = min(pd.Timestamp(day) + pd.Timedelta(hours=hour), last)
 if t not in ind.index:                       # a gap in the generation data: use the nearest reported hour
     t = ind.index[ind.index.get_indexer([t], method="nearest")[0]]
@@ -60,14 +63,14 @@ with top:
              "Pick any hour of the last two weeks: the regional prices, what Bulgaria was burning or harvesting, how clean it was, "
              "and where the power flowed. Carbon intensity is computed from the generation mix with published life-cycle factors.",
              ["Hourly", "Production-based carbon", "Flows per neighbour", "ENTSO-E data"],
-             headline=(f"On {t:%a %d %b at %H:%M} power cost <b>€{price:.0f}/MWh</b> and each kWh made in Bulgaria emitted about "
+             headline=(f"On {t:%a %d %b}, {T.hour_label(t.hour)}, power cost <b>€{price:.0f}/MWh</b> and each kWh made in Bulgaria emitted about "
                        f"<b>{row.carbon_g_kwh:.0f} g CO₂</b>; <b>{100 * row.carbon_free_share:.0f}%</b> came from carbon-free sources. "
                        f"Over the last year the average was {yr.carbon_g_kwh.mean():.0f} g."))
 
 T.toc([("moment", "The moment"), ("week", "Two weeks"), ("clean", "Clean vs cheap"), ("method", "How it is computed")])
 
 # --- the moment ----------------------------------------------------------------------------------------------------------------
-T.section("The moment", anchor="moment", subtitle=f"{t:%A %d %B %Y, %H:%M} local time")
+T.section("The moment", anchor="moment", subtitle=f"{t:%A %d %B %Y}, {T.hour_label(t.hour)} Sofia time")
 k = st.columns(5)
 T.kpi(k[0], "Price", T.fmt_eur(price, 0) if pd.notna(price) else "—", "EUR/MWh, day-ahead", accent=True)
 T.kpi(k[1], "Carbon intensity", f"{row.carbon_g_kwh:.0f}", "g CO₂eq per kWh generated",

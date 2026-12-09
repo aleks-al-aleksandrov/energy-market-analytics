@@ -85,7 +85,9 @@ with c2, T.card("The four markets move almost in lockstep, with Greece the one t
     ends = w.iloc[-1].sort_values()
     for rank, (z, v) in enumerate(ends.items()):                       # nudge labels apart so close ends stay readable
         T.direct_label(fig, w.index[-1], v, z, T.ZONE[z], yshift=(rank - 1.5) * 9)
-    fig.update_xaxes(range=[w.index[0], w.index[-1] + (w.index[-1] - w.index[0]) * 0.07])
+    # the axis ends with the data (J17: the padding for the labels ran it into 2027); the names sit in the right margin
+    fig.update_xaxes(range=[w.index[0], w.index[-1]])
+    fig.update_layout(margin=dict(r=48))
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 380, legend=False)
 
@@ -121,7 +123,8 @@ with c1, T.card(f"Coupling with Romania {'fell to' if mo['RO'].iloc[-1] < mo['RO
     last = mo.iloc[-1].sort_values()
     for rank, (z, v) in enumerate(last.items()):
         T.direct_label(fig, mo.index[-1], v, z, T.ZONE[z], yshift=(rank - 1) * 10)
-    fig.update_xaxes(range=[mo.index[0], mo.index[-1] + (mo.index[-1] - mo.index[0]) * 0.06])
+    fig.update_xaxes(range=[mo.index[0], mo.index[-1]])
+    fig.update_layout(margin=dict(r=48))
     fig.update_yaxes(title="% of hours", range=[0, 102], ticksuffix="%")
     T.chart(fig, 340, legend=False)
 full = P.loc[start:].dropna()

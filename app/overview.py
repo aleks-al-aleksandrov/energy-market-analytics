@@ -53,7 +53,6 @@ with top:
                        + (f", <b>{ch:+.0f}%</b> versus the {n_days} days before" if ch is not None else "")
                        + f". The cheapest hour was <b>{T.fmt_eur(p.min(), 0)}</b> ({p.idxmin():%d %b}); <b>{100 * neg.mean():.1f}%</b> of hours were negative."))
 
-S.tomorrow_hero(top)
 
 daily = p.resample("D").mean()
 dstd = p.groupby(p.index.date).std()
@@ -232,6 +231,9 @@ T.takeaway(f"The yearly average moved from <b>€{yr['Average'].iloc[0]:.0f}</b>
 T.table(yr.drop(columns="Hours"), fmt={"Average": "{:.1f}", "Std dev": "{:.1f}", "Min": "{:.1f}", "Max": "{:.1f}", "Negative hours": "{:.0f}"},
         bars={"Average": T.ACCENT, "Negative hours": T.DOWN})
 T.download(yr, "yearly-price-summary", key="dl_year")
+
+# Tomorrow comes after the history (J14): the page's job is the market so far; the Trader Brief is tomorrow's home.
+S.tomorrow_hero(st.container())
 
 T.next_steps([("views/0_Trader_Brief.py", "Trader brief", "Tomorrow's forecast and what to do about it."),
               ("views/1_Price_Drivers.py", "Price drivers", "Why prices move: solar, residual load, gas."),

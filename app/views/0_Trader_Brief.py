@@ -130,8 +130,12 @@ if band_rel > 0.25:
     actions.append(("Hedging", f"Wide band (±{band_rel * 50:.0f}% of the price).", "Do not rely on the point forecast; hedge more of the open position or cut size."))
 else:
     actions.append(("Hedging", f"Band is moderate (±{band_rel * 50:.0f}%).", "The point forecast is usable for sizing; keep normal risk limits."))
-hot = [hrs[i] for i in range(len(spike)) if spike[i] >= C.SPIKE_RISK_MEDIUM]
-actions.append(("Spike watch", f"Hours at 10 % spike probability or more: {', '.join(hot) if hot else 'none'}.",
+# ranges and the top three instead of a list of single hours (J15)
+hot = [i for i in range(len(spike)) if spike[i] >= C.SPIKE_RISK_MEDIUM]
+top3 = sorted(hot, key=lambda i: -spike[i])[:3]
+_hot_txt = (f"highest {', '.join(f'{hrs[i]} ({100 * spike[i]:.0f}%)' for i in top3)}; 10% or more in {T.hour_runs([int(hrs[i][:2]) for i in hot])}"
+            if hot else "no hour reaches 10%")
+actions.append(("Spike watch", f"Spike probability: {_hot_txt}.",
                 f"Spike = price more than the P95 excess ({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'recent level + excess'})."))
 lowest = int(f.argmin())
 actions.append(("Cheapest hour", f"Cheapest forecast hour is {hrs[lowest]} at €{f[lowest]:.0f}.",
@@ -152,7 +156,7 @@ if "price_RO" in m:
     sp = (m["price_BG"] - m["price_RO"]).dropna()
     c30, c365 = (sp.tail(24 * 30).abs() < T.COUPLED_TOL).mean() * 100, (sp.tail(24 * 365).abs() < T.COUPLED_TOL).mean() * 100
     T.kpi(cols[1], "Coupling with Romania", f"{c30:.0f}%", f"hours within €1 · 12-month {c365:.0f}%",
-          delta=T.delta_chip(c30 - c365, " pp", good_when_up=True, digits=0))
+          delta=T.delta_chip(c30 - c365, " pp", digits=0))      # a market move: neutral, not good or bad
 T.kpi(cols[2], "BG price level", f"€{last7:.0f}", f"7-day average · 30-day €{last30:.0f} · 12-month €{last365:.0f}")
 
 # --- how much to trust it ---------------------------------------------------------------------------------------------

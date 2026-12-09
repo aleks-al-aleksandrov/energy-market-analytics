@@ -183,6 +183,7 @@ def tomorrow_hero(target) -> None:
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
     with target:
         T.section(f"Tomorrow, {day:%A %d %B}", "The published next-day forecast as a clock, an hour ribbon and a few plain questions", anchor="tomorrow")
+        T.confidence_banner()
         c1, c2 = st.columns([1, 1.15])
         with c2, T.card("Ask the market", "Pick a question: the answer is computed from tomorrow's forecast and lights up the clock and the ribbon"):
             q = st.pills("Question", QUESTIONS, selection_mode="single", default=QUESTIONS[0], key="ask_q", label_visibility="collapsed") or QUESTIONS[0]
