@@ -335,6 +335,21 @@ if tr is not None and len(tr) and T.live_record():
         fig.update_layout(barmode="group")
         fig.update_yaxes(title="MAE (EUR/MWh)")
         T.chart(fig, 300, legend=False)
+    # --- D2: the record by day type; one average hides a model that is too high on falling days and too low in surges ---
+    _mr = T.load_csv("market_recent.csv")
+    if _mr is not None and len(_mr):
+        from src import readmodels as RM
+        _t = pd.to_datetime(_mr["timestamp_utc"], utc=True).dt.tz_convert("Europe/Brussels")      # a delivery day is a CET day
+        _daily = _mr.groupby(_t.dt.tz_localize(None).dt.normalize().to_numpy())["price_BG"].mean()
+        _bt = RM.live_by_day_type(live["frame"], _daily)
+        if len(_bt) >= 2:
+            _w = _bt.loc[_bt["skill"].idxmin()]
+            with T.card(f"By day type: the model does worst on {_w['type']} days ({_sg(100 * _w['skill'])}% vs naive over {int(_w['days'])} days)",
+                        RM.DAY_TYPE_RULE, help="Few days per type: read the split as a pointer to where the errors come from, not as a verdict."):
+                _tab = _bt.assign(skill=100 * _bt["skill"]).rename(columns={"type": "Day type", "days": "Days", "mae": "MAE model", "mae_naive": "MAE naive",
+                                                                            "skill": "Skill vs naive", "bias": "Bias"}).set_index("Day type")
+                T.table(_tab, fmt={"Days": "{:.0f}", "MAE model": "{:.1f}", "MAE naive": "{:.1f}", "Skill vs naive": "{:+.0f}%", "Bias": "{:+.1f}"})
+                st.caption(T.tr("Bias = actual − forecast: negative means the forecast was too high."))
     # --- band score: coverage alone rewards a wide band; the interval score also charges for width (ADR-0004) -----------
     if live.get("band_days"):
         _is, _isn = live["interval_score"], live["interval_score_naive"]

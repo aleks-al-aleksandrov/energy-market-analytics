@@ -2030,3 +2030,13 @@ BG.update({                                           # Grid & carbon: why the n
 })
 BG.update({'On {}, {}, power cost <b>€{}/MWh</b> and each kWh made in Bulgaria emitted about <b>{} g CO₂</b>; <b>{}%</b> came from carbon-free sources. Over the last year the average was {} g.':
            'На {0}, {1}, токът струваше <b>€{2}/MWh</b>, а всеки kWh, произведен в България, е отделил около <b>{3} g CO₂</b>; <b>{4}%</b> е дошъл от безвъглеродни източници. Средното за последната година е {5} g.'})
+BG.update({                                           # Forecast: the live record by day type (D2)
+    'By day type: the model does worst on {} days ({}% vs naive over {} days)': 'По тип ден: моделът се справя най-зле в {0} дни ({1}% спрямо наивния за {2} дни)',
+    'falling': 'падащи', 'calm': 'спокойни', 'rising': 'растящи', 'surge': 'скок',
+    "Day type = change of the day's average price against the day before: falling below −10%, calm within ±10%, rising +10% to +30%, surge above +30% (fixed on 10 Dec 2026 before it was computed on live days).":
+        'Тип ден = промяна на средната цена за деня спрямо предходния ден: падащ под −10%, спокоен в рамките на ±10%, растящ от +10% до +30%, скок над +30% (определено на 10 дек 2026, преди да е изчислено върху дни на живо).',
+    'Few days per type: read the split as a pointer to where the errors come from, not as a verdict.':
+        'Малко дни на тип: четете разделянето като указание откъде идват грешките, а не като присъда.',
+    'Bias = actual − forecast: negative means the forecast was too high.': 'Отклонение = реална − прогнозна цена: отрицателно означава, че прогнозата е била твърде висока.',
+    'Day type': 'Тип ден', 'Days': 'Дни', 'MAE model': 'MAE модел', 'MAE naive': 'MAE наивен', 'Skill vs naive': 'Умение спрямо наивния', 'Bias': 'Отклонение',
+})
