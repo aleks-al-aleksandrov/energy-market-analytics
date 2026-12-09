@@ -211,3 +211,25 @@ def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrow
     m = _manifest(home)
     assert m["delivery_day"] == "2026-12-09" and "load forecast" in m["parts"][-1]["facts"]["waiting"]
     pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
+
+
+PARITY_CHECK = """
+import json
+import pandas as pd
+from src import parity
+from src.clean import build_hourly
+h, _, _ = build_hourly(end=pd.Timestamp('2026-12-09', tz='UTC'))
+print(json.dumps(parity.check(h, pd.Timestamp('{day}'))))
+"""
+
+
+@pytest.mark.slow
+def test_the_live_features_match_the_back_test_path(home):
+    # B2: the run records the features it fed the model; rebuilt from the as-of record they are the same, hour by hour
+    _run(home, "src.predict_next_day", "--no-refresh")
+    live = pd.read_csv(home / "reports/live_features.csv")
+    assert len(live) == 24 and set(live["delivery_day"]) == {DAY}
+    r = _run(home, code=PARITY_CHECK.format(day=DAY), now="2026-12-08T10:30:00Z")
+    res = json.loads(r.stdout.strip().splitlines()[-1])
+    assert res["checked"] and res["features"] > 20, res
+    assert res["differ"] == 0, (res, pd.read_csv(home / "reports/parity.csv").to_string())

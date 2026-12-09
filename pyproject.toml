@@ -59,6 +59,7 @@ files = [
     "src/canary.py",
     "src/mcs.py",
     "src/alerts.py",
+    "src/parity.py",
 ]
 
 [[tool.mypy.overrides]]

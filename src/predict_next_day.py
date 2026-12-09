@@ -258,6 +258,10 @@ def main(argv: list[str] | None = None) -> pd.DataFrame | None:
     actual = h.loc[(h.index >= d_start), TARGET].copy() if TARGET in h else None
     run.step("recent market prices", _market_recent, h, d_start, skippable=False)
     run.step("input vintage", _call, "vintage", "record", h, d_start, d_end, skippable=False)   # ADR-0001
+    # B2: rebuild yesterday's live features through the back-test path from the as-of record (reports; never stops the run)
+    par = run.step("live/back-test parity", _call, "parity", "check", h, day - pd.DateOffset(days=1))
+    if par is not None and par.get("checked"):
+        run.note(parity_differ=par["differ"])
     # gate-closure information set: no prices of day D (or later) may be visible
     price_cols = [c for c in h.columns if c.startswith("price_")]
     h.loc[h.index >= d_start, price_cols] = np.nan
@@ -286,6 +290,7 @@ def main(argv: list[str] | None = None) -> pd.DataFrame | None:
     if res is not None:
         out, model_used, X = res
         b = cast(dict, bundle)                                    # a model forecast implies a loaded bundle
+        run.step("record live features", _call, "parity", "record", f, b["features"], day, skippable=False)   # B2: checked tomorrow
         skew = run.step("train/live skew", _call, "skew", "check", f, b["features"], b["trained_until"], day)
         if skew is not None:
             run.note(skew_flagged=skew["flagged"])
