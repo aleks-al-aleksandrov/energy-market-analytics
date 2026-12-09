@@ -41,7 +41,7 @@ _vs7 = "in line with" if abs(_d7) < 0.01 else f"{abs(100 * _d7):.0f}% {'above' i
 T.header("Decide", f"Trader brief · delivery {day:%A %d %B %Y}",
          "What the forecast means for tomorrow, what to do about it, and how far to trust it. Rule-based and computed from the project's own "
          "forecasts and back-tests — a decision aid, not trading advice.",
-         [f"Model trained until {nd['model_trained_until'].iloc[0]}", f"Generated {nd['generated_at'].iloc[0]}", "Gate closure 12:00 CET on D-1"],
+         [f"Model trained until {nd['model_trained_until'].iloc[0]}", f"Generated {nd['generated_at'].iloc[0]} Sofia time", "Gate closure 12:00 CET (13:00 Sofia time) on D-1"],
          headline=(f"Expected base price <b>€{base:.0f}/MWh</b> ({_vs7} the last 7 days), cheapest at <b>{hrs[int(f.argmin())]}</b> "
                    f"(€{f.min():.0f}) and dearest at <b>{hrs[int(f.argmax())]}</b> (€{f.max():.0f}). Highest spike probability: {100 * spike.max():.0f}% at {hrs[int(spike.argmax())]}."))
 

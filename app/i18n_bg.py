@@ -85,6 +85,7 @@ BG: dict[str, str] = {
     '10–90 % band': 'Диапазон 10–90 %',
     'Average bias': 'Средно отклонение',
     'Daily spread': 'Дневен спред',
+    'Generated {} Sofia time': 'Генерирано {0} софийско време',
     'Generated {}': 'Генерирано {0}',
     'Trader Brief': 'Търговски бриф',
     'What happens': 'Какво се случва',
@@ -108,7 +109,7 @@ BG: dict[str, str] = {
     'Trader brief · delivery {}': 'Търговски бриф · доставка {0}',
     '10–90 % band is {} EUR wide': 'Диапазонът 10–90 % е {0} EUR широк',
     'Back-test MAE, last 30 days': 'MAE на бектеста, последните 30 дни',
-    'Gate closure 12:00 CET on D-1': 'Затваряне на пазара 12:00 CET на D-1',
+    'Gate closure 12:00 CET (13:00 Sofia time) on D-1': 'Затваряне на пазара 12:00 CET (13:00 софийско време) на D-1',
     'Playbook for common situations': 'Наръчник за често срещани ситуации',
     'hours within €1 · 12-month {}%': 'часове в рамките на €1 · 12 месеца {0}%',
     'forecasts made before gate closure': 'прогнози, направени преди затварянето на пазара',
@@ -1713,8 +1714,8 @@ for _k, _v in {
         'През избрания период BG се клирира на същата цена като <b>{0}</b> в <b>{1}%</b> от часовете, но само в <b>{2}%</b> с {3}. Обвързването с Румъния е <b>с {4} процентни пункта под</b> средното за цялата история.',
     'In the selected period BG cleared at the same price as <b>{}</b> in <b>{}%</b> of hours but only <b>{}%</b> with {}. Coupling with Romania is <b>{} percentage points above</b> its full-history average.':
         'През избрания период BG се клирира на същата цена като <b>{0}</b> в <b>{1}%</b> от часовете, но само в <b>{2}%</b> с {3}. Обвързването с Румъния е <b>с {4} процентни пункта над</b> средното за цялата история.',
-    'Generated {} · model trained until {} · <code>python -m src.predict_next_day</code>':
-        'Генерирано {0} · моделът е обучен до {1} · <code>python -m src.predict_next_day</code>',
+    'Generated {} Sofia time · model trained until {} · <code>python -m src.predict_next_day</code>':
+        'Генерирано {0} софийско време · моделът е обучен до {1} · <code>python -m src.predict_next_day</code>',
     'not adopted': 'не е прието',
     'daily only (Brent + carbon)': 'само дневни (Brent + въглерод)',
 }.items():
@@ -1937,3 +1938,15 @@ BG.update({
     "Interval score (EUR/MWh)": "Оценка на интервала (EUR/MWh)",
 })
 BG['/MWh · {}'] = BG.pop('/MWh · {}')     # generic: tried after the specific '/MWh · {} (...)' captions
+BG.update({                                           # Home hero: the live record first, the back-test next to it
+    'smaller error than the naive baseline, live over {} days (95% interval {} to {}; back-test {}%)':
+        'по-малка грешка от наивната прогноза, на живо за {0} дни (95% интервал от {1} до {2}; при обратния тест {3}%)',
+    'smaller error than the naive baseline, live over {} days (back-test {}%)':
+        'по-малка грешка от наивната прогноза, на живо за {0} дни (при обратния тест {1}%)',
+    'larger error than the naive baseline, live over {} days (95% interval {} to {}; back-test {}%)':
+        'по-голяма грешка от наивната прогноза, на живо за {0} дни (95% интервал от {1} до {2}; при обратния тест {3}%)',
+    'larger error than the naive baseline, live over {} days (back-test {}%)':
+        'по-голяма грешка от наивната прогноза, на живо за {0} дни (при обратния тест {1}%)',
+    'of the best possible battery revenue, live over {} days (back-test {}%)':
+        'от най-добрия възможен приход на батерията, на живо за {0} дни (при обратния тест {1}%)',
+})

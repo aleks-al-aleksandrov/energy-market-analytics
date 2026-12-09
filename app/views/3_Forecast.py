@@ -42,7 +42,7 @@ T.toc([("next-day", "Next day"), ("explorer", "Back-test explorer"), ("failures"
 # --- next-day forecast -------------------------------------------------------------------------------------------------------------------
 if nd is not None and len(nd):
     T.section(f"Next-day forecast · delivery {pd.Timestamp(nd['delivery_day'].iloc[0]):%A %d %B %Y}", anchor="next-day", subtitle=
-              f"Generated {nd['generated_at'].iloc[0]} · model trained until {nd['model_trained_until'].iloc[0]} · <code>python -m src.predict_next_day</code>")
+              f"Generated {nd['generated_at'].iloc[0]} Sofia time · model trained until {nd['model_trained_until'].iloc[0]} · <code>python -m src.predict_next_day</code>")
     T.data_gap_notice(nd)
     f = nd["forecast_eur_mwh"]
     hrs = nd["time_local"].str[-5:]
@@ -94,7 +94,7 @@ if nd is not None and len(nd):
             "time_local": "Quarter (local)", "forecast_eur_mwh": "Forecast EUR/MWh", "p10_eur_mwh": "Low (P10) EUR/MWh",
             "p90_eur_mwh": "High (P90) EUR/MWh"}).round(3)
     _gap = int(pd.to_numeric(nd.get("price_gap_hours", pd.Series([0])), errors="coerce").fillna(0).max())
-    _xl["About"] = pd.DataFrame({"Item": ["Delivery day", "Generated (local)", "Model trained until", "Band",
+    _xl["About"] = pd.DataFrame({"Item": ["Delivery day", "Generated (Sofia time)", "Model trained until", "Band",
                                           "Missing price hours (last 72 h)", "Source"],
                                  "Value": [str(nd["delivery_day"].iloc[0]), str(nd["generated_at"].iloc[0]), str(nd["model_trained_until"].iloc[0]),
                                            "80 % range: the price should fall between Low and High in about 8 hours out of 10",

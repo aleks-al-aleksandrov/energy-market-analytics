@@ -173,6 +173,13 @@ def live_record() -> dict | None:
     return readmodels.live_record(load_csv("live_track_record.csv"), live_excluded_days(), load_csv("forecast_log.csv"))
 
 
+def live_battery() -> dict | None:
+    """Totals of the battery scheduled on each live forecast (src/live_battery.py): the numbers the Battery page shows."""
+    from src import live_battery as lb
+    d = load_csv("live_battery.csv")
+    return lb.summary(d) if d is not None else None
+
+
 
 
 def load_json(name: str) -> dict | None:
