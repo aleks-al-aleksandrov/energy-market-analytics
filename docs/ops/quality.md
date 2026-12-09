@@ -38,26 +38,7 @@ failure issue quotes it.
 
 ## When something goes wrong
 
-* **Backup forecast published** (`model_used = naive` in the forecast, a warning on the dashboard, a line in the morning
-  brief). The model bundle was missing, refused by its checksum, incompatible, or its inputs failed the quality gates. The
-  manifest's `load models` or `source quality gates` step says which. Model problems publish the backup at once, because a
-  retry would not fix them. Data problems wait for a later scheduled run until the last chance (gate closure minus 150 min).
-* **`IntegrityError` on a model file.** Its hash is not in `reports/state_checksums.json`. On the runner, this means the
-  restored cache or release does not match what git recorded. A retrain fixes it (dispatch with `retrain`). Locally, run
-  `git pull` then `python -m src.sync_state`, or trust a file you made yourself: `python -m src.registry --trust <path>`.
-* **A run that published nothing** (manifest fact `waiting`, step output `waiting=true`). It ran before the last chance and
-  ENTSO-E's load forecast for tomorrow was not out yet, so it left the day to a later run. Normal for the Monday 03:00 UTC
-  retrain and any trigger before about 08:50 UTC. Publish at once anyway: dispatch with `force`.
-  A run after gate closure (12:00 CET) forecasts the day after tomorrow, the next auction, so it also waits: GitHub
-  sometimes starts the Monday retrain hours late (7 Dec 2026: 12:58 UTC), and a late run never replaces the forecast that
-  was published before the auction.
-* **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. The daily run closes the issue, with a
-  comment, once the 30-day share is back on target (`src/ops_issues.py`); the next miss opens a new one.
-* **"Live alarm: re-test needed" issue.** Opened when `reports/live_alarm.json` says re-test; the daily run closes it, with a
-  comment, once the alarm says watch or ok. To see what either step would do without changing anything:
-  `python -m src.ops_issues daily` (a dry run unless `--apply`).
-* **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class
-  weights). A bundle newer than the code is refused. Deploy the matching code, or retrain.
+See the runbook: [runbook.md](runbook.md) (situations, what each input's absence does, the clock-change checklist).
 
 ## Working locally
 
