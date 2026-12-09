@@ -137,7 +137,7 @@ with c2, T.card(f"BG is the expensive side mostly around {int(share_hi.idxmax())
     fig.add_trace(go.Bar(x=share_lo.index, y=-share_lo, name="BG below both", marker=dict(color=T.DOWN, cornerradius=3), customdata=share_lo,
                          hovertemplate="%{x}:00 below: <b>%{customdata:.1f}%</b><extra></extra>"))
     fig.update_layout(barmode="relative")
-    fig.update_xaxes(title="hour (local)", dtick=3)
+    T.hour_axis(fig, "x")
     fig.update_yaxes(title="% of hours", ticksuffix="%")
     T.chart(fig, 340, legend=False)
 

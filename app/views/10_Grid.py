@@ -167,13 +167,13 @@ c1, c2 = st.columns(2)
 with c1, T.card("Average carbon intensity by hour", "g CO₂eq per kWh · local time"):
     fig = go.Figure(go.Bar(x=bh.index, y=bh["carbon_g_kwh"], marker=dict(color=T.AQUA, cornerradius=3),
                            hovertemplate="%{x}:00 · <b>%{y:.0f} g/kWh</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3)
+    T.hour_axis(fig, "x")
     fig.update_yaxes(title="g/kWh")
     T.chart(fig, 280, legend=False)
 with c2, T.card("Average price by hour", "EUR/MWh · local time"):
     fig = go.Figure(go.Bar(x=bh.index, y=bh["price_BG"], marker=dict(color=T.ACCENT, cornerradius=3),
                            hovertemplate="%{x}:00 · <b>€%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3)
+    T.hour_axis(fig, "x")
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 280, legend=False)
 clean_h, cheap_h = int(bh["carbon_g_kwh"].idxmin()), int(bh["price_BG"].idxmin())

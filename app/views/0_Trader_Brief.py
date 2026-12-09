@@ -28,7 +28,7 @@ if nd is None or m is None or not len(nd):
 
 day = pd.Timestamp(nd["delivery_day"].iloc[0])
 f = nd["forecast_eur_mwh"].to_numpy()
-hrs = nd["time_local"].str[-5:].tolist()
+hrs = T.hour_labels(nd["time_local"])                # delivery periods in Sofia time: "17–18"
 base = float(np.mean(f))
 p10, p90 = nd["p10_eur_mwh"].to_numpy(), nd["p90_eur_mwh"].to_numpy()
 band_rel = float(np.mean(p90 - p10) / base)
@@ -45,6 +45,7 @@ T.header("Decide", f"Trader brief · delivery {day:%A %d %B %Y}",
          headline=(f"Expected base price <b>€{base:.0f}/MWh</b> ({_vs7} the last 7 days), cheapest at <b>{hrs[int(f.argmin())]}</b> "
                    f"(€{f.min():.0f}) and dearest at <b>{hrs[int(f.argmax())]}</b> (€{f.max():.0f}). Highest spike probability: {100 * spike.max():.0f}% at {hrs[int(spike.argmax())]}."))
 
+T.confidence_banner()                                            # one line when the live check says watch / re-test
 T.toc([("what-to-do", "What to do"), ("trust", "How much to trust it"), ("playbook", "Playbook")])
 T.data_gap_notice(nd)
 
@@ -73,7 +74,7 @@ with T.card(f"Tomorrow: a €{f.max() - f.min():.0f} intraday spread, {'enough' 
     for i, v in enumerate(net):
         if abs(v) > 1e-6:
             fig.add_vrect(x0=i - 0.5, x1=i + 0.5, fillcolor=T.rgba(T.UP if v > 0 else T.DOWN, .14), line_width=0, layer="below")
-    fig.update_xaxes(title="hour (local)", type="category", dtick=2)
+    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=2)
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 380, legend=False)
 
@@ -87,7 +88,7 @@ with T.card("Spike risk by hour", "Probability that the price exceeds recent lev
                            hovertemplate="%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>"))
     fig.add_hline(y=100 * C.SPIKE_RISK_MEDIUM, line=dict(color=T.MUTED, width=1, dash="dot"))
     fig.update_layout(hovermode="closest")
-    fig.update_xaxes(title="hour (local)", type="category", dtick=2, showspikes=False)
+    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=2, showspikes=False)
     fig.update_yaxes(title="spike probability (%)", rangemode="tozero")
     T.chart(fig, 220, legend=False)
 

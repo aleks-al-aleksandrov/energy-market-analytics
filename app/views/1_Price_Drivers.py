@@ -44,13 +44,13 @@ with top:
 c1, c2 = st.columns([1.55, 1])
 hm = p.groupby([d.index.hour, d.index.month]).mean().unstack()
 pk_h, pk_m = np.unravel_index(np.nanargmax(hm.values), hm.shape)
-with c1, T.card(f"The dearest hour of the year is {hm.index[pk_h]}:00 in {MONTHS[hm.columns[pk_m] - 1]} (€{np.nanmax(hm.values):.0f})",
+with c1, T.card(f"The dearest hour of the year is {T.hour_label(hm.index[pk_h])} in {MONTHS[hm.columns[pk_m] - 1]} (€{np.nanmax(hm.values):.0f})",
                 "Average price by hour of day and month · brighter = more expensive · local time",
                 help="Dark band in the middle of the day from spring to autumn = the solar trough. Dark nights = low demand."):
     fig = go.Figure(go.Heatmap(z=hm.values, x=[MONTHS[i - 1] for i in hm.columns], y=hm.index, colorscale=T.SEQ, xgap=2, ygap=2,
                                colorbar=dict(title=dict(text="€/MWh", side="right")), hovertemplate="%{x}, %{y}:00<br><b>%{z:.1f} EUR/MWh</b><extra></extra>"))
     fig.update_layout(hovermode="closest")
-    fig.update_yaxes(autorange="reversed", dtick=3, ticksuffix=":00", showgrid=False)
+    T.hour_axis(fig, "y", title=False, autorange="reversed", showgrid=False)
     fig.update_xaxes(showspikes=False)
     T.chart(fig, 430, legend=False)
 
@@ -66,7 +66,7 @@ with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[de
         if name in sprof:
             fig.add_trace(go.Scatter(x=sprof[name].index, y=sprof[name], name=name, line=dict(color=col, width=2.2, shape="spline"),
                                      hovertemplate=name + " <b>%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+    T.hour_axis(fig, "x", range=[-0.3, 23.3])
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 430, legend=False)
 

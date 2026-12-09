@@ -37,6 +37,7 @@ with top:
              ["Gate-closure information set", "Weekly retrain · 4-model ensemble", "Last 3 months = final holdout", "Bands: adaptive conformal"],
              headline=(nd_txt + rec_txt).strip())
 
+T.confidence_banner()                                            # one line when the live check says watch / re-test
 T.toc([("next-day", "Next day"), ("explorer", "Back-test explorer"), ("failures", "Where it fails"), ("live", "Live track record")])
 
 # --- next-day forecast -------------------------------------------------------------------------------------------------------------------
@@ -45,7 +46,7 @@ if nd is not None and len(nd):
               f"Generated {nd['generated_at'].iloc[0]} Sofia time · model trained until {nd['model_trained_until'].iloc[0]} · <code>python -m src.predict_next_day</code>")
     T.data_gap_notice(nd)
     f = nd["forecast_eur_mwh"]
-    hrs = nd["time_local"].str[-5:]
+    hrs = pd.Series(T.hour_labels(nd["time_local"]), index=nd.index)      # delivery periods in Sofia time: "17–18"
     peak = f.iloc[7:19] if len(f) >= 19 else f
     has_actual = "actual_eur_mwh" in nd and nd["actual_eur_mwh"].notna().any()
     k = st.columns(5)
@@ -82,7 +83,7 @@ if nd is not None and len(nd):
                              hovertemplate="spike prob. <b>%{y:.0f}%</b><extra></extra>"), 2, 1)
         fig.update_yaxes(title="EUR/MWh", row=1, col=1)
         fig.update_yaxes(title="spike %", range=[0, 100], dtick=50, row=2, col=1)
-        fig.update_xaxes(title="hour (local)", row=2, col=1)
+        fig.update_xaxes(title="hour (Sofia time)", row=2, col=1)
         T.chart(fig, 430, legend=False)
     T.download(nd.set_index("time_local")[[c for c in nd.columns if c.startswith(("forecast", "p10", "p90", "spike"))]], "forecast-next-day", "Download tomorrow's forecast (CSV)", key="dl_nd")
     _xl = {"Hourly": nd[["time_local", "forecast_eur_mwh", "p10_eur_mwh", "p90_eur_mwh", "spike_probability"]].rename(columns={
@@ -170,10 +171,18 @@ w = p[(p["delivery_day"].dt.date >= day) & (p["delivery_day"].dt.date < day + pd
 split = w["split"].iloc[0] if len(w) else ""
 lo_c, hi_c = ("q10_cal", "q90_cal") if "q10_cal" in w.columns and w["q10_cal"].notna().any() else ("q10", "q90")
 mae_sel = {m_: (w["actual"] - w[m_]).abs().mean() for m_ in chosen} if len(w) else {}
-best_sel = min(mae_sel, key=mae_sel.get) if mae_sel else None
-with T.card(f"{T.MODEL_LABEL.get(best_sel, best_sel)} was closest in this {span.lower()} (MAE €{mae_sel[best_sel]:.0f})" if best_sel else "Actual vs predicted",
-            "Final holdout: the Aug–Oct 2026 price surge" if split == "holdout" else "Walk-forward CV period",
-            T.legend_html([("Actual", T.TEXT)] + [(T.MODEL_LABEL.get(m_, m_), T.MODEL.get(m_, T.MUTED)) for m_ in chosen] + [("10–90 % band (LightGBM quantiles)", T.rgba(T.ACCENT, .4))])):
+# only models with a back-test value in this window can be "closest" (the production ensemble's back-test ends 31 Oct 2026)
+scored = {m_: v for m_, v in mae_sel.items() if pd.notna(v)}
+best_sel = min(scored, key=scored.get) if scored else None
+missing = [T.MODEL_LABEL.get(m_, m_) for m_ in chosen if m_ not in scored]
+_period = (f"{'Final holdout' if split == 'holdout' else 'Walk-forward CV'} · {w['delivery_day'].min():%d %b} – {w['delivery_day'].max():%d %b %Y}"
+           if len(w) else "No back-test hours in this window")
+if missing and len(w):
+    _period += " · no back-test values here for " + ", ".join(missing)
+_band = "10–90 % band (conformal-calibrated quantiles)" if lo_c == "q10_cal" else "10–90 % band (LightGBM quantiles)"
+with T.card(f"{T.MODEL_LABEL.get(best_sel, best_sel)} was closest in this {span.lower()} (MAE €{scored[best_sel]:.0f})" if best_sel else "Actual vs predicted",
+            _period,
+            T.legend_html([("Actual", T.TEXT)] + [(T.MODEL_LABEL.get(m_, m_), T.MODEL.get(m_, T.MUTED)) for m_ in chosen] + [(_band, T.rgba(T.ACCENT, .4))])):
     fig = go.Figure()
     if {lo_c, hi_c} <= set(w.columns) and w[lo_c].notna().any():
         fig.add_trace(go.Scatter(x=w.index, y=w[hi_c], line=dict(width=0), showlegend=False, hoverinfo="skip"))
@@ -189,6 +198,9 @@ if len(w) and chosen:
     base = (w["actual"] - w["naive_d1"]).abs().mean() if "naive_d1" in w else None
     for c, m_ in zip(cols, chosen):
         e = mae_sel[m_]
+        if pd.isna(e):
+            T.kpi(c, f"MAE · {T.MODEL_LABEL.get(m_, m_)}", "—", "no back-test values in this window")
+            continue
         T.kpi(c, f"MAE · {T.MODEL_LABEL.get(m_, m_)}", T.fmt_eur(e), f"selected {span.lower()}", accent=m_ == "production",
               delta=T.delta_chip(100 * (e - base) / base, "% vs naive", good_when_up=False) if base and m_ != "naive_d1" else "")
     T.kpi(cols[-1], "Average price", T.fmt_eur(w["actual"].mean()), f"{len(w)} hours")
@@ -212,7 +224,7 @@ with c1, T.card(f"The largest misses are at {_mae_h.idxmax()}:00 (MAE €{_mae_h
     fig = go.Figure(go.Heatmap(z=hm.values, x=hm.columns, y=hm.index, colorscale=T.SEQ, xgap=1, ygap=1, colorbar=dict(title=dict(text="MAE", side="right")),
                                hovertemplate="%{x|%b %Y}, %{y}:00<br>MAE <b>%{z:.1f}</b><extra></extra>"))
     fig.update_layout(hovermode="closest")
-    fig.update_yaxes(autorange="reversed", dtick=3, ticksuffix=":00", showgrid=False)
+    T.hour_axis(fig, "y", title=False, autorange="reversed", showgrid=False)
     fig.update_xaxes(showspikes=False, tickformat="%b %y")
     T.chart(fig, 380, legend=False)
 with c2, T.card(f"Forecasts are too low by €{by_h.max():.0f} at {int(by_h.idxmax())}:00 and too high by €{abs(by_h.min()):.0f} at {int(by_h.idxmin())}:00 on average",
@@ -220,7 +232,7 @@ with c2, T.card(f"Forecasts are too low by €{by_h.max():.0f} at {int(by_h.idxm
     fig = go.Figure(go.Bar(x=by_h.index, y=by_h, name="mean error", marker=dict(color=np.where(by_h > 0, T.UP, T.DOWN), cornerradius=3),
                            hovertemplate="%{x}:00 · <b>%{y:+.1f}</b> EUR/MWh<extra></extra>"))
     fig.update_layout(hovermode="closest")
-    fig.update_xaxes(title="hour (local)", dtick=3)
+    T.hour_axis(fig, "x")
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 380, legend=False)
 

@@ -1075,7 +1075,6 @@ BG: dict[str, str] = {
     'A few things that make the dashboard easier to use': 'Няколко неща, които улесняват работата с таблото',
     'Collect': 'Събиране',
     'Does knowing the weather better improve the forecast?': 'Подобрява ли по-доброто познаване на времето прогнозата?',
-    'Eight pages, from the market itself to what the forecasts are worth': 'Осем страници — от самия пазар до стойността на прогнозите',
     'Every chart has a table': 'Всяка графика има таблица',
     'Every model tried, with significance tests, SHAP and drift.': 'Всеки опитан модел, със значимост, SHAP и дрейф.',
     'Explore the market': 'Разгледай пазара',
@@ -1949,4 +1948,61 @@ BG.update({                                           # Home hero: the live reco
         'по-голяма грешка от наивната прогноза, на живо за {0} дни (при обратния тест {1}%)',
     'of the best possible battery revenue, live over {} days (back-test {}%)':
         'от най-добрия възможен приход на батерията, на живо за {0} дни (при обратния тест {1}%)',
+})
+BG.update({                                           # Forecast, back-test explorer: the window's real period (J1-J3)
+    'Final holdout · {} – {}': 'Краен тестов период · {0} – {1}',
+    'Walk-forward CV · {} – {}': 'Кръстосана проверка напред във времето · {0} – {1}',
+    'Final holdout · {} – {} · no back-test values here for {}': 'Краен тестов период · {0} – {1} · няма стойности от обратния тест тук за {2}',
+    'Walk-forward CV · {} – {} · no back-test values here for {}': 'Кръстосана проверка напред във времето · {0} – {1} · няма стойности от обратния тест тук за {2}',
+    'No back-test hours in this window': 'Няма часове от обратния тест в този прозорец',
+    '10–90 % band (conformal-calibrated quantiles)': '10–90 % диапазон (конформно калибрирани квантили)',
+    'no back-test values in this window': 'няма стойности от обратния тест в този прозорец',
+})
+for _k in ('Final holdout · {} – {}', 'Walk-forward CV · {} – {}'):   # generic: tried after the '... · no back-test values here for {}' forms
+    BG[_k] = BG.pop(_k)
+BG.update({                                           # Beat the Model: CET hours on chart and buttons, the ensemble as opponent (J4, J5)
+    "Hourly prices in EUR/MWh · hours in CET, the market's clock (Sofia is one hour ahead)":
+        'Почасови цени в EUR/MWh · часове по CET, часовника на пазара (София е с един час напред)',
+    'Tap the hours (CET, as on the chart). The battery starts empty and ends empty; all charging must come before all selling.':
+        'Докоснете часовете (CET, както на графиката). Батерията започва и завършва празна; цялото зареждане трябва да е преди цялата продажба.',
+    'hour (CET)': 'час (CET)',
+    'The ensemble': 'Комбинацията',
+    "Schedule a 1 MW / 2 MWh battery for a day from the back-test. You see yesterday's and last week's prices, as the baseline forecasters do. Pick two charge hours and two discharge hours, then the real prices are revealed and your plan is settled against the model in production (an ensemble of four), the naive forecaster and perfect foresight.":
+        'Планирайте батерия 1 MW / 2 MWh за ден от бектеста. Виждате цените от вчера и от миналата седмица, както базовите прогнозисти. Изберете два часа за зареждане и два за разреждане, после се разкриват реалните цени и планът ви се отчита спрямо модела в работа (комбинация от четири модела), наивния прогнозист и перфектната прогноза.',
+    'After 1 round you capture <b>{}%</b> of the perfect-foresight revenue; the ensemble captures <b>{}%</b> on the same days.':
+        'След 1 рунд улавяте <b>{0}%</b> от приходите при перфектна прогноза; комбинацията улавя <b>{1}%</b> в същите дни.',
+    'After {} rounds you capture <b>{}%</b> of the perfect-foresight revenue; the ensemble captures <b>{}%</b> on the same days.':
+        'След {0} рунда улавяте <b>{1}%</b> от приходите при перфектна прогноза; комбинацията улавя <b>{2}%</b> в същите дни.',
+    'The model chose to charge {} and discharge {}; with hindsight the best schedule charges {} and discharges {}.':
+        'Моделът избра да зарежда {0} и да разрежда {1}; със знанието постфактум най-добрият график зарежда {2} и разрежда {3}.',
+})
+BG.update({                                           # theme-wide: confidence banner (J13), chips (J9), empty states (J11), hours (J7)
+    '<b>Low confidence.</b> The live check says re-test: the 10–90% band held {} of hours lately (target 80%). Read the forecast as a rough guide and the band as too narrow.':
+        '<b>Ниска увереност.</b> Проверката на живо казва „нов тест“: диапазонът 10–90% е обхванал {0} от часовете напоследък (цел 80%). Четете прогнозата като груб ориентир, а диапазона като твърде тесен.',
+    '<b>Use with care.</b> The live check says watch: the 10–90% band held {} of hours lately (target 80%).':
+        '<b>Използвайте внимателно.</b> Проверката на живо казва „наблюдение“: диапазонът 10–90% е обхванал {0} от часовете напоследък (цел 80%).',
+    'better': 'по-добре',
+    'worse': 'по-зле',
+    'It appears after the next daily run of the pipeline.': 'Ще се появи след следващото ежедневно изпълнение.',
+    'Hours are Sofia time; 17–18 is the hour from 17:00 to 18:00.': 'Часовете са по софийско време; 17–18 е часът от 17:00 до 18:00.',
+    'expected average price on {}, 80% band €{}–{}': 'очаквана средна цена за {0}, 80% диапазон €{1}–{2}',
+    'expected average price on {}, 80% band €{}–{} · low confidence (live check: re-test)':
+        'очаквана средна цена за {0}, 80% диапазон €{1}–{2} · ниска увереност (проверка на живо: нов тест)',
+    'expected average price on {}, 80% band €{}–{} · use with care (live check: watch)':
+        'очаквана средна цена за {0}, 80% диапазон €{1}–{2} · внимателно (проверка на живо: наблюдение)',
+})
+for _k in ('expected average price on {}, 80% band €{}–{}',):   # generic form tried after the longer ones
+    BG[_k] = BG.pop(_k)
+BG.update({                                           # one way to write an hour (J7)
+    'hour (Sofia time)': 'час (софийско време)',
+    "The cheapest three hours are <b>{}</b>, averaging <b>€{}/MWh</b>, {}% below the day's average of €{}. If you can shift a washing machine, an EV charge or a heat pump, this is the window.":
+        'Най-евтините три часа са <b>{0}</b>, със средна <b>€{1}/MWh</b>, {2}% под дневната средна от €{3}. Ако можете да преместите пералня, зареждане на електромобил или термопомпа, това е прозорецът.',
+    "The dearest three hours are <b>{}</b>, averaging <b>€{}/MWh</b>, {}% above the day's average of €{}. Avoid flexible loads then.":
+        'Най-скъпите три часа са <b>{0}</b>, със средна <b>€{1}/MWh</b>, {2}% над дневната средна от €{3}. Тогава избягвайте гъвкавите товари.',
+})
+BG.update({
+    'The dearest hour of the year is {} in {} (€{})': 'Най-скъпият час на годината е {0} през {1} (€{2})',
+    "Hourly prices in EUR/MWh · {}": 'Почасови цени в EUR/MWh · {0}',
+    'Tap the hours. The battery starts empty and ends empty; all charging must come before all selling. {}':
+        'Докоснете часовете. Батерията започва и завършва празна; цялото зареждане трябва да е преди цялата продажба. {0}',
 })

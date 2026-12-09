@@ -136,7 +136,7 @@ with c2, T.card(f"A typical day: cheapest at {hour_stats[0.5].idxmin()}:00 (€{
         fig.add_trace(go.Scatter(x=pm.index, y=pm, name="previous period", line=dict(color=T.NEUTRAL, width=1.5), hovertemplate="previous <b>%{y:.0f}</b><extra></extra>"))
     fig.add_trace(go.Scatter(x=hour_stats.index, y=hour_stats[0.5], name="median", line=dict(color=T.ACCENT, width=2.4, shape="spline"),
                              hovertemplate="median <b>%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+    T.hour_axis(fig, "x", range=[-0.3, 23.3])
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 330, legend=False)
 
@@ -162,7 +162,7 @@ if len(_mh) >= 6:
                         frames=_frames)
         _lo, _hi = float(np.nanmin(_mh.to_numpy())), float(np.nanmax(_mh.to_numpy()))
         fig.update_yaxes(title="EUR/MWh", range=[min(_lo - 10, 0), _hi + 15])
-        fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+        T.hour_axis(fig, "x", range=[-0.3, 23.3])
         fig.add_annotation(x=0.99, y=1.0, xref="paper", yref="paper", xanchor="right", yanchor="top", showarrow=False,
                            text=f"<b>{_mh.index[-1]}</b>  gap €{_depth.iloc[-1]:.0f}", font=dict(size=14, color=T.TEXT))
         fig.update_layout(hovermode="x unified",

@@ -112,7 +112,7 @@ if we is not None and smp is not None:
             with c2, T.card(f"The error is largest at {int(hr.idxmax())}:00 ({hr.max():.1f} {units[v]}) and smallest at {int(hr.idxmin())}:00 ({hr.min():.1f})", f"Mean absolute forecast error by hour · {units[v]}"):
                 fig = go.Figure(go.Bar(x=hr.index, y=hr, name="MAE", marker=dict(color=T.ACCENT, cornerradius=3), hovertemplate="%{x}:00 · <b>%{y:.2f} " + units[v] + "</b><extra></extra>"))
                 fig.update_layout(hovermode="closest")
-                fig.update_xaxes(title="hour (local)", dtick=3)
+                T.hour_axis(fig, "x")
                 fig.update_yaxes(title=units[v])
                 T.chart(fig, 380, legend=False)
 
@@ -150,7 +150,7 @@ if rt is not None:
             fig.add_trace(go.Bar(x=rt.index, y=rt[c], name=kind, marker=dict(color=SOLAR_C if kind == "solar" else WIND_C, cornerradius=3),
                                  hovertemplate=kind + " <b>%{y:,.0f} MW</b><extra></extra>"))
         fig.update_layout(barmode="group")
-        fig.update_xaxes(title="hour (local)", dtick=3)
+        T.hour_axis(fig, "x")
         fig.update_yaxes(title="MW")
         T.chart(fig, 340, legend=False)
 if link is not None and len(link) > 100:

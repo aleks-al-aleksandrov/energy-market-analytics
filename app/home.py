@@ -27,7 +27,10 @@ mc = T.load_json("mc_summary.json")
 hero_nums = []
 if nd is not None and len(nd) == 24:
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
-    hero_nums.append((f"€{nd['forecast_eur_mwh'].mean():.0f}", f"expected average price on {day:%d %b}"))
+    # the range goes with the number, and a low-confidence day says so next to it (J13, review C2)
+    _conf = {"retest": " · low confidence (live check: re-test)", "watch": " · use with care (live check: watch)"}.get(T.confidence(), "")
+    hero_nums.append((f"€{nd['forecast_eur_mwh'].mean():.0f}",
+                      f"expected average price on {day:%d %b}, 80% band €{nd['p10_eur_mwh'].mean():.0f}–{nd['p90_eur_mwh'].mean():.0f}{_conf}"))
 _alarm = T.load_json("live_alarm.json") or {}
 
 

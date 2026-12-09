@@ -93,8 +93,8 @@ a { color: var(--link); }
 .kpi .sub { color: var(--text-2); font-size: .875rem; line-height:1.45; }
 .spark { width: 44%; max-width: 130px; height: 36px; flex-shrink:0; }
 .chip { font-size:.8rem; font-weight:600; padding: 2px 8px; border-radius: 999px; white-space:nowrap; display:inline-flex; gap:4px; align-items:center; }
-.chip.up { color: var(--chip-red); background: rgba(230,103,103,.14); }
-.chip.down { color: var(--chip-blue); background: rgba(57,135,229,.16); }
+/* market moves are neutral: the arrow gives the direction, colour is kept for good / bad (pos / neg) */
+.chip.up, .chip.down { color: var(--text-2); background: var(--surface-2); }
 .chip.pos { color: var(--chip-green); background: rgba(12,163,12,.16); }
 .chip.neg { color: var(--chip-red); background: rgba(230,103,103,.14); }
 .chip.flat { color: var(--text-2); background: var(--surface-2); }
