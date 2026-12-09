@@ -11,7 +11,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 [![next-day-forecast](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml/badge.svg)](https://github.com/aleks-al-aleksandrov/energy-market-analytics/actions/workflows/next_day_forecast.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
 ![streamlit](https://img.shields.io/badge/dashboard-Streamlit-ff4b4b)
-![tests](https://img.shields.io/badge/tests-386%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-402%20passing-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
@@ -45,7 +45,7 @@ tests, experiment tracking, drift monitoring).
 | **Battery value** (back-test) | About **EUR 102k per MW-year** with a 1 MW / 2 MWh battery scheduled on the production forecast, **89 %** of perfect foresight (naive rule: 83 %) |
 | **Honest caveat** | Aug to Oct 2026 was a price surge beyond the training range. The old model was only +2.7 % better than naive there; the new ensemble is +22 %, but those months were inspected while building it, so they are **no longer an untouched test**. The clean evidence is the live record above: 27 days so far, too few to tell its 19 % from the back-test's 26 % |
 | **What did not help** | Fuel and carbon prices, interconnector capacities, plant outages, and bias-corrected battery scheduling. German prices plus neighbours' forecasts helped in normal months but hurt badly in the surge, so they are held back |
-| **How it is checked** | 386 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
+| **How it is checked** | 402 automated tests (leakage tests on the feature builder and on every new component, evaluation maths, battery physics, API, every dashboard page), CI on every push for the Python code and the web app, data validation that stops the pipeline on bad inputs, and an issue opened automatically if the daily forecast fails |
 
 Details, tables and the reasoning behind each number are in [Headline results](#headline-results).
 
@@ -579,7 +579,7 @@ Makefile, Dockerfile   one-command targets; dashboard-only container
   gate closure (12:00 CET on D-1), and the first live forecast of an hour is never overwritten. Live forecasts are
   scored against the published day-ahead price and the naive baseline in `reports/live_track_record.csv`, shown on the
   Forecast page. The daily GitHub Action publishes both files, so this fills in from the first scheduled run.
-* **Tests** (`python -m pytest tests`, 386 tests; `-m "not slow" -n auto` runs all but the six full-forecast ones in about a minute; also verified in a brand-new environment built from `requirements.txt`):
+* **Tests** (`python -m pytest tests`, 402 tests; `-m "not slow" -n auto` runs all but the seven slow ones in about a minute; also verified in a brand-new environment built from `requirements.txt`):
   the whole feature builder is checked for leakage (changing any price on the delivery day or later, or any flow from D-1 on,
   must leave every feature of that day unchanged, plus a sanity test that yesterday's prices *do* change the lag features), the
   fuel and outage features are checked the same way, the evaluation maths (Diebold-Mariano size by Monte Carlo, pinball loss,
