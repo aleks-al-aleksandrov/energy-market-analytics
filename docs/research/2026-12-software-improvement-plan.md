@@ -6,7 +6,7 @@ is adopted yet. Every model change still goes through ADR-0004: a rule written i
 shadow days.
 
 **How to read it.** Section 1 is where the project stands, with numbers. Section 2 is what "better" means, as targets.
-Section 3 lists every item with effort (S = under a day, M = a few days, L = a week or more) and value. Section 4 orders
+Section 3 lists every item (J, the Streamlit UI and UX, was added on 9 December from a page-by-page review) with effort (S = under a day, M = a few days, L = a week or more) and value. Section 4 orders
 them into three phases. Section 5 is what not to do. Section 6 asks the questions only the owner can answer.
 
 Every fact below was checked on 9 December 2026 against the repository, the reports and the last daily run
@@ -203,6 +203,57 @@ The live skill is not a target: it is measured, and model changes go through ADR
 | I1 | **Built-in sign-in if the app is shared more widely.** The app relies on Streamlit Cloud's viewer list; its own password screen (`app/auth.py`, 233 lines) is off. If sharing grows, prefer `st.login` with an OIDC provider to maintaining password code. | M | Low now |
 | I2 | **Least privilege for the external trigger (owner step).** All three workflows declare their permissions. Check that the token cron-job.org uses is fine-grained, limited to this repository and to Actions, and has an expiry date. | S | Medium |
 
+### J. Streamlit UI and UX (added 9 December 2026)
+
+From a page-by-page review of the Streamlit dashboard on desktop and on a 375 px phone. The detailed list, with all 37
+page items, is in `docs/research/2026-12-ui-ux-review.md`. Where an item overlaps an E item, the J item is the more
+specific version.
+
+**Bugs: wrong numbers or text on screen today**
+
+| # | Item | Effort | Value |
+|---|---|---|---|
+| J1 | **Forecast, back-test explorer: "MAE €nan".** On first load it says "Production ensemble was closest in this week (MAE €nan)". The default window is the last 7 days, where that model has no back-test value, and `min()` still picks it (`app/views/3_Forecast.py:171`). Score only models with values in the window; say so when none has. | S | High |
+| J2 | **Forecast: wrong subtitle.** The same chart is subtitled "Final holdout: Aug–Oct 2026" for a window in late November. Name the period the window actually covers. | S | High |
+| J3 | **Forecast: two names for the band.** The legend says the range comes from "LightGBM quantiles"; the page header says the ranges are "adaptive conformal". Use the true source in both. | S | Medium |
+| J4 | **Beat the Model: two hour scales on one screen.** The chart axis counts hours `01…22`, the buttons `00…23`. A player who reads "07" on the chart and taps "07" picks the wrong hour. | S | High |
+| J5 | **Beat the Model: the wrong opponent.** Your plan is compared with "LightGBM", but the forecast actually used is the ensemble of four models. | S | Medium |
+| J6 | **Home: "Eight pages".** The app has 13 pages besides Home. Count them from the navigation instead of writing a number. | S | Low |
+
+**Problems on many pages: fix once in `app/theme.py`, applies everywhere**
+
+| # | Item | Effort | Value |
+|---|---|---|---|
+| J7 | **One way to write an hour.** Five are in use: `01:00…00:00`, `0:00`, `0, 3, 6`, `00…23`, and "cheapest at 00:00". One helper for labels and axes, with the convention (hour-ending or hour-starting) stated once. | S–M | High |
+| J8 | **One way to write a number.** The same price shows as €352 and €351.7; negative prices as "€-79" and "−€79"; percentages as "80 %" and "37%". One formatter for money, signs and percentages. | S–M | Medium |
+| J9 | **Arrows that say good or bad.** A ▼ looks the same whether a price fell (neither good nor bad) or the forecast error fell (good). Keep direction and judgement apart: neutral arrows for prices, colour plus a word for good or bad. | S | Medium |
+| J10 | **No jargon in headlines.** "Spearman ρ" and "6.14e-31" belong in a detail line or a tooltip; the headline says it in words. | S | Medium |
+| J11 | **No developer commands on user pages.** `python -m src.predict_next_day` and similar move to About / Method. | S | Low–Medium |
+| J12 | **Numbers that seem to contradict each other.** The solar trough is €44 in a headline and €36 in the chart below, because they use different definitions. Use one definition, or name both. | S | Medium |
+| J13 | **Low confidence changes the page.** The live check says "Re-test" today, yet the Brief, Forecast and Home look as they do on a good day. One shared banner, driven by `reports/live_alarm.json`, on every page that shows tomorrow's forecast. | S–M | High |
+
+**Page by page (the larger of the 37 items)**
+
+| # | Item | Effort | Value |
+|---|---|---|---|
+| J14 | **Overview opens with tomorrow's forecast again** instead of the market history it is meant to show. | S | Medium |
+| J15 | **Trader Brief:** the confidence check comes right after the headline, and the "Spike watch" list of 14 single hours becomes ranges. | S | Medium |
+| J16 | **Model Lab shows two leaderboards that name different winners.** Say which question each answers, or merge them. | S–M | Medium |
+| J17 | **Cross-Border:** one chart's time axis runs into 2027, past the end of the data. | S | Low–Medium |
+| J18 | **Grid & carbon defaults to 6 December** without saying why it is not the latest day. | S | Low–Medium |
+| J19 | **Battery:** five sliders, and moving one can start a solve of about 30 seconds. Collect the settings in a form with one Apply button, or cache the solves. | M | Medium |
+| J20 | **Beat the Model:** the plan is set by tapping a grid of 48 small hour buttons. Use two range pickers (charge, discharge) with a large touch target. | M | Medium |
+
+**Structure, phone, speed, accessibility, the two front ends**
+
+| # | Item | Effort | Value |
+|---|---|---|---|
+| J21 | **Five sections instead of 14 pages:** Today, Market, Model, Battery, About, all in the top bar, with redirects so old links keep working. Tomorrow's forecast is shown on four pages today; it gets one home. Replaces E7. | M–L | High |
+| J22 | **The phone's first screen.** It is all title and intro now. KPI cards two per row, a shorter intro, and a bottom tab bar for the sections. Extends E6. | M | Medium |
+| J23 | **Redraw only the section that changed** (`@st.fragment`). Done in phase 1 for seven controls (commit 1a61542): for example the Forecast page's live day, 1.0 s to 0.06 s per click. Apply the same to new controls. | S | Done |
+| J24 | **Accessibility.** Screen readers read symbols such as ▲ ✕ ⚡ aloud: hide them from assistive technology and give the meaning in text. Some meanings are shown by colour alone: add a word or an icon. | S–M | Medium |
+| J25 | **Two front ends, two roles.** Decide that the Next.js site (`web/`) is the public product and Streamlit the internal analysis tool, and generate both colour palettes from one shared file. Needs the owner's answer to question 2 (section 6); supersedes the colour part of E9. | M | Medium |
+
 ---
 
 ## 4. Order of work
@@ -211,13 +262,16 @@ The live skill is not a target: it is measured, and model changes go through ADR
 A1 the watchdog window and auto-close · A2 ops issues that clear themselves · A3 the clock change · E4 live first on Home ·
 E1 lazy tabs in Model Lab · E3 cheaper reruns · E11 time zones · F10 zero warnings · G1 a short README · F6 one Python.
 
+**Phase 1b: UI bugs and the shared formats (right after phase 1, about a week)**
+J1–J6 the bugs on screen · J13 the low-confidence banner · J7/J8 one way to write hours and numbers · J9 arrows · J10/J11 jargon and developer commands · J12 one definition per number · J14/J15/J17/J18 the small page fixes · J24 accessibility.
+
 **Phase 2: foundations (the next two to three weeks)**
 B1/B2 the as-of record and the parity gate · A4 ENTSO-E resilience · A6 the Monday retrain · E2 the speed budget · F1/F3
 types and named errors · F7 faster tests · D1/D2 the band watch rule and the record by day type · C7 the Model Confidence
 Set · G2/G3 the diagram and the runbook.
 
 **Phase 3: forecasts and product (January–February 2027, around the shadow decision)**
-C1–C6 as one ADR-0004 registration with a shared decision date and Holm · E5 the fan chart (after C2/C3) · E7 navigation ·
+C1–C6 as one ADR-0004 registration with a shared decision date and Holm · E5 the fan chart (after C2/C3) · J21 five sections (replaces E7) · J22 the phone · J16/J19/J20 the larger page changes · J25 the two front ends (after question 2) ·
 A7 a smaller repository · F4/F5 the module split and translations · H1–H3 alerts, the data feed, the live battery view.
 
 **Owner steps, any time:** A5 the health-check secret · I2 the token check · the cron-job.org time zone (A3).
@@ -243,8 +297,8 @@ A7 a smaller repository · F4/F5 the module split and translations · H1–H3 al
 
 ## 6. Questions for the owner
 
-1. **Who uses the app, and for what, each day?** This orders E7 (navigation) and E8 (the morning start).
-2. **Which front end is the main one:** Streamlit, the Next.js site, or both with separate roles?
+1. **Who uses the app, and for what, each day?** This orders J21 (five sections), J22 (the phone) and E8 (the morning start).
+2. **Which front end is the main one:** Streamlit, the Next.js site, or both with separate roles? The proposal (J25): Next.js is the public product, Streamlit the internal analysis tool, both coloured from one shared file.
 3. **Will the app be shared beyond invited viewers?** That decides I1.
 4. **Run the pooled model as a shadow now (C1), or register C1–C6 together** in one batch with one decision date?
 
