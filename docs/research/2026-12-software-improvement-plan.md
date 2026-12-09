@@ -283,6 +283,21 @@ A7 a smaller repository · F4/F5 the module split and translations · H1–H3 al
 
 ---
 
+### Status (10 Dec 2026, end of the overnight run)
+
+| Phase | Done (branch `feat/phase1-quick-wins` unless noted) | Not done, and why |
+|---|---|---|
+| 1 | All ten items | — |
+| 1b | J1–J15, J17, J18, J24 | — |
+| 2 | A4 (a) weekly ENTSO-E canary in CI, (b) per-input table in the runbook · A6 · D1 · D2 · C7 · E2 · F1 (26 modules typed) · F3 (a ratchet test, not a rewrite) · F7 · G2 · G3 · **B2 on its own branch `feat/b2-parity`** | **B1**: storing every revision of the weather forecast (about 20 columns × 24 h × several runs a day) would add about 50 MB a year to a committed CSV; needs a decision on the storage format (Parquet in the state cache, or a daily snapshot). A4 (c) is research only |
+
+Decisions taken without the owner, with the reason:
+- **F3**: the 13 broad `except Exception` stay. Each sits at a boundary (a network call, an optional step) where the run must go on; narrowing them unattended could turn a tolerated failure into a failed daily run. A test now stops new ones.
+- **A6**: the retrain starts *after* publishing, never before, so a missed Monday never delays the forecast.
+- **J7**: every page uses Sofia-time delivery periods ("17–18"); Beat the Model moved from CET to match.
+- **B2** is report only. A difference never stops the forecast until 14 days have been checked; the owner decides then. It is on a separate branch because it adds two steps to the daily run.
+- **E2 budgets** (20 s to the first content block, 45 s until the page is done) are about 5–10× the local times, so a shared CI runner does not fail them by chance.
+
 ## 5. Not recommended
 
 - **Rewriting the dashboard in another framework.** Streamlit 1.66 has what the speed items need (E1, E3).
