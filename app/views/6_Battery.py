@@ -154,6 +154,24 @@ if _ls:
                        f"The {_gap:.0f}-point gap matches the live record: the forecast misses the daily shape and level more often than in the back-test. "
                        if _gap > 10 else "That is in line with the back-test. ")
                    + f"With {_ls['days']} days this is an early reading, not a verdict.", "insight" if _gap <= 10 else "warning")
+    # H3: where the live value was lost, day by day (perfect foresight minus the forecast's schedule, both settled at the real prices)
+    _u["lost_eur"] = (_u["perfect_eur"] - _u["forecast_eur"]).clip(lower=0)
+    if _u["lost_eur"].sum() > 0:
+        with T.card("What was lost, day by day", "Perfect-foresight revenue minus the forecast schedule's, EUR per MW · the darker bars "
+                    "are the three costliest days"):
+            _top = _u.nlargest(3, "lost_eur")
+            fig = go.Figure(go.Bar(x=_u["delivery_day"], y=_u["lost_eur"],
+                                   marker_color=[T.ACCENT if d in set(_top["delivery_day"]) else T.NEUTRAL for d in _u["delivery_day"]],
+                                   customdata=_u[["forecast_eur", "perfect_eur"]].to_numpy(),
+                                   hovertemplate="%{x|%d %b}: lost <b>€%{y:,.0f}</b> (forecast €%{customdata[0]:,.0f} of "
+                                                 "€%{customdata[1]:,.0f})<extra></extra>"))
+            fig.update_yaxes(title="EUR / MW", tickprefix="€", rangemode="tozero")
+            T.chart(fig, 260, legend=False)
+        _share = 100 * _top["lost_eur"].sum() / _u["lost_eur"].sum()
+        _days = ", ".join(f"{d:%d %b} (€{v:,.0f})" for d, v in zip(_top["delivery_day"], _top["lost_eur"]))
+        T.takeaway(f"The three costliest days were {_days}: <b>{_share:.0f}%</b> of everything lost on {len(_u)} live days. "
+                   "Compare them with the Forecast page's live record to see whether the level or the daily shape was missed.",
+                   "insight")
 
 # --- 15-minute trading (src/experiments/battery_quarter.py) ---------------------------------------------------------
 bq, bqc = T.load_csv("battery_quarter.csv"), T.load_json("battery_quarter_choice.json")

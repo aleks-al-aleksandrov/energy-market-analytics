@@ -2031,3 +2031,12 @@ BG.update({                                           # Beat the Model: two-hour
     'Sell: two hours, later in the day': 'Продажба: два часа, по-късно през деня',
     'Selling must start after the charge block ends.': 'Продажбата трябва да започне след края на блока за зареждане.',
 })
+BG.update({                                           # Battery: where the live value was lost (H3)
+    'What was lost, day by day': 'Какво е загубено, ден по ден',
+    "Perfect-foresight revenue minus the forecast schedule's, EUR per MW · the darker bars are the three costliest days":
+        'Приходът при перфектна прогноза минус този по графика на прогнозата, EUR на MW · по-тъмните стълбове са трите най-скъпи дни',
+    "%{x|%d %b}: lost <b>€%{y:,.0f}</b> (forecast €%{customdata[0]:,.0f} of €%{customdata[1]:,.0f})<extra></extra>":
+        '%{x|%d %b}: загуба <b>€%{y:,.0f}</b> (прогноза €%{customdata[0]:,.0f} от €%{customdata[1]:,.0f})<extra></extra>',
+    "The three costliest days were {}: <b>{}%</b> of everything lost on {} live days. Compare them with the Forecast page's live record to see whether the level or the daily shape was missed.":
+        'Трите най-скъпи дни бяха {0}: <b>{1}%</b> от цялата загуба за {2} дни на живо. Сравнете ги с резултатите на живо на страница „Прогноза“, за да видите дали е пропуснато нивото или дневната форма.',
+})
