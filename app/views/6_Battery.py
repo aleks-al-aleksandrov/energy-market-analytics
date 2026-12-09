@@ -26,16 +26,21 @@ if p is None:
     T.missing("Back-test predictions")
     st.stop()
 
-with T.controls("Battery configuration"):
+# J19: the five settings form one change, applied with one button, so moving a slider never starts a 30-second solve on its own
+with T.controls("Battery configuration"), st.form("battery_config", border=False):
     c1, c2, c3, c4, c5 = st.columns(5)
     power = c1.slider("Power (MW)", 0.5, 10.0, 1.0, 0.5)
     dur = c2.select_slider("Duration (hours)", [1, 2, 3, 4], value=2)
     eff = c3.slider("Round-trip efficiency", 0.70, 0.98, 0.90, 0.01, format="%.2f")
     deg = c4.slider("Degradation (EUR/MWh)", 0.0, 20.0, 0.0, 1.0,
-                    help="Wear cost charged on every MWh cycled; the schedule is optimised net of it. A new value needs about 30 s to simulate.")
+                    help="Wear cost charged on every MWh cycled; the schedule is optimised net of it.")
     fee = c5.slider("Grid fee (EUR/MWh charged)", 0.0, 30.0, 0.0, 1.0,
                     help="Network tariff paid on every MWh drawn from the grid. Storage tariffs in Bulgaria depend on the connection "
                          "contract, so the default is 0; set your own to see its effect. The schedule is optimised net of it.")
+    b1, b2 = st.columns([1, 5], vertical_alignment="center")
+    b1.form_submit_button("Apply", type="primary")
+    b2.caption("Nothing changes until you apply. A new duration, efficiency, degradation or grid fee re-optimises every day "
+               "of the back-test (about 30 s the first time; settings seen before are instant).")
 
 strategies = {"perfect_foresight": "actual"}
 for m in ("production", "lightgbm"):                       # the model in production first; LightGBM = the previous single model

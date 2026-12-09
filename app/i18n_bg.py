@@ -735,7 +735,6 @@ BG: dict[str, str] = {
     'ENTSO-E contracted reserve prices for Bulgaria — a different revenue stream, with big caveats': 'Договорени резервни цени на ENTSO-E за България — друг източник на приход, със сериозни уговорки',
     "Each day's range uses only errors known before that day · last {} days shown · {} days tested": 'Диапазонът за всеки ден използва само грешки, известни преди този ден · показани последните {0} дни · тествани {1} дни',
     'Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.': 'Плащането за капацитет се начислява само за часовете, в които батерията е присъдена и налична. 100 % е теоретичният максимум.',
-    'Wear cost charged on every MWh cycled; the schedule is optimised net of it. A new value needs about 30 s to simulate.': 'Цената на износване се начислява за всеки цикъл MWh; графикът е оптимизиран нетно спрямо нея. Нова стойност изисква около 30 с за симулация.',
     'How much could the forecast-driven schedule earn, and how far can the range be trusted? Fixed 1 MW / 2 MWh / 90 %, no degradation': 'Колко може да печели графикът, воден от прогнозата, и доколко може да се вярва на диапазона? Фиксирано 1 MW / 2 MWh / 90 %, без деградация',
     'A {} MW / {} MWh battery earns <b>€{}k per MW-year</b> on the LightGBM schedule, <b>{}%</b> of the perfect-foresight value; the naive rule gets {}%.': 'Батерия {0} MW / {1} MWh печели <b>€{2}k на MW-година</b> по графика на LightGBM, <b>{3}%</b> от стойността при перфектна прогноза; наивното правило постига {4}%.',
     'A {} MW / {} MWh battery at {} efficiency earns <b>€{}/MW-yr</b> with perfect foresight. The LightGBM schedule captures <b>{}%</b>, the naive rule <b>{}%</b>: the forecast is worth <b>€{} per MW-year</b>.': 'Батерия {0} MW / {1} MWh с ефективност {2} печели <b>€{3}/MW-год.</b> при перфектна прогноза. Графикът на LightGBM улавя <b>{4}%</b>, наивното правило <b>{5}%</b>: прогнозата струва <b>€{6} на MW-година</b>.',
@@ -2023,4 +2022,11 @@ BG.update({                                           # Model Lab: Model Confide
     'Best set (MCS 90%)': 'Най-добър набор (MCS 90%)', 'in the set': 'в набора', 'out': 'извън',
     '<b>Model Confidence Set:</b> on daily errors, {} of {} models cannot be told apart from the best at the 90% level ({}). The pairwise tests above compare each model with the naive; this one asks which models could be the best.':
         '<b>Набор на увереност за модели:</b> по дневните грешки {0} от {1} модела не могат да бъдат разграничени от най-добрия при ниво 90% ({2}). Тестовете по двойки по-горе сравняват всеки модел с наивния; този пита кои модели биха могли да са най-добрите.',
+})
+BG.update({                                           # Battery: settings applied together (J19)
+    'Apply': 'Приложи',
+    'Wear cost charged on every MWh cycled; the schedule is optimised net of it.':
+        'Цена на износването за всеки цикличен MWh; графикът се оптимизира след приспадането ѝ.',
+    'Nothing changes until you apply. A new duration, efficiency, degradation or grid fee re-optimises every day of the back-test (about 30 s the first time; settings seen before are instant).':
+        'Нищо не се променя, докато не приложите. Нова продължителност, ефективност, износване или мрежова такса оптимизира отново всеки ден от обратния тест (около 30 s първия път; вече виждани настройки са мигновени).',
 })
