@@ -39,7 +39,8 @@ def append_quarters(q15: pd.DataFrame, generated_at: pd.Timestamp) -> None:
         new = pd.concat([old, new])
     new["is_live"] = new["is_live"].astype(str).str.lower() == "true"
     new = new.sort_values(["timestamp_utc", "is_live", "generated_at_utc"], ascending=[True, False, True])
-    new.drop_duplicates("timestamp_utc", keep="first").sort_values("timestamp_utc").round(3).to_csv(path, index=False)
+    new = new.drop_duplicates("timestamp_utc", keep="first").sort_values("timestamp_utc")
+    new.round({c: 3 for c in new.select_dtypes("number").columns}).to_csv(path, index=False)    # numbers only (times stay)
 
 
 def update(quarter_prices: pd.Series | None = None) -> pd.DataFrame | None:

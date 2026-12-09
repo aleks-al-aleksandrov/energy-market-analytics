@@ -107,7 +107,8 @@ def diebold_mariano(e_model, e_bench, day, loss: str = "abs", max_lag: int = 7) 
     for k in range(1, max_lag + 1):
         w = 1 - k / (max_lag + 1)
         var += 2 * w * (dc.iloc[k:].values * dc.iloc[:-k].values).mean()
-    stat = d.mean() / np.sqrt(var / n)
+    with np.errstate(divide="ignore", invalid="ignore"):   # zero variance: identical forecasts give nan, a constant gap p = 0
+        stat = d.mean() / np.sqrt(var / n)
     h = 1
     stat *= np.sqrt((n + 1 - 2 * h + h * (h - 1) / n) / n)
     p = 2 * stats.t.sf(np.abs(stat), df=n - 1)

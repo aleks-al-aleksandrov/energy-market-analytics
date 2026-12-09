@@ -109,8 +109,8 @@ def build_quarter_features(qidx: pd.DatetimeIndex, dev: pd.Series, f: pd.DataFra
 
     lags = np.column_stack([lag_days(k) for k in range(1, 8)])
     x["dev_lag1d"], x["dev_lag7d"] = lags[:, 0], lags[:, 6]
-    with np.errstate(all="ignore"):
-        x["dev_prof7"] = np.where(np.isfinite(lags).sum(axis=1) >= 3, np.nanmean(lags, axis=1), np.nan)
+    n_seen = np.isfinite(lags).sum(axis=1)               # mean of the days seen, without nanmean's empty-row warning
+    x["dev_prof7"] = np.where(n_seen >= 3, np.nansum(lags, axis=1) / np.maximum(n_seen, 1), np.nan)
     x["delivery_day"] = dday.to_numpy()
     return x
 

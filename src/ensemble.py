@@ -143,7 +143,7 @@ def read_log() -> pd.DataFrame:
 def _write_log(d: pd.DataFrame) -> None:
     d = d.reset_index(drop=True).sort_values("timestamp_utc")      # the index may carry the same name as the column
     d = d[d["delivery_day"] >= d["delivery_day"].max() - pd.Timedelta(days=120)]
-    d.round(3).to_csv(C.REPORTS / LOG, index=False)
+    d.round({c: 3 for c in d.select_dtypes("number").columns}).to_csv(C.REPORTS / LOG, index=False)   # numbers only
 
 
 def log_members(preds: pd.DataFrame, day: pd.Timestamp) -> None:
