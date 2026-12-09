@@ -2,6 +2,7 @@
 ruff==0.17.6
 mypy==2.4.1
 pytest-cov==7.1.0
+pytest-xdist==3.8.0       # F7: `pytest -n auto`; the fast set runs in about 1 minute instead of 2
 hypothesis==6.170.28
 pre-commit==4.7.0
 pandas-stubs==3.1.2.261202

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 ALLOWED = {                                       # file -> (count, reason)
     "src/entsog.py": (1, "ENTSOG gas flows: rate limit, network, 5xx; retried, then a named RuntimeError"),
+    "src/canary.py": (1, "the weekly ENTSO-E canary: reporting any failure of any query is its job"),
     "src/export_api.py": (1, "one broken API payload must not stop the others or the forecast run"),
     "src/ingest.py": (6, "ENTSO-E / Yahoo / World Bank fetches: retried or the cached copy is kept, each logged"),
     "src/ml_plus.py": (1, "the optional quarter-hour shape model; the hourly forecast never depends on it"),

@@ -110,6 +110,7 @@ def _steps(home: Path) -> dict:
     return {s["name"]: s for p in _manifest(home)["parts"] for s in p["steps"]}
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_the_daily_forecast_runs_end_to_end(home):
     _run(home, "src.predict_next_day", "--no-refresh")
     fc = pd.read_csv(home / "reports/forecast_next_day.csv")
@@ -148,6 +149,7 @@ def test_a_model_file_that_git_does_not_know_is_never_loaded(home):
     assert _steps(home)["load models"]["error_type"] == "IntegrityError"
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_the_same_inputs_give_the_same_forecast(home, tmp_path):
     """Determinism (ADR-0003 #24): two runs on identical inputs publish identical numbers."""
     other = tmp_path / "again"
@@ -178,17 +180,20 @@ def test_an_early_run_without_the_load_forecast_publishes_nothing_and_waits(home
     assert "model forecast" not in _steps(home)
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_a_manual_early_run_can_publish_without_the_load_forecast(home):
     _drop_load_forecast_for_d(home)
     _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now=EARLY)
     assert len(pd.read_csv(home / "reports/forecast_next_day.csv")) == 24
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_an_early_run_with_the_load_forecast_publishes(home):
     _run(home, "src.predict_next_day", "--no-refresh", now=EARLY)
     assert len(pd.read_csv(home / "reports/forecast_log.csv")) == 24
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(home):
     _drop_load_forecast_for_d(home)
     _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC
@@ -198,6 +203,7 @@ def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(hom
 LATE = "2026-12-07T13:00:00Z"         # after gate closure for D (11:00 UTC), like the Monday retrain GitHub started 10 h late
 
 
+@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
 def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrows_forecast(home):
     _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC: the live forecast for D
     before = pd.read_csv(home / "reports/forecast_next_day.csv")
