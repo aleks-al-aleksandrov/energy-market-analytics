@@ -51,7 +51,7 @@ with top:
              [f"{lo:%b %Y} – {hi:%b %Y}", f"{len(px_):,} hours", "15-min MTU since Oct 2025 → hourly mean"],
              headline=(f"Over {rng[0]:%d %b %Y} – {rng[1]:%d %b %Y} the average price was <b>€{p.mean():.0f}/MWh</b>"
                        + (f", <b>{ch:+.0f}%</b> versus the {n_days} days before" if ch is not None else "")
-                       + f". The cheapest hour was <b>€{p.min():.0f}</b> ({p.idxmin():%d %b}); <b>{100 * neg.mean():.1f}%</b> of hours were negative."))
+                       + f". The cheapest hour was <b>{T.fmt_eur(p.min(), 0)}</b> ({p.idxmin():%d %b}); <b>{100 * neg.mean():.1f}%</b> of hours were negative."))
 
 S.tomorrow_hero(top)
 
@@ -59,8 +59,8 @@ daily = p.resample("D").mean()
 dstd = p.groupby(p.index.date).std()
 spark_n = min(len(daily), 120)
 k = st.columns(6)
-T.kpi(k[0], "Average price", T.fmt_eur(p.mean()), "EUR/MWh · base load", accent=True, spark=daily.tail(spark_n),
-      delta=T.delta_chip(ch), help="Mean of all hourly prices in the selected period; the chip compares with the previous period of equal length.")
+T.kpi(k[0], "Average price", T.fmt_eur(p.mean(), 0), "EUR/MWh · base load", accent=True, spark=daily.tail(spark_n),
+      delta=T.delta_chip(ch, digits=0), help="Mean of all hourly prices in the selected period; the chip compares with the previous period of equal length.")
 T.kpi(k[1], "Peak hour", T.fmt_eur(p.max(), 0), f"{p.idxmax():%d %b %Y, %H:%M}", spark=p.resample("D").max().tail(spark_n), spark_color=T.UP,
       delta=T.delta_chip(pct(p.max(), prev_p.max()) if len(prev_p) else None))
 T.kpi(k[2], "Lowest hour", T.fmt_eur(p.min(), 0), f"{p.idxmin():%d %b %Y, %H:%M}", spark=p.resample("D").min().tail(spark_n), spark_color=T.DOWN)

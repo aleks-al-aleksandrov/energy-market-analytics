@@ -43,15 +43,15 @@ T.toc([("next-day", "Next day"), ("explorer", "Back-test explorer"), ("failures"
 # --- next-day forecast -------------------------------------------------------------------------------------------------------------------
 if nd is not None and len(nd):
     T.section(f"Next-day forecast · delivery {pd.Timestamp(nd['delivery_day'].iloc[0]):%A %d %B %Y}", anchor="next-day", subtitle=
-              f"Generated {nd['generated_at'].iloc[0]} Sofia time · model trained until {nd['model_trained_until'].iloc[0]} · <code>python -m src.predict_next_day</code>")
+              f"Generated {nd['generated_at'].iloc[0]} Sofia time · model trained until {nd['model_trained_until'].iloc[0]}")
     T.data_gap_notice(nd)
     f = nd["forecast_eur_mwh"]
     hrs = pd.Series(T.hour_labels(nd["time_local"]), index=nd.index)      # delivery periods in Sofia time: "17–18"
     peak = f.iloc[7:19] if len(f) >= 19 else f
     has_actual = "actual_eur_mwh" in nd and nd["actual_eur_mwh"].notna().any()
     k = st.columns(5)
-    T.kpi(k[0], "Base (24h avg)", T.fmt_eur(f.mean()), f"band €{nd['p10_eur_mwh'].mean():.0f} – €{nd['p90_eur_mwh'].mean():.0f}", accent=True, spark=f)
-    T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak.mean()), "average of peak hours")
+    T.kpi(k[0], "Base (24h avg)", T.fmt_eur(f.mean(), 0), f"band €{nd['p10_eur_mwh'].mean():.0f} – €{nd['p90_eur_mwh'].mean():.0f}", accent=True, spark=f)
+    T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak.mean(), 0), "average of peak hours")
     T.kpi(k[2], "Highest hour", T.fmt_eur(f.max(), 0), hrs.iloc[int(f.values.argmax())])
     T.kpi(k[3], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), "max − min · battery opportunity")
     if has_actual:
@@ -425,7 +425,7 @@ if tr is not None and len(tr) and T.live_record():
 else:
     n_log = 0 if fl is None else len(fl)
     st.markdown(f"<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>The live track record is still empty.</b><br>"
-                f"<span>Every run of <code>python -m src.predict_next_day</code> is logged ({n_log} hours so far). Only runs made before "
+                f"<span>Every forecast of the daily run is logged ({n_log} hours so far). Only runs made before "
                 f"12:00 CET on the day before delivery count as live, which the daily GitHub Action does automatically. "
                 f"Scores appear here once the published prices for those days are available.</span></div></div>", unsafe_allow_html=True)
 

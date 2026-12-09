@@ -2006,3 +2006,15 @@ BG.update({
     'Tap the hours. The battery starts empty and ends empty; all charging must come before all selling. {}':
         'Докоснете часовете. Батерията започва и завършва празна; цялото зареждане трябва да е преди цялата продажба. {0}',
 })
+BG.update({                                           # plain headline on Price Drivers (J10, J12); no commands on user pages (J11)
+    'a weak': 'слаба', 'a moderate': 'умерена', 'a fairly strong': 'доста силна', 'a strong': 'силна',
+    'Spearman rank correlation {}': 'Рангова корелация на Спирман {0}',
+    "Price rises with residual load, <abbr title='{}'>{} link</abbr>. The solar midday trough is deepest in {} (€{}), <b>€{}</b> below that season's evening peak (€{}).":
+        "Цената расте с остатъчния товар — <abbr title='{0}'>{1} връзка</abbr>. Слънчевият обеден спад е най-дълбок през {2} (€{3}), с <b>€{4}</b> под вечерния връх за сезона (€{5}).",
+    'winter': 'зимата', 'spring': 'пролетта', 'summer': 'лятото', 'autumn': 'есента',
+    'Average hourly profile': 'Среден часови профил',
+    'Generated {} Sofia time · model trained until {}': 'Генерирано {0} софийско време · моделът е обучен до {1}',
+    "<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>The live track record is still empty.</b><br><span>Every forecast of the daily run is logged ({} hours so far). Only runs made before 12:00 CET on the day before delivery count as live, which the daily GitHub Action does automatically. Scores appear here once the published prices for those days are available.</span></div></div>":
+        "<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>Проследяването на живо все още е празно.</b><br><span>Всяка прогноза от ежедневното изпълнение се записва ({0} часа досега). Като живи се броят само изпълненията преди 12:00 CET в деня преди доставката, което ежедневният GitHub Action прави автоматично. Оценките се появяват тук, когато се публикуват цените за тези дни.</span></div></div>",
+})
+BG.update({'The cheapest hour was <b>{}</b> ({}); <b>{}%</b> of hours were negative.': 'Най-евтиният час беше <b>{0}</b> ({1}); <b>{2}%</b> от часовете бяха с отрицателна цена.'})

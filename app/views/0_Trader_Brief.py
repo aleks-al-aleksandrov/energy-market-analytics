@@ -51,10 +51,10 @@ T.data_gap_notice(nd)
 
 # --- headline numbers -------------------------------------------------------------------------------------
 k = st.columns(5)
-T.kpi(k[0], "Expected base price", T.fmt_eur(base), "24h average, EUR/MWh", accent=True, spark=f,
-      delta=T.delta_chip(100 * (base / last7 - 1), "% vs last 7 days"))
+T.kpi(k[0], "Expected base price", T.fmt_eur(base, 0), "24h average, EUR/MWh", accent=True, spark=f,
+      delta=T.delta_chip(100 * (base / last7 - 1), "% vs last 7 days", digits=0))
 peak = f[7:19].mean() if len(f) >= 19 else f.mean()
-T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak), f"{(peak - base) / base * 100:+.0f}% vs base")
+T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak, 0), f"{(peak - base) / base * 100:+.0f}% vs base")
 T.kpi(k[2], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), f"{hrs[int(f.argmin())]} low → {hrs[int(f.argmax())]} high")
 T.kpi(k[3], "Uncertainty", f"±{band_rel * 50:.0f}%", f"10–90 % band is {np.mean(p90 - p10):.0f} EUR wide")
 level = C.spike_risk_level(spike.max())

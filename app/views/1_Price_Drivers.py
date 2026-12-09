@@ -28,17 +28,26 @@ with T.controls("Period"):
 d = m if yr == "All" else m[m.index.year == int(yr)]
 p = d["price_BG"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-prof = p.groupby(d.index.hour).mean()
-warm = p[d.index.month.isin([5, 6, 7, 8])]
-sp = warm.groupby(warm.index.hour).mean() if len(warm) else prof
+# validated 4-colour set for four seasons (yellow, blue, magenta, green pass the all-pairs checks)
+SEASONS = {"Winter": ([12, 1, 2], T.BLUE), "Spring": ([3, 4, 5], T.GREEN), "Summer": ([6, 7, 8], T.YELLOW), "Autumn": ([9, 10, 11], T.MAGENTA)}
+sprof = {k: p[d.index.month.isin(v[0])].groupby(d.index[d.index.month.isin(v[0])].hour).mean() for k, v in SEASONS.items() if d.index.month.isin(v[0]).any()}
+deepest = min(sprof, key=lambda k: sprof[k].min()) if sprof else None
 rho = np.nan
 if "residual_load_forecast" in d:
     rho = d[["residual_load_forecast", "price_BG"]].dropna().corr(method="spearman").iloc[0, 1]
+# The headline says it in words; the coefficient sits in the tooltip (J10). Its trough is the season chart's own trough, so the
+# headline and the chart under it give the same number (J12: they used May-August and the deepest season before).
+_strength = ("a weak" if abs(rho) < 0.3 else "a moderate" if abs(rho) < 0.5 else "a fairly strong" if abs(rho) < 0.7 else "a strong") if np.isfinite(rho) else ""
+_tip = T.tr(f"Spearman rank correlation {rho:.2f}") if np.isfinite(rho) else ""
+headline = ""
+if np.isfinite(rho) and deepest:
+    tr_, pk_ = sprof[deepest], sprof[deepest]
+    headline = (f"Price rises with residual load, <abbr title='{_tip}'>{_strength} link</abbr>. The solar midday trough is deepest in "
+                f"{deepest.lower()} (€{tr_.min():.0f}), <b>€{pk_.max() - tr_.min():.0f}</b> below that season's evening peak (€{pk_.max():.0f}).")
 with top:
     T.header("Market", "What drives the price?",
              "When power is expensive, how strongly price follows residual load (load − wind − solar), and which plants run in cheap versus expensive hours.",
-             headline=(f"Price follows residual load (Spearman ρ = <b>{rho:.2f}</b>), and the solar midday trough in May–August (€{sp.min():.0f}) sits "
-                       f"<b>€{sp.max() - sp.min():.0f}</b> below the evening peak (€{sp.max():.0f})." if np.isfinite(rho) else ""))
+             headline=headline)
 
 # --- hour x month + duck curve ----------------------------------------------------------------------------------
 c1, c2 = st.columns([1.55, 1])
@@ -54,11 +63,7 @@ with c1, T.card(f"The dearest hour of the year is {T.hour_label(hm.index[pk_h])}
     fig.update_xaxes(showspikes=False)
     T.chart(fig, 430, legend=False)
 
-# validated 4-colour set for four seasons (yellow, blue, magenta, green pass the all-pairs checks)
-SEASONS = {"Winter": ([12, 1, 2], T.BLUE), "Spring": ([3, 4, 5], T.GREEN), "Summer": ([6, 7, 8], T.YELLOW), "Autumn": ([9, 10, 11], T.MAGENTA)}
-sprof = {k: p[d.index.month.isin(v[0])].groupby(d.index[d.index.month.isin(v[0])].hour).mean() for k, v in SEASONS.items() if d.index.month.isin(v[0]).any()}
-deepest = min(sprof, key=lambda k: sprof[k].min()) if sprof else "Summer"
-with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[deepest].min():.0f} midday trough",
+with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[deepest].min():.0f} midday trough" if deepest else "Average hourly profile",
                 "Average hourly profile by season", T.legend_html([(k, SEASONS[k][1]) for k in sprof]),
                 help="The 'duck': a solar-driven midday dip followed by a steep evening ramp. Batteries earn the difference."):
     fig = go.Figure()
