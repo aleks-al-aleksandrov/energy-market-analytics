@@ -7,5 +7,9 @@
     "market_recent": "market_recent.json",
     "battery_default": "battery_default.json",
     "status": "status.json"
-  }
+  },
+  "schemas": {
+    "forecast_latest": "schema/forecast_latest.schema.json"
+  },
+  "docs": "docs/data-feed.md"
 }

@@ -15,7 +15,7 @@ could earn from them, and a bilingual dashboard (English / Bulgarian, dark / lig
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **[Open the live dashboard](https://energy-market-analytics-1.streamlit.app/)** (private app: Streamlit's own viewer sign-in, see [Access](#access)) ·
-[Model card](MODEL_CARD.md) · [Changelog](CHANGELOG.md) · [Notebooks](notebooks/)
+[Model card](MODEL_CARD.md) · [Data feed](docs/data-feed.md) · [Changelog](CHANGELOG.md) · [Notebooks](notebooks/)
 
 <img src="reports/figures/dashboard_home.png" alt="Home page of the dashboard: tomorrow's forecast price, headline numbers and an hour-by-hour skyline" width="900">
 
