@@ -7,10 +7,13 @@ What changed for the person who runs this project, and the few steps only the ow
 
 1. **Watchdog in the external scheduler.** In cron-job.org (the same account that triggers the forecast,
    [external-trigger.md](external-trigger.md)), add a job that calls the `workflow_dispatch` API of `watchdog.yml` at
-   **09:40 UTC** every day, with the same token setup as the forecast trigger. The workflow's own cron (09:45 UTC) is the
-   backup. If tomorrow has no complete live forecast by then, it opens an issue "No live forecast for YYYY-MM-DD yet".
-   09:40 UTC comes after both forecast triggers (08:40 and 09:10 UTC) and is 10:40 CET in winter, 80 minutes before the 12:00
-   gate closure. In summer (11:40 CEST) that leaves only 20 minutes: move it earlier when the clocks change.
+   **10:40 Brussels time** (job time zone `Europe/Brussels`) every day, with the same token setup as the forecast trigger.
+   The workflow's own cron (09:45 UTC: 10:45 CET, 11:45 CEST) is the backup. If tomorrow has no complete live forecast by
+   then, it opens an issue "No live forecast for YYYY-MM-DD yet", and it closes that issue once the forecast exists. It checks
+   only from 10:30 to 12:00 Brussels time, so a backup run that GitHub starts hours late stays quiet (on 7 Dec 2026 one ran
+   just after midnight and opened a false alarm). 10:40 comes after both forecast triggers (09:40 and 10:10) and 80 minutes
+   before the 12:00 gate closure, all year. A job created earlier at 09:40 UTC: switch it to Brussels time before 28 March
+   2027 (in UTC, summer would leave it 20 minutes).
 2. **Optional dead man's switch.** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
    2 hours). Store its ping URL as the repository secret `HEALTHCHECK_URL`. The daily run pings it on success and calls
    `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub runs nothing at all.
@@ -48,8 +51,11 @@ failure issue quotes it.
   A run after gate closure (12:00 CET) forecasts the day after tomorrow, the next auction, so it also waits: GitHub
   sometimes starts the Monday retrain hours late (7 Dec 2026: 12:58 UTC), and a late run never replaces the forecast that
   was published before the auction.
-* **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. Close the issue once the cause is fixed.
-  The next miss opens a new one.
+* **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. The daily run closes the issue, with a
+  comment, once the 30-day share is back on target (`src/ops_issues.py`); the next miss opens a new one.
+* **"Live alarm: re-test needed" issue.** Opened when `reports/live_alarm.json` says re-test; the daily run closes it, with a
+  comment, once the alarm says watch or ok. To see what either step would do without changing anything:
+  `python -m src.ops_issues daily` (a dry run unless `--apply`).
 * **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class
   weights). A bundle newer than the code is refused. Deploy the matching code, or retrain.
 

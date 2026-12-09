@@ -44,6 +44,18 @@ class Reliability:
 
 
 @dataclass(frozen=True)
+class Schedule:
+    # When the external scheduler (cron-job.org, docs/ops/external-trigger.md) starts each job: Brussels wall-clock time all
+    # year, so the clock change moves nothing. tests/test_schedule.py checks these and the workflows' backup crons (UTC)
+    # against the last chance, the reliability deadline and gate closure, in winter and in summer.
+    forecast: tuple[str, ...] = ("09:40", "10:10")   # first try (after the last chance, so it always publishes) and retry
+    watchdog: str = "10:40"
+    watch_from: str = "10:30"            # the watchdog checks from here to gate closure on D-1; a run GitHub starts late
+                                         # outside it (00:18 Brussels on 8 Dec 2026) stays quiet
+    run_minutes: int = 15                # budget from a run's start to its published forecast (about 8 min in Dec 2026)
+
+
+@dataclass(frozen=True)
 class Quality:
     window_days: int = 7                  # price history the forecast uses most
     stuck_hours: int = 12                 # same value this long = a frozen feed (zeros in solar / wind excepted)
@@ -57,6 +69,7 @@ class Settings:
     run: RunRules = field(default_factory=RunRules)
     backup: Backup = field(default_factory=Backup)
     reliability: Reliability = field(default_factory=Reliability)
+    schedule: Schedule = field(default_factory=Schedule)
     quality: Quality = field(default_factory=Quality)
 
     def as_dict(self) -> dict[str, Any]:

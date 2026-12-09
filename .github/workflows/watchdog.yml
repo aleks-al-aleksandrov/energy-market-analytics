@@ -1,12 +1,19 @@
-# Dead man's switch (ADR-0003 #15): if no live forecast for tomorrow exists by about 10:30 Brussels time, open an issue.
-# Triggered by the external scheduler (docs/ops/quality.md) at 09:40 UTC, after both forecast triggers; the cron is the backup for when it is not set up.
+# Dead man's switch (ADR-0003 #15): if tomorrow has no live forecast by 10:40 Brussels time, open an issue.
+# Triggered by the external scheduler (docs/ops/external-trigger.md) at 10:40 Brussels time; the cron is the backup.
+# It checks only inside its window (10:30 to 12:00 Brussels on D-1), so a backup run that GitHub starts hours late stays quiet,
+# and it closes a "No live forecast" issue once that day's forecast exists (src/ops_issues.py, src/settings.py Schedule).
 # It reads only the repository (no secrets, no dependencies): the forecast log is the record of what was published.
 name: watchdog
 
 on:
   schedule:
-    - cron: "45 9 * * *"     # 10:45 CET in winter (11:45 CEST in summer): after the 08:40 and 09:10 UTC forecast triggers
+    - cron: "45 9 * * *"     # backup: 10:45 CET in winter, 11:45 CEST in summer, both inside the window
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Check even outside the 10:30-12:00 Brussels window"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -20,15 +27,7 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - id: guard
-        run: python3 -m src.schedule_guard
-      - name: Open an issue when tomorrow has no live forecast yet
-        if: steps.guard.outputs.done != 'true'
+      - name: Open or close the "No live forecast" issue
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          day=$(python3 -c "from src.schedule_guard import delivery_day; print(delivery_day())")
-          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "No live forecast for $day in:title" --json number -q length)
-          [ "$open" = "0" ] || { echo "issue already open"; exit 0; }
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "No live forecast for $day yet" \
-            --body "The watchdog found no complete live forecast for delivery day $day in reports/forecast_log.csv at $(date -u +%H:%M) UTC. Gate closure is 12:00 Brussels time. Check the latest next-day-forecast run, or dispatch one with force. See reports/run_manifest.json and docs/ops/quality.md."
+        run: python3 -m src.ops_issues watchdog --apply ${{ inputs.force && '--force' || '' }}

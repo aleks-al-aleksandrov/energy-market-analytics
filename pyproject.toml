@@ -44,13 +44,14 @@ files = [
     "src/sync_state.py",
     "src/wfcache.py",
     "src/schedule_guard.py",
+    "src/ops_issues.py",
     "src/res_proxy.py",
     "src/experiments/harness.py",
 ]
 
 [[tool.mypy.overrides]]
 module = ["src.clock", "src.settings", "src.steps", "src.registry", "src.contracts", "src.readmodels", "src.asof",
-          "src.quality", "src.slo", "src.skew", "src.fallback", "src.sync_state", "src.wfcache", "src.res_proxy", "src.experiments.harness"]
+          "src.quality", "src.slo", "src.skew", "src.fallback", "src.sync_state", "src.wfcache", "src.res_proxy", "src.ops_issues", "src.experiments.harness"]
 disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
