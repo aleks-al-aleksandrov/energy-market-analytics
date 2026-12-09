@@ -323,6 +323,22 @@ if tr is not None and len(tr) and T.live_record():
         fig.update_layout(barmode="group")
         fig.update_yaxes(title="MAE (EUR/MWh)")
         T.chart(fig, 300, legend=False)
+    # --- band score: coverage alone rewards a wide band; the interval score also charges for width (ADR-0004) -----------
+    if live.get("band_days"):
+        _is, _isn = live["interval_score"], live["interval_score_naive"]
+        bt = tr.dropna(subset=["interval_score", "interval_score_naive"])
+        with T.card(f"Band score: €{_is:.0f} for our band, €{_isn:.0f} for a naive band (lower is better)",
+                    f"Interval score of the 80% band per day: its width plus 10 × how far prices landed outside it · prices fell "
+                    f"below the band in {100 * live['below']:.0f}% of hours and rose above it in {100 * live['above']:.0f}% (target 10% each)",
+                    T.legend_html([("Model band", T.ACCENT), ("Naive band", T.NEUTRAL)], "box"),
+                    help="Naive band: the price at the same hour yesterday, widened by the 10th to 90th percentile of that rule's "
+                         "errors in the same hour over the previous 90 days. A band only beats it by being narrow and still holding."):
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=bt["delivery_day"], y=bt["interval_score_naive"], name="Naive band", marker=dict(color=T.NEUTRAL, cornerradius=3)))
+            fig.add_trace(go.Bar(x=bt["delivery_day"], y=bt["interval_score"], name="Model band", marker=dict(color=T.ACCENT, cornerradius=3)))
+            fig.update_layout(barmode="group")
+            fig.update_yaxes(title="Interval score (EUR/MWh)")
+            T.chart(fig, 300, legend=False)
     # --- one live day: the forecast published before gate closure against the price that cleared ------------------------
     lv = T.live_day_frame(fl, T.load_csv("market_recent.csv"))
     if lv is not None:

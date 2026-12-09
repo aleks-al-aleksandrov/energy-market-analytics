@@ -1922,5 +1922,18 @@ BG.update({
         "{0}: прогнозата сгреши средно с €{1} за MWh, наивната с €{2}",
     "Forecast published before gate closure, with its 80% band, against the published day-ahead price · the band held in {}% of hours":
         "Прогноза, публикувана преди затварянето на търга, с 80% интервал, срещу публикуваната цена ден напред · интервалът обхвана {0}% от часовете",
+    "Band score: €{} for our band, €{} for a naive band (lower is better)":
+        "Оценка на интервала: €{0} за нашия интервал, €{1} за наивен интервал (по-ниско е по-добре)",
+    "Interval score of the 80% band per day: its width plus 10 × how far prices landed outside it · prices fell below the band "
+    "in {}% of hours and rose above it in {}% (target 10% each)":
+        "Оценка на 80% интервал за всеки ден: ширината му плюс 10 × колко далеч цените паднаха извън него · цените бяха под "
+        "интервала в {0}% от часовете и над него в {1}% (цел 10% за всяка страна)",
+    "Model band": "Интервал на модела",
+    "Naive band": "Наивен интервал",
+    "Naive band: the price at the same hour yesterday, widened by the 10th to 90th percentile of that rule's errors in the same "
+    "hour over the previous 90 days. A band only beats it by being narrow and still holding.":
+        "Наивен интервал: цената в същия час вчера, разширена с 10-ия до 90-ия процентил на грешките на това правило в същия час "
+        "през предходните 90 дни. Един интервал го побеждава само ако е тесен и въпреки това обхваща цените.",
+    "Interval score (EUR/MWh)": "Оценка на интервала (EUR/MWh)",
 })
 BG['/MWh · {}'] = BG.pop('/MWh · {}')     # generic: tried after the specific '/MWh · {} (...)' captions

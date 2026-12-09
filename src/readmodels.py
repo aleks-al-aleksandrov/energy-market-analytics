@@ -60,6 +60,27 @@ def live_record(track: pd.DataFrame | None, excluded: set[str], forecast_log: pd
     out["skill"] = 1 - out["mae"] / out["mae_naive"] if out["mae_naive"] else float("nan")
     if "mae_naive_w1" in u and u["mae_naive_w1"].notna().all():
         out["mae_naive_w1"] = w("mae_naive_w1")
+    out.update(band_record(u))
+    return out
+
+
+def band_record(u: pd.DataFrame) -> dict[str, Any]:
+    """Hour-weighted band scores (ADR-0004) over the days that have them; {} before the track record carries them.
+    The model and the naive band are compared on the same days only."""
+    need = ["interval_score", "interval_score_naive", "below_10", "above_90", "band_width", "band_width_naive"]
+    if not set(need) <= set(u.columns):
+        return {}
+    b = u.dropna(subset=need)
+    if not len(b):
+        return {}
+    hours = b["hours"].astype(float)
+
+    def w(c: str) -> float:
+        return float((b[c].astype(float) * hours).sum() / hours.sum())
+
+    out = dict(band_days=len(b), interval_score=w("interval_score"), interval_score_naive=w("interval_score_naive"),
+               below=w("below_10"), above=w("above_90"), width=w("band_width"), width_naive=w("band_width_naive"))
+    out["band_skill"] = 1 - out["interval_score"] / out["interval_score_naive"] if out["interval_score_naive"] else float("nan")
     return out
 
 
