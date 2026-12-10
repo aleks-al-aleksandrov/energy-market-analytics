@@ -53,6 +53,6 @@ would not. The band candidate is the most likely to pass, because the current ba
 ## The owner's answers (10 Dec 2026)
 1. Candidates: only the two ADR-0004 action items, `pool3` and `band_hs`.
 2. C5: not added; `pool3` stays as pre-registered in December.
-3. Day parts for `band_hs`: the ones the pages use (chosen as "the live-alarm blocks"; the live alarm has none, so the
-   definition above was written from the pages and should be confirmed when registering).
+3. Day parts for `band_hs`: night 22–06, morning 06–10, midday 10–17, evening 17–22 (Sofia time), confirmed by the owner
+   on 10 Dec 2026. (First chosen as "the live-alarm blocks"; the live alarm has none, so they were written from the pages.)
 4. About two extra minutes in the daily shadow step for `pool3`: accepted.
