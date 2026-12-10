@@ -557,8 +557,8 @@ body { font-feature-settings: "cv11", "ss01", "tnum" 0; }
 .stButton button, [data-testid="stDownloadButton"] button { transition: transform .15s var(--ease), border-color .15s, background .15s, box-shadow .15s; }
 .stButton button:hover, [data-testid="stDownloadButton"] button:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .stButton button:active, [data-testid="stDownloadButton"] button:active { transform: translateY(0) scale(.99); }
-[data-testid="stBaseButton-primary"] { background: linear-gradient(180deg, #F7B23B, #E99410) !important; color: #1A1203 !important; border: 0 !important; font-weight: 700; box-shadow: 0 6px 18px rgba(245,165,36,.28); }
-[data-testid="stBaseButton-primary"]:hover { box-shadow: 0 10px 26px rgba(245,165,36,.38); }
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] { background: linear-gradient(180deg, #F7B23B, #E99410) !important; color: #1A1203 !important; border: 0 !important; font-weight: 700; box-shadow: 0 6px 18px rgba(245,165,36,.28); }
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseButton-primaryFormSubmit"]:hover { box-shadow: 0 10px 26px rgba(245,165,36,.38); }
 [data-testid="stPills"] button, [data-testid="stButtonGroup"] button { transition: background .15s, border-color .15s, color .15s; }
 
 /* the hour ribbon: room to read on laptops, two tidy rows when narrow */
