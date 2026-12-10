@@ -317,7 +317,7 @@ Decisions taken without the owner, with the reason:
 
 ## 6. Questions for the owner
 
-**J21 (and the J22 bottom bar) on branch `feat/j21-sections`:** five sections (Today, Market, Model, Battery, About) in the header, the section's pages as a row of tabs, the "All pages" menu grouped by section, and on phones a bottom tab bar. Every page keeps its URL, so old links need no redirect. Not yet done: giving tomorrow's forecast one home (it is still on four pages), and J22's two KPI cards per row and shorter phone intro.
+**J21 (and the J22 bottom bar) on branch `feat/j21-sections`:** five sections (Today, Market, Model, Battery, About) in the header, the section's pages as a row of tabs, the "All pages" menu grouped by section, and on phones a bottom tab bar. Every page keeps its URL, so old links need no redirect. Tomorrow's forecast has one home: the Forecast page, now in Today, with the clock and "Ask the market" moved there from the Overview; Home keeps three summary numbers and links to it, the Trader Brief keeps its decision chart and links to it for the hourly detail. J22 on phones: two KPI cards per row, the headline before the intro, at most two meta chips.
 
 **Answered on 10 Dec 2026:**
 1. Only the owner today; other people later. So navigation must work for a first-time visitor: J21 and J22 go ahead, J21 first.

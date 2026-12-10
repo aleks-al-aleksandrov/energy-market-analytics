@@ -650,3 +650,17 @@ body { font-feature-settings: "cv11", "ss01", "tnum" 0; }
   [class*="st-key-allpages"] button [data-testid="stMarkdownContainer"] { display: block !important; position: absolute !important; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* J22 phones: the answer first, two KPI cards per row */
+@media (max-width: 640px) {
+  .page-head { display: flex; flex-direction: column; margin-bottom: 1.1rem; }
+  .page-head .headline { order: 3; margin-top: .6rem; }
+  .page-head .lede { order: 4; font-size: .92rem; line-height: 1.5; margin-top: .7rem; }
+  .page-head .badges { order: 5; }
+  .page-head .badges .badge:nth-child(n+3) { display: none; }           /* two facts are enough on a phone; all show on wider screens */
+  .hero-lede { font-size: .95rem !important; line-height: 1.55 !important; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .kpi) > [data-testid="stColumn"] { width: 100% !important; min-width: 0 !important; }
+  .kpi { min-height: 0; padding: 12px 12px 10px; }
+  .kpi .value { font-size: 1.35rem; white-space: normal; }
+  .kpi .sub { font-size: .8rem; }
+}

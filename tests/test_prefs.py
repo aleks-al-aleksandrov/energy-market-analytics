@@ -43,7 +43,7 @@ def test_every_page_is_in_exactly_one_of_five_sections():
     assert [name for name, *_ in T.SECTIONS] == ["Today", "Market", "Model", "Battery", "About"]
     in_sections = [t for *_, pages in T.SECTIONS for t in pages]
     assert sorted(in_sections) == sorted(titles)                          # each page once, none left out
-    assert T.section_of("Home") == "Today" and T.section_of("Forecast") == "Model" and T.section_of("nope") is None
+    assert T.section_of("Home") == "Today" and T.section_of("Forecast") == "Today" and T.section_of("nope") is None
 
 
 def test_page_link_falls_back_without_width(monkeypatch):

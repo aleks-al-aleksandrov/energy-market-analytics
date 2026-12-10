@@ -357,9 +357,9 @@ NAV = [("home.py", "Home", ":material/home:", "Home"), ("overview.py", "Overview
 
 
 # J21: five sections in the top bar; a section's pages sit in a row under it. Every page keeps its own URL, so old links work.
-SECTIONS = [("Today", ":material/today:", ["Home", "Trader Brief"]),
+SECTIONS = [("Today", ":material/today:", ["Home", "Forecast", "Trader Brief"]),         # tomorrow's forecast has one home: Forecast
             ("Market", ":material/monitoring:", ["Market Overview", "Price Drivers", "Cross-Border", "Grid & carbon"]),
-            ("Model", ":material/query_stats:", ["Forecast", "Model Lab", "Weather Uncertainty"]),
+            ("Model", ":material/science:", ["Model Lab", "Weather Uncertainty"]),
             ("Battery", ":material/battery_charging_full:", ["Battery Simulation", "Beat the Model"]),
             ("About", ":material/info:", ["About", "How to read this"])]
 _BY_TITLE = {t: (path, label, icon) for path, label, icon, t in NAV}

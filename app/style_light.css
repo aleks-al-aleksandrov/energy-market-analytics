@@ -57,3 +57,5 @@ code { background: var(--surface-2); color: var(--text); }
 [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] { background-image: linear-gradient(to left, rgba(253,252,250,0), #FDFCFA 60%) !important; color: var(--text-2); }
 [data-testid="stTabs"] [data-testid="stTabsScrollRight"], [data-testid="stTabs"] [data-testid="stTabsScrollLeft"], [data-testid="stTabs"] [data-testid="stTabsScrollRight"] *, [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] * { background-color: transparent !important; box-shadow: none !important; }
 [data-testid="stTabs"] [data-testid="stTabsScrollRight"] svg, [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] svg { fill: var(--text-2) !important; color: var(--text-2) !important; }
+/* links inside takeaways and banners: Streamlit's link blue is 2.8:1 on the light surface; ink + underline reads at AA */
+.takeaway a { color: var(--text) !important; text-decoration: underline; text-underline-offset: 2px; }

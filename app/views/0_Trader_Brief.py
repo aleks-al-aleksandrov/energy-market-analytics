@@ -79,18 +79,8 @@ with T.card(f"Tomorrow: a €{f.max() - f.min():.0f} intraday spread, {'enough' 
     T.chart(fig, 380, legend=False)
 
 
-# 24-hour risk strip: spike probability per hour, coloured by the same thresholds as the KPI
-with T.card("Spike risk by hour", "Probability that the price exceeds recent level + the training-P95 excess · thresholds: 10 % medium, 30 % high",
-            T.legend_html([("Low", T.RISK["low"]), ("Medium", T.RISK["medium"]), ("High", T.RISK["high"])], "box")):
-    lvl_of = C.spike_risk_level
-    fig = go.Figure(go.Bar(x=hrs, y=100 * spike, marker=dict(color=[T.RISK[lvl_of(v)] for v in spike], cornerradius=3),
-                           customdata=[lvl_of(v) for v in spike],
-                           hovertemplate="%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>"))
-    fig.add_hline(y=100 * C.SPIKE_RISK_MEDIUM, line=dict(color=T.MUTED, width=1, dash="dot"))
-    fig.update_layout(hovermode="closest")
-    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=2, showspikes=False)
-    fig.update_yaxes(title="spike probability (%)", rangemode="tozero")
-    T.chart(fig, 220, legend=False)
+# The hour-by-hour curve, the band and the spike risk per hour live on the Forecast page, tomorrow's one home (J21).
+T.link("views/3_Forecast.py", "Hour by hour, with the band and the spike risk per hour", icon=":material/query_stats:")
 
 # --- the playbook: rule-based actions -------------------------------------------------------------------------
 T.section("What to do", anchor="what-to-do", subtitle="Rule-based reading of tomorrow's forecast")
@@ -199,6 +189,6 @@ rows = [
 ]
 T.table(pd.DataFrame(rows, columns=["Situation", "What happens", "What to do"]).set_index("Situation"))
 
-T.next_steps([("views/3_Forecast.py", "Forecast detail", "Back-test, error heatmap and the live track record."),
+T.next_steps([("views/3_Forecast.py", "Forecast", "Tomorrow hour by hour, the back-test and the live track record."),
               ("views/6_Battery.py", "Battery simulation", "What the schedule earns and the Monte Carlo revenue range."),
               ("views/5_Model_Lab.py", "Model lab", "Every model that was tried, with significance tests.")])
