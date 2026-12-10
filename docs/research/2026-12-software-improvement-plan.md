@@ -289,13 +289,14 @@ A7 a smaller repository · F4/F5 the module split and translations · H1–H3 al
 |---|---|---|
 | 1 | All ten items | — |
 | 1b | J1–J15, J17, J18, J24 | — |
-| 2 | A4 (a) weekly ENTSO-E canary in CI, (b) per-input table in the runbook · A6 · D1 · D2 · C7 · E2 · F1 (26 modules typed) · F3 (a ratchet test, not a rewrite) · F7 · G2 · G3 · **B2 on its own branch `feat/b2-parity`** | **B1**: storing every revision of the weather forecast (about 20 columns × 24 h × several runs a day) would add about 50 MB a year to a committed CSV; needs a decision on the storage format (Parquet in the state cache, or a daily snapshot). A4 (c) is research only |
+| 2 | A4 (a) weekly ENTSO-E canary in CI, (b) per-input table in the runbook · A6 · D1 · D2 · C7 · E2 · F1 (26 modules typed) · F3 (a ratchet test, not a rewrite) · F7 · G2 · G3 · **B1 and B2 on their own branch `feat/b2-parity`** | A4 (c) is research only. **B1 and B2 are on `feat/b2-parity`** (not in PR #52): measured first, a year of weather vintages is about 3 MB as per-day Parquet (25 MB as CSV; 12 weather columns), so B1 stores the other inputs that way |
 | 3 | F5 (translations both ways, 22 dead entries removed) · J16 · J19 · J20 · H1 (alerts in the brief) · H2 (feed schema and docs) · H3 · plus a fix found by CI: the dashboard now runs on `app/requirements.txt` alone, with a test | C1–C6 need one ADR-0004 registration with the owner (they add shadow models to the daily run). E5 waits for C2/C3. J21, J22, J25 wait for questions 1 and 2. F4 (module split) is best done after this PR merges, to avoid conflicts. A7 changes what the daily workflow commits: not unattended |
 
 Decisions taken without the owner, with the reason:
 - **F3**: the 13 broad `except Exception` stay. Each sits at a boundary (a network call, an optional step) where the run must go on; narrowing them unattended could turn a tolerated failure into a failed daily run. A test now stops new ones.
 - **A6**: the retrain starts *after* publishing, never before, so a missed Monday never delays the forecast.
 - **J7**: every page uses Sofia-time delivery periods ("17–18"); Beat the Model moved from CET to match.
+- **B1** stores the other inputs as one Parquet file per delivery day in git (`reports/vintage/`), append-only, within the rule that generated data stays in git until `.git` passes 500 MB (87 MB today).
 - **B2** is report only. A difference never stops the forecast until 14 days have been checked; the owner decides then. It is on a separate branch because it adds two steps to the daily run.
 - **J20**: a charge or sell block is now two *consecutive* hours (before, any two hours). It matches how a 1 MW / 2 MWh battery runs and makes two large sliders possible; the settlement is unchanged.
 - **H1** adds no new channel: alerts lead the existing brief. A separate push message is the owner's decision.
