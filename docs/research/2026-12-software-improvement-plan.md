@@ -317,6 +317,8 @@ Decisions taken without the owner, with the reason:
 
 ## 6. Questions for the owner
 
+**J21 (and the J22 bottom bar) on branch `feat/j21-sections`:** five sections (Today, Market, Model, Battery, About) in the header, the section's pages as a row of tabs, the "All pages" menu grouped by section, and on phones a bottom tab bar. Every page keeps its URL, so old links need no redirect. Not yet done: giving tomorrow's forecast one home (it is still on four pages), and J22's two KPI cards per row and shorter phone intro.
+
 **Answered on 10 Dec 2026:**
 1. Only the owner today; other people later. So navigation must work for a first-time visitor: J21 and J22 go ahead, J21 first.
 2. Streamlit only; no other hosting. The UI and navigation must be impressive and clear for everyone. **J25 is dropped**; `web/` stays as it is, not deployed.

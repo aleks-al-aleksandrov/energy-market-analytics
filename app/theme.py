@@ -356,30 +356,40 @@ NAV = [("home.py", "Home", ":material/home:", "Home"), ("overview.py", "Overview
        ("views/7_About.py", "About", ":material/info:", "About"), ("views/9_How_to_Read.py", "Guide", ":material/menu_book:", "How to read this")]
 
 
-PRIMARY = {"Home", "Market Overview", "Trader Brief", "Forecast", "Battery Simulation"}   # shown inline; every page is in the "All pages" menu
+# J21: five sections in the top bar; a section's pages sit in a row under it. Every page keeps its own URL, so old links work.
+SECTIONS = [("Today", ":material/today:", ["Home", "Trader Brief"]),
+            ("Market", ":material/monitoring:", ["Market Overview", "Price Drivers", "Cross-Border", "Grid & carbon"]),
+            ("Model", ":material/query_stats:", ["Forecast", "Model Lab", "Weather Uncertainty"]),
+            ("Battery", ":material/battery_charging_full:", ["Battery Simulation", "Beat the Model"]),
+            ("About", ":material/info:", ["About", "How to read this"])]
+_BY_TITLE = {t: (path, label, icon) for path, label, icon, t in NAV}
+
+
+def section_of(page_title: str) -> str | None:
+    return next((name for name, _, pages in SECTIONS if page_title in pages), None)
 BOLT = ("<svg viewBox='0 0 24 24' width='60%' height='60%' fill='currentColor' aria-hidden='true' focusable='false'>"
         "<path d='M13.2 2 4.5 13.4h6L9.6 22l9-11.6h-6z'/></svg>")
 
 
 def chrome(active: str = "") -> None:
-    """One fixed header: brand, five primary page links, an "All pages" menu that always lists every page, and Settings."""
+    """One fixed header: brand, the five sections, an "All pages" menu grouped by section, and Settings; then the section's pages."""
     import auth
     with st.container(key="topbar"):
         st.markdown(f"<div class='brand' id='top'><div class='brand-mark'>{BOLT}</div>"
                     "<div class='brand-text'><div class='brand-name'>BG Power</div><div class='brand-sub'>SDAC · EET</div></div></div>", unsafe_allow_html=True)
+        cur = section_of(active)
         with st.container(key="topnav"):
-            for i, (path, label, icon, page_title) in enumerate(NAV):
-                if page_title in PRIMARY or page_title == active:
-                    suffix = ""
-                    if page_title == active:
-                        suffix = "_current" if page_title in PRIMARY else "_current_xtra"      # xtra: a secondary page's own link, hidden when space is tight
-                    with st.container(key=f"nav_{i}{suffix}"):
-                        link(path, label, icon=icon, width="content")
-            with st.container(key=f"allpages{'_current' if active and active not in PRIMARY else ''}"):
+            for i, (name, icon, pages) in enumerate(SECTIONS):
+                with st.container(key=f"nav_{i}{'_current' if name == cur else ''}"):
+                    link(_BY_TITLE[pages[0]][0], name, icon=icon, width="content")
+            with st.container(key="allpages"):
                 with st.popover(tr("All pages"), icon=":material/apps:"):
-                    for i, (path, label, icon, page_title) in enumerate(NAV):
-                        with st.container(key=f"menuitem_{i}{'_current' if page_title == active else ''}"):
-                            link(path, label, icon=icon, width="stretch")
+                    for j, (name, _, pages) in enumerate(SECTIONS):
+                        st.markdown(f"<div class='menu-section'>{tr(name)}</div>", unsafe_allow_html=True)
+                        for k, t in enumerate(pages):
+                            path, label, icon = _BY_TITLE[t]
+                            with st.container(key=f"menuitem_{j}_{k}{'_current' if t == active else ''}"):
+                                link(path, t, icon=icon, width="stretch")
         with st.container(key="settings"):
             with st.popover(tr("Settings"), icon=":material/tune:"):
                 st.markdown(f"<div class='pop-label'>{tr('Theme')}</div>", unsafe_allow_html=True)
@@ -398,6 +408,20 @@ def chrome(active: str = "") -> None:
                     if st.button("Sign out", key="signout", icon=":material/logout:", width="stretch"):
                         auth.logout()
                         st.rerun()
+    _subnav(active)
+
+
+def _subnav(active: str) -> None:
+    """The current section's pages as one row of tabs under the top bar (nothing for a one-page section)."""
+    cur = section_of(active)
+    pages = next((p for name, _, p in SECTIONS if name == cur), [])
+    if len(pages) < 2:
+        return
+    with st.container(key="subnav"):
+        for k, t in enumerate(pages):
+            path, label, icon = _BY_TITLE[t]
+            with st.container(key=f"subnav_{k}{'_current' if t == active else ''}"):
+                link(path, t, icon=icon, width="content")
 
 
 def setup(title: str, icon: str = "⚡") -> None:

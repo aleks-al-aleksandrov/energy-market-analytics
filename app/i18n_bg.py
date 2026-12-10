@@ -787,6 +787,8 @@ BG: dict[str, str] = {
     '€/MWh': '€/MWh',
     'Hourly': 'Почасово',
     'Market': 'Пазар',
+    'Today': 'Днес',
+    'Model': 'Модел',
     'Median': 'Медиана',
     'Period': 'Период',
     'Weekly': 'Седмично',
