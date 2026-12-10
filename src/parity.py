@@ -11,7 +11,9 @@ This module closes that gap in two halves:
                                 them hour by hour (reports/parity.csv, one row per feature that differs)
 
 A difference has one of two causes: the live path builds a feature differently (a bug: fix it), or an input outside the
-as-of record was revised after the run (weather, gas, capacities: B1 extends the record so these disappear). The check
+as-of record was revised after the run. Since B1 the record holds every input of the delivery day (prices of the 7 days
+before, TSO and regional forecasts, weather forecast, capacities, fuels), so what is left outside is older history
+(a price revised more than 7 days back, the weather archive). The check
 reports and notes the run; it does not stop the forecast. Rule fixed before any result (10 Dec 2026): after 14 delivery
 days with a check, a feature that differs on 3 or more of them is an open defect in docs/ops/runbook.md, and the owner
 decides whether a difference fails the run.

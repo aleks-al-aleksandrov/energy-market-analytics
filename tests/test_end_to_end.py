@@ -229,6 +229,8 @@ def test_the_live_features_match_the_back_test_path(home):
     _run(home, "src.predict_next_day", "--no-refresh")
     live = pd.read_csv(home / "reports/live_features.csv")
     assert len(live) == 24 and set(live["delivery_day"]) == {DAY}
+    other = pd.read_parquet(home / f"reports/vintage/{DAY}.parquet")              # B1: the other inputs as the run saw them
+    assert other["series"].str.startswith("wfc_").any() and other["seen_at_utc"].nunique() == 1
     r = _run(home, code=PARITY_CHECK.format(day=DAY), now="2026-12-08T10:30:00Z")
     res = json.loads(r.stdout.strip().splitlines()[-1])
     assert res["checked"] and res["features"] > 20, res
