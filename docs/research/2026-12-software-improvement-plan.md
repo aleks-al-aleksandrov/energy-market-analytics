@@ -317,6 +317,13 @@ Decisions taken without the owner, with the reason:
 
 ## 6. Questions for the owner
 
+**Answered on 10 Dec 2026:**
+1. Only the owner today; other people later. So navigation must work for a first-time visitor: J21 and J22 go ahead, J21 first.
+2. Streamlit only; no other hosting. The UI and navigation must be impressive and clear for everyone. **J25 is dropped**; `web/` stays as it is, not deployed.
+3. Private (invited viewers) until the results are good. **I1 waits.**
+4. Pooled model as a shadow now, with the hour-and-side band, in one registration (`docs/experiments/2026-12-shadow-adr0004.md`).
+
+
 1. **Who uses the app, and for what, each day?** This orders J21 (five sections), J22 (the phone) and E8 (the morning start).
 2. **Which front end is the main one:** Streamlit, the Next.js site, or both with separate roles? The proposal (J25): Next.js is the public product, Streamlit the internal analysis tool, both coloured from one shared file.
 3. **Will the app be shared beyond invited viewers?** That decides I1.
