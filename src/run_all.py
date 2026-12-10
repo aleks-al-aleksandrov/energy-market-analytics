@@ -15,6 +15,7 @@ import pandas as pd
 
 from src import battery as B
 from src import config as C
+from src import predictions_io
 from src.evaluate import error_by, mae, summarise, test_months, walk_forward
 from src.features import FEATURE_GROUPS, OPTIONAL_GROUPS, TARGET, default_excluded_groups, feature_columns
 from src.models import LevelAdjusted, Naive, make_lgbm, make_ridge
@@ -140,7 +141,7 @@ def main() -> None:
 
     p = run_base_models(f)
     models = ["naive_d1", "naive_w1", "ridge", "lightgbm"] + [c for c in tuple(n for pair in ALT_MODELS.values() for n in pair) if c in p]         + ["lightgbm_level"]
-    p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+    predictions_io.write(p)
 
     # spike threshold from history before the first test month (no peeking)
     first_test = pd.Timestamp(C.FIRST_TEST_MONTH + "-01")

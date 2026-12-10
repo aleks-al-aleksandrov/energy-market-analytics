@@ -2,7 +2,7 @@
 
 Item A7 in the improvement plan assumed that the **daily logs** grow the repository. The measurements below show that this is wrong.
 The **Monday retrain** grows it, because it re-commits the whole back-test every week. This note gives the numbers and two small
-changes that would stop the growth. Neither change has been made: both change what the daily workflow commits, so the owner decides.
+changes that would stop the growth. The owner approved all three proposed changes on 10 Dec; they are implemented as described under "Done" at the end.
 
 ## How it was measured
 
@@ -71,7 +71,7 @@ Why it matters:
 
 | # | Change | Saves | Risk |
 |---|---|---|---|
-| A7a | Round the numbers in `predictions.csv` when it is written: prices to the cent, probabilities to 4 decimals. Do it in one helper used by every place that writes it (six calls in four modules). | 4.1 MB → 0.05–1.3 MB a week | Every stored number moves by at most half a cent (or 0.00005 for probabilities). All metrics are computed before rounding. |
+| A7a | Round the numbers in `predictions.csv` when it is written: prices to the cent, probabilities to 4 decimals. Do it in one helper used by every place that writes it (six calls in four modules). | 4.1 MB → 0.05–1.3 MB a week | Every stored number moves by at most half a cent (or 0.00005 for probabilities). Steps that read the file back see the rounded values, which moves an MAE by less than 0.005 €/MWh. |
 | A7b | The scheduled Monday retrain commits a fixed list of reports instead of `git add -f reports`. Figures and samples are committed only on a manual retrain (`inputs.retrain`) or when model code changed. | about 1 MB a week | Medium: a report missing from the list goes stale on the dashboard. A test can check that the list covers every file the dashboard reads. |
 | A7c | The Monday retrain writes one line to the run log: the largest change in any past month's back-test predictions, and how many months changed. | Nothing in size. It shows when the back-test drifts without a code change. | Low |
 | — | The daily logs stay in git. | — | — |
@@ -82,3 +82,17 @@ A7c is what would settle finding 4.
 
 Not proposed: rewriting history to delete old back-test versions. It is destructive, needs a force-push, and breaks every clone.
 At this rate of growth there is no need for it.
+
+## Done (10 Dec 2026, owner's go-ahead)
+
+- **A7a.** `src/predictions_io.py` writes the back-test with prices to the cent and probabilities to 4 decimals. All six places
+  that wrote `reports/predictions.csv` use it, and a test stops a new one from writing around it. Real file: 9.6 MB → 4.3 MB.
+- **A7b, changed from the proposal.** A fixed list of files to commit would let a new report go stale without anyone noticing. The
+  workflow instead still adds all of `reports/` on a retrain, then holds back the figures and samples outside the first week of
+  each month: `reports/figures`, `reports/*_sample.csv`, `reports/res_error_vs_price_error.csv`. A new report is therefore always
+  published. A held figure or sample is at most a month old.
+- **A7c.** `src/backtest_drift.py` runs after each retrain. It saves the old back-test before the retrain and compares the new one
+  with it. One row per retrain goes to `reports/backtest_drift.csv`: months moved per model, largest and median change,
+  LightGBM's CV MAE before and after, the runner's CPU, and whether `src/` or the dependency lock changed since the old back-test
+  was published. The same line goes to the job summary. It is report only and never stops a run. Run on the 16 and 23 Nov
+  versions it gives the numbers above: LightGBM moved in 8 of 28 months, Ridge in none.

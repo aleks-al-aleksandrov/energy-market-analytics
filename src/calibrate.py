@@ -20,6 +20,7 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 from src import config as C
+from src import predictions_io
 
 log = logging.getLogger("calibrate")
 WINDOWS = [30, 60, 90, 180, None]     # days of history; None = expanding
@@ -257,7 +258,7 @@ def main() -> None:
     cal = apply(p, off)
     p["q10_cal"], p["q90_cal"] = cal["q10_cal"], cal["q90_cal"]
     p["q10"], p["q90"] = raw["q10"], raw["q90"]           # the file keeps the models' own quantiles
-    p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+    predictions_io.write(p)
 
     # by-hour coverage after calibration (CV + holdout), for the dashboard
     g = p.dropna(subset=["actual", "q10_cal", "q90_cal"]).assign(hour=lambda d: d["hour"])
