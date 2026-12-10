@@ -71,6 +71,10 @@ def _raw(home: Path) -> None:
     _write(home / "data/raw/entsoe/load_forecast/BG_all.parquet", pd.DataFrame({"Forecasted Load": load}, index=idx))
     _write(home / "data/raw/entsoe/wind_solar_forecast/BG_all.parquet",
            pd.DataFrame({"Solar": solar, "Wind Onshore": wind}, index=idx))
+    for zone, scale in (("RO", 1.6), ("HU", 1.3)):       # the neighbours' TSO forecasts: pooled training (ADR-0004 shadow)
+        _write(home / f"data/raw/entsoe/load_forecast/{zone}_all.parquet", pd.DataFrame({"Forecasted Load": scale * load}, index=idx))
+        _write(home / f"data/raw/entsoe/wind_solar_forecast/{zone}_all.parquet",
+               pd.DataFrame({"Solar": scale * solar, "Wind Onshore": scale * wind}, index=idx))
     for name in ("sofia", "dobrich", "stara_zagora"):
         w = pd.DataFrame({"temperature_2m": 10 + 8 * np.sin((hour - 9) / 24 * 2 * np.pi), "wind_speed_100m": wind / 60,
                           "shortwave_radiation": solar / 3, "cloud_cover": rng.uniform(0, 100, len(idx))}, index=idx)
@@ -211,3 +215,16 @@ def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrow
     m = _manifest(home)
     assert m["delivery_day"] == "2026-12-09" and "load forecast" in m["parts"][-1]["facts"]["waiting"]
     pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
+
+
+@pytest.mark.slow                 # a full run with the extra steps (before the time budget): about 2 min
+def test_the_adr0004_shadow_logs_both_candidates_and_never_changes_the_forecast(home):
+    _run(home, "src.predict_next_day", "--no-refresh", now="2026-12-07T08:00:00Z")
+    s = _steps(home)
+    assert s["shadow forecasts (ADR-0004)"]["status"] == "ok", json.dumps(s["shadow forecasts (ADR-0004)"])[-1500:]
+    lg = pd.read_csv(home / "reports/shadow_log_adr0004.csv")
+    assert len(lg) == 24 and set(lg["delivery_day"]) == {DAY} and lg["is_live"].astype(str).str.lower().eq("true").all()
+    assert lg[["lgbm", "pool3", "p10", "p90"]].notna().all().all()
+    fc = pd.read_csv(home / "reports/forecast_next_day.csv")
+    assert np.allclose(lg["p10"], fc["p10_eur_mwh"]) and np.allclose(lg["lgbm"], fc["forecast_lgbm_eur_mwh"])
+    assert json.loads((home / "reports/shadow_summary_adr0004.json").read_text())["counted_days"] == 0

@@ -17,25 +17,15 @@ from __future__ import annotations
 import json
 import logging
 
-import numpy as np
 import pandas as pd
 
 from src import config as C
 from src.calibrate import aci_offsets, apply, centred_history
+from src.dayparts import MISS_TOL, PARTS, TARGET_MISS, day_part  # noqa: F401
 from src.evaluate import diebold_mariano, interval_score
 
 log = logging.getLogger("band_hs")
-PARTS = {"night": (22, 6), "morning": (6, 10), "midday": (10, 17), "evening": (17, 22)}   # Sofia start hour, [from, to)
-TARGET_MISS, MISS_TOL, P_MAX = 0.10, 0.05, 0.05
-
-
-def day_part(idx: pd.DatetimeIndex) -> np.ndarray:
-    """Day part of each delivery period, by the Sofia-time hour it starts in."""
-    h = pd.DatetimeIndex(idx).tz_convert("Europe/Sofia").hour.to_numpy()
-    out = np.empty(len(h), dtype=object)
-    for name, (a, b) in PARTS.items():
-        out[(h >= a) & (h < b) if a < b else (h >= a) | (h < b)] = name
-    return out
+P_MAX = 0.05
 
 
 def production_band(base: pd.DataFrame) -> pd.DataFrame:
