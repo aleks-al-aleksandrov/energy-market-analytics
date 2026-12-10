@@ -165,6 +165,35 @@
         "study_sha256": "68d48afa0af38c64",
         "commit": "72bf0a78f6f1"
       }
+    },
+    {
+      "name": "band-hour-side-cv",
+      "doc": "docs/experiments/2026-12-shadow-adr0004.md",
+      "study": "src/experiments/band_hs_experiment.py",
+      "results": [
+        "reports/band_hs_experiment.csv",
+        "reports/band_hs_choice.json"
+      ],
+      "decides_on": "cv",
+      "registered_utc": "2026-12-10T08:15:44+00:00",
+      "fingerprint": {
+        "doc_sha256": "25c3573c0ee44202",
+        "study_sha256": "",
+        "commit": "ca96e29d3276"
+      }
+    },
+    {
+      "name": "shadow-adr0004",
+      "doc": "docs/experiments/2026-12-shadow-adr0004.md",
+      "study": "src/shadow.py",
+      "results": [],
+      "decides_on": "live-shadow",
+      "registered_utc": "2026-12-10T08:15:45+00:00",
+      "fingerprint": {
+        "doc_sha256": "25c3573c0ee44202",
+        "study_sha256": "9c817cc317b13d12",
+        "commit": "ca96e29d3276"
+      }
     }
   ]
 }
