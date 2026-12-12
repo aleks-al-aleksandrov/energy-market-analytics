@@ -564,12 +564,14 @@ def delta_chip(delta: float | None, unit: str = "%", good_when_up: bool | None =
         return ""
     arrow = "▲" if delta > 0 else "▼" if delta < 0 else "■"
     word = tr("up") if delta > 0 else tr("down") if delta < 0 else tr("flat")
-    cls = "flat"
+    # Direction and judgement are kept apart: a market move (price, coupling, flows; good_when_up=None) gets a neutral chip,
+    # only a quality measure (an error, a revenue) is green or red, and then it also says "better" or "worse" in words.
+    cls, verdict = "flat", ""
     if good_when_up is not None and delta != 0:
-        cls = "pos" if (delta > 0) == good_when_up else "neg"
-    elif delta != 0:
-        cls = "up" if delta > 0 else "down"
-    return f"<span class='chip {cls}'><span aria-hidden='true'>{arrow}</span><span class='sr-only'>{word} </span>{abs(delta):,.{digits}f}{tr(unit)}</span>"
+        good = (delta > 0) == good_when_up
+        cls, verdict = ("pos" if good else "neg"), f" · {tr('better') if good else tr('worse')}"
+    return (f"<span class='chip {cls}'><span aria-hidden='true'>{arrow}</span><span class='sr-only'>{word} </span>"
+            f"{abs(delta):,.{digits}f}{tr(unit)}{verdict}</span>")
 
 
 def kpi(col, label: str, value: str, sub: str = "", accent: bool = False, spark=None,
@@ -606,6 +608,17 @@ def data_gap_notice(nd: pd.DataFrame | None) -> None:
 
 def legend_html(items: list[tuple[str, str]], kind: str = "line") -> str:
     return "".join(f"<span class='lg'><i class='{kind}' style='background:{c}'></i>{html.escape(tr(n))}</span>" for n, c in items)
+
+
+class Fmt:
+    """A table format given as a function, for table_html's fmt (which calls .format(v))."""
+
+    def __init__(self, f):
+        self.format = f
+
+
+# p-values in words-first form (J10): the exact tiny number (6.14e-31) means nothing to a reader; below 0.001 is all it says
+P_VALUE = Fmt(lambda v: "< 0.001" if v < 0.001 else f"{v:.3f}")
 
 
 def table_html(df: pd.DataFrame, fmt: dict | None = None, bars: dict | None = None, highlight: str | None = None,
@@ -646,8 +659,12 @@ table = table_html
 
 
 def missing(name: str) -> None:
+    """Empty state for visitors: what is missing and when it comes, without developer commands (those are in the README).
+
+    A page passes names such as "Next-day forecast (python -m src.predict_next_day)"; the command in brackets is dropped."""
+    name = re.sub(r"\s*\((?:python|reports/)[^)]*\)", "", name)
     st.markdown(f"<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>{tr(name)}</b> {tr('is not available yet.')}<br>"
-                f"<span>{tr('Run <code>python -m src.run_all --plus</code> to generate the reports.')}</span></div></div>", unsafe_allow_html=True)
+                f"<span>{tr('It appears after the next daily run of the pipeline.')}</span></div></div>", unsafe_allow_html=True)
 
 
 def downloads_allowed() -> bool:
@@ -698,6 +715,7 @@ from data import (  # noqa: E402,F401
     _market,
     _mtime,
     _predictions,
+    live_battery,
     live_day_frame,
     live_excluded_days,
     live_record,
@@ -778,6 +796,72 @@ def gen_color(name: str) -> str:
 
 def gen_label(name: str) -> str:
     return GEN_LABEL.get(name, name.replace("_", " ").capitalize())
+
+
+# --- one way to write an hour ---------------------------------------------------------------------------------------------
+# Every hour on every page is a delivery period in Sofia time, written start–end: "17–18" is the hour from 17:00 to 18:00.
+# A delivery day runs 00:00–24:00 CET, which is 01:00–01:00 Sofia time, so its hours read 01–02 … 23–00, 00–01.
+HOUR_NOTE = "Hours are Sofia time; 17–18 is the hour from 17:00 to 18:00."
+
+
+def hour_label(h: int) -> str:
+    """Delivery period that starts at local hour h: 17 -> '17–18', 23 -> '23–00'."""
+    h = int(h) % 24
+    return f"{h:02d}–{(h + 1) % 24:02d}"
+
+
+def hour_axis(fig: go.Figure, axis: str = "x", step: int = 3, title: bool = True, **kw) -> None:
+    """Numeric hour-of-day axis (0..23, local start hour) labelled with delivery periods: 00–01, 03–04, ..."""
+    vals = list(range(0, 24, step))
+    upd = dict(tickmode="array", tickvals=vals, ticktext=[hour_label(h) for h in vals], **kw)
+    if title:
+        upd["title"] = tr("hour (Sofia time)")
+    (fig.update_xaxes if axis == "x" else fig.update_yaxes)(**upd)
+
+
+def hour_labels(times) -> list[str]:
+    """Delivery-period labels for timestamps or 'YYYY-MM-DD HH:MM' strings in local time."""
+    return [hour_label(pd.Timestamp(t).hour) for t in times]
+
+
+def hour_runs(hours) -> str:
+    """Local start hours as ranges: [3, 4, 5, 17] -> '03–06, 17–18' (written in the order given, consecutive hours merged)."""
+    hs = [int(h) % 24 for h in hours]
+    if not hs:
+        return ""
+    runs, start, prev = [], hs[0], hs[0]
+    for h in hs[1:] + [None]:
+        if h is not None and h == (prev + 1) % 24:
+            prev = h
+            continue
+        runs.append(f"{start:02d}–{(prev + 1) % 24:02d}")
+        if h is not None:
+            start = prev = h
+    return ", ".join(runs)
+
+
+# --- confidence: one shared state, from the pre-set live check (src/live_alarm.py) ------------------------------------------
+def confidence() -> str:
+    """'ok', 'watch', 'retest', or '' when the live check has not run yet."""
+    s = (load_json("live_alarm.json") or {}).get("status")
+    return s if s in ("ok", "watch", "retest") else ""
+
+
+def confidence_banner() -> None:
+    """One line at the top of every page that shows tomorrow's forecast, when the live check says watch or re-test.
+
+    On a good day nothing is shown; the details stay in the trust tiles and the live track record."""
+    al = load_json("live_alarm.json") or {}
+    status = confidence()
+    if status not in ("watch", "retest"):
+        return
+    cov = f"{100 * al['coverage']:.0f}%" if al.get("coverage") is not None else "—"
+    if status == "retest":
+        msg = tr(f"<b>Low confidence.</b> The live check says re-test: the 10–90% band held {cov} of hours lately (target 80%). "
+                 "Read the forecast as a rough guide and the band as too narrow.")
+    else:
+        msg = tr(f"<b>Use with care.</b> The live check says watch: the 10–90% band held {cov} of hours lately (target 80%).")
+    takeaway(msg + f" <a href='forecast#live' target='_self'>{tr('Live track record')}</a>", "warning")
 
 
 def fmt_eur(x: float, d: int = 1) -> str:

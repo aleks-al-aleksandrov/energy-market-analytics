@@ -58,19 +58,8 @@ def ink_on(bg: str) -> str:
 
 
 def _ranges(hours: list[str]) -> str:
-    """['12:00','13:00','14:00','18:00'] -> '12:00–14:00 and 18:00'."""
-    if not hours:
-        return "—"
-    idx = [int(h[:2]) for h in hours]
-    out, start, prev = [], idx[0], idx[0]
-    for v in idx[1:] + [None]:
-        if v is not None and v == prev + 1:
-            prev = v
-            continue
-        out.append(f"{start:02d}:00" if start == prev else f"{start:02d}:00–{prev:02d}:00")
-        if v is not None:
-            start = prev = v
-    return " and ".join(out)
+    """['12:00','13:00','14:00','18:00'] -> '12–15, 18–19' (delivery periods, the same way as every other page)."""
+    return T.hour_runs([int(h[:2]) for h in hours]) or "—"
 
 
 def _window(f: np.ndarray, n: int, cheapest: bool) -> int:
@@ -88,20 +77,20 @@ def answer(q: str, nd: pd.DataFrame) -> dict:
         i = _window(f, 3, True)
         w = f[i:i + 3].mean()
         return dict(hi=set(range(i, i + 3)), hi2=set(),
-                    text=(f"The cheapest three hours are <b>{hrs[i]}–{(int(hrs[i + 2][:2]) + 1) % 24:02d}:00</b>, averaging <b>€{w:.0f}/MWh</b>, "
+                    text=(f"The cheapest three hours are <b>{_ranges(hrs[i:i + 3])}</b>, averaging <b>€{w:.0f}/MWh</b>, "
                           f"{100 * (1 - w / base):.0f}% below the day's average of €{base:.0f}. If you can shift a washing machine, an EV charge or a heat pump, this is the window."))
     if q == QUESTIONS[1]:
         i = _window(f, 3, False)
         w = f[i:i + 3].mean()
         return dict(hi=set(range(i, i + 3)), hi2=set(),
-                    text=(f"The dearest three hours are <b>{hrs[i]}–{(int(hrs[i + 2][:2]) + 1) % 24:02d}:00</b>, averaging <b>€{w:.0f}/MWh</b>, "
+                    text=(f"The dearest three hours are <b>{_ranges(hrs[i:i + 3])}</b>, averaging <b>€{w:.0f}/MWh</b>, "
                           f"{100 * (w / base - 1):.0f}% above the day's average of €{base:.0f}. Avoid flexible loads then."))
     if q == QUESTIONS[2]:
         j = int(sp.argmax())
         hot = {int(k) for k in np.where(sp >= max(C.SPIKE_RISK_MEDIUM, 0.5 * sp.max()))[0]}
         thr = float(nd["spike_threshold_eur"].iloc[0]) if "spike_threshold_eur" in nd else float("nan")
         return dict(hi=hot, hi2=set(),
-                    text=(f"The highest spike risk is <b>{100 * sp[j]:.0f}%</b> at <b>{hrs[j]}</b>"
+                    text=(f"The highest spike risk is <b>{100 * sp[j]:.0f}%</b> at <b>{_ranges([hrs[j]])}</b>"
                           + (f" (a spike means a price above about €{thr:.0f}/MWh)" if np.isfinite(thr) else "")
                           + f". The probability is the model's own estimate and is reasonably calibrated on the back-test; "
                             f"{'no hour is above 10%, so tomorrow looks calm.' if sp.max() < 0.10 else 'hours above 10% are marked.'}"))
@@ -151,13 +140,15 @@ def ribbon_html(nd: pd.DataFrame, hi: set[int], hi2: set[int]) -> str:
         what = tr("spike risk") + f" {100 * s:.0f}%"
         cls = "rb-cell" + (" hi" if i in hi else "") + (" hi2" if i in hi2 else "")
         night = int(h[:2]) >= 22 or int(h[:2]) < 6
-        cells.append(f"<li class='{cls}' style='--c:{col};--ink:{ink_on(col)}' title='{h} · €{v:.0f} · {what}' "
-                     f"aria-label='{h}, €{v:.0f} per megawatt-hour, {what}'><span class='rb-h'>{h[:2]}</span><span class='rb-p'>{v:.0f}</span>"
+        hp = T.hour_label(int(h[:2]))
+        cells.append(f"<li class='{cls}' style='--c:{col};--ink:{ink_on(col)}' title='{hp} · €{v:.0f} · {what}' "
+                     f"aria-label='{hp}, €{v:.0f} per megawatt-hour, {what}'><span class='rb-h'>{h[:2]}</span><span class='rb-p'>{v:.0f}</span>"
                      f"<span class='rb-m' aria-hidden='true'>{mark}</span></li>")
         bar.append(f"<i class='{'n' if night else 'd'}'></i>")
     return (f"<div class='ribbon' role='group' aria-label='{html.escape(tr('Forecast price by hour, EUR/MWh'))}'><ol>{''.join(cells)}</ol>"
             f"<div class='rb-day' aria-hidden='true'><span>☾</span>{''.join(bar)}<span>☀</span></div>"
-            f"<div class='rb-key'><span>▼ {tr('cheapest')}</span><span>▲ {tr('dearest')}</span><span>⚡ {tr('spike risk')} ≥ 10%</span>"
+            f"<div class='rb-key'><span><i aria-hidden='true'>▼</i> {tr('cheapest')}</span><span><i aria-hidden='true'>▲</i> {tr('dearest')}</span>"
+            f"<span><i aria-hidden='true'>⚡</i> {tr('spike risk')} ≥ 10%</span>"
             f"<span class='k-hi'>{tr('highlighted by your question')}</span></div></div>")
 
 
@@ -174,7 +165,7 @@ def clock_figure(nd: pd.DataFrame, hi: set[int], hi2: set[int]) -> go.Figure:
     labels = [h[:2] for h in hrs]
     fig = go.Figure(go.Barpolar(
         r=f - base, theta=labels, marker=dict(color=colors, line=dict(color=edge, width=width)), name="forecast €/MWh", customdata=np.c_[f, 100 * sp],
-        hovertemplate="%{theta}:00 · <b>€%{customdata[0]:.0f}</b><br>spike risk %{customdata[1]:.0f}%<extra></extra>"))
+        hovertemplate="%{theta}:00–%{theta}:59 · <b>€%{customdata[0]:.0f}</b><br>spike risk %{customdata[1]:.0f}%<extra></extra>"))
     fig.update_layout(
         polar=dict(bgcolor="rgba(0,0,0,0)", hole=0.34, radialaxis=dict(visible=False), sector=[0, 360],
                    angularaxis=dict(direction="clockwise", rotation=90, categoryarray=labels, tickmode="array", tickvals=labels[::3],
@@ -193,6 +184,7 @@ def tomorrow_hero(target) -> None:
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
     with target:
         T.section(f"Tomorrow, {day:%A %d %B}", "The published next-day forecast as a clock, an hour ribbon and a few plain questions", anchor="tomorrow")
+        T.confidence_banner()
         c1, c2 = st.columns([1, 1.15])
         with c2, T.card("Ask the market", "Pick a question: the answer is computed from tomorrow's forecast and lights up the clock and the ribbon"):
             q = st.pills("Question", QUESTIONS, selection_mode="single", default=QUESTIONS[0], key="ask_q", label_visibility="collapsed") or QUESTIONS[0]

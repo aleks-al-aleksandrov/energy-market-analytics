@@ -28,7 +28,7 @@ if nd is None or m is None or not len(nd):
 
 day = pd.Timestamp(nd["delivery_day"].iloc[0])
 f = nd["forecast_eur_mwh"].to_numpy()
-hrs = nd["time_local"].str[-5:].tolist()
+hrs = T.hour_labels(nd["time_local"])                # delivery periods in Sofia time: "17–18"
 base = float(np.mean(f))
 p10, p90 = nd["p10_eur_mwh"].to_numpy(), nd["p90_eur_mwh"].to_numpy()
 band_rel = float(np.mean(p90 - p10) / base)
@@ -41,23 +41,24 @@ _vs7 = "in line with" if abs(_d7) < 0.01 else f"{abs(100 * _d7):.0f}% {'above' i
 T.header("Decide", f"Trader brief · delivery {day:%A %d %B %Y}",
          "What the forecast means for tomorrow, what to do about it, and how far to trust it. Rule-based and computed from the project's own "
          "forecasts and back-tests — a decision aid, not trading advice.",
-         [f"Model trained until {nd['model_trained_until'].iloc[0]}", f"Generated {nd['generated_at'].iloc[0]}", "Gate closure 12:00 CET on D-1"],
+         [f"Model trained until {nd['model_trained_until'].iloc[0]}", f"Generated {nd['generated_at'].iloc[0]} Sofia time", "Gate closure 12:00 CET (13:00 Sofia time) on D-1"],
          headline=(f"Expected base price <b>€{base:.0f}/MWh</b> ({_vs7} the last 7 days), cheapest at <b>{hrs[int(f.argmin())]}</b> "
                    f"(€{f.min():.0f}) and dearest at <b>{hrs[int(f.argmax())]}</b> (€{f.max():.0f}). Highest spike probability: {100 * spike.max():.0f}% at {hrs[int(spike.argmax())]}."))
 
+T.confidence_banner()                                            # one line when the live check says watch / re-test
 T.toc([("what-to-do", "What to do"), ("trust", "How much to trust it"), ("playbook", "Playbook")])
 T.data_gap_notice(nd)
 
 # --- headline numbers -------------------------------------------------------------------------------------
 k = st.columns(5)
-T.kpi(k[0], "Expected base price", T.fmt_eur(base), "24h average, EUR/MWh", accent=True, spark=f,
-      delta=T.delta_chip(100 * (base / last7 - 1), "% vs last 7 days"))
+T.kpi(k[0], "Expected base price", T.fmt_eur(base, 0), "24h average, EUR/MWh", accent=True, spark=f,
+      delta=T.delta_chip(100 * (base / last7 - 1), "% vs last 7 days", digits=0))
 peak = f[7:19].mean() if len(f) >= 19 else f.mean()
-T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak), f"{(peak - base) / base * 100:+.0f}% vs base")
+T.kpi(k[1], "Peak block 08–20", T.fmt_eur(peak, 0), f"{(peak - base) / base * 100:+.0f}% vs base")
 T.kpi(k[2], "Daily spread", T.fmt_eur(f.max() - f.min(), 0), f"{hrs[int(f.argmin())]} low → {hrs[int(f.argmax())]} high")
 T.kpi(k[3], "Uncertainty", f"±{band_rel * 50:.0f}%", f"10–90 % band is {np.mean(p90 - p10):.0f} EUR wide")
 level = C.spike_risk_level(spike.max())
-T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
+T.kpi(k[4], "Spike risk", f"{100 * spike.max():.0f}%", f"<span style='color:{T.RISK[level]}' aria-hidden='true'>●</span> {level} · peak hour {hrs[int(spike.argmax())]}")
 T.trust_strip()                                                  # how far to trust it, before the chart
 
 # --- chart ------------------------------------------------------------------------------------------------------
@@ -73,7 +74,7 @@ with T.card(f"Tomorrow: a €{f.max() - f.min():.0f} intraday spread, {'enough' 
     for i, v in enumerate(net):
         if abs(v) > 1e-6:
             fig.add_vrect(x0=i - 0.5, x1=i + 0.5, fillcolor=T.rgba(T.UP if v > 0 else T.DOWN, .14), line_width=0, layer="below")
-    fig.update_xaxes(title="hour (local)", type="category", dtick=2)
+    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=2)
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 380, legend=False)
 
@@ -87,7 +88,7 @@ with T.card("Spike risk by hour", "Probability that the price exceeds recent lev
                            hovertemplate="%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>"))
     fig.add_hline(y=100 * C.SPIKE_RISK_MEDIUM, line=dict(color=T.MUTED, width=1, dash="dot"))
     fig.update_layout(hovermode="closest")
-    fig.update_xaxes(title="hour (local)", type="category", dtick=2, showspikes=False)
+    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=2, showspikes=False)
     fig.update_yaxes(title="spike probability (%)", rangemode="tozero")
     T.chart(fig, 220, legend=False)
 
@@ -129,15 +130,19 @@ if band_rel > 0.25:
     actions.append(("Hedging", f"Wide band (±{band_rel * 50:.0f}% of the price).", "Do not rely on the point forecast; hedge more of the open position or cut size."))
 else:
     actions.append(("Hedging", f"Band is moderate (±{band_rel * 50:.0f}%).", "The point forecast is usable for sizing; keep normal risk limits."))
-hot = [hrs[i] for i in range(len(spike)) if spike[i] >= C.SPIKE_RISK_MEDIUM]
-actions.append(("Spike watch", f"Hours at 10 % spike probability or more: {', '.join(hot) if hot else 'none'}.",
+# ranges and the top three instead of a list of single hours (J15)
+hot = [i for i in range(len(spike)) if spike[i] >= C.SPIKE_RISK_MEDIUM]
+top3 = sorted(hot, key=lambda i: -spike[i])[:3]
+_hot_txt = (f"highest {', '.join(f'{hrs[i]} ({100 * spike[i]:.0f}%)' for i in top3)}; 10% or more in {T.hour_runs([int(hrs[i][:2]) for i in hot])}"
+            if hot else "no hour reaches 10%")
+actions.append(("Spike watch", f"Spike probability: {_hot_txt}.",
                 f"Spike = price more than the P95 excess ({nd['spike_definition'].iloc[0] if 'spike_definition' in nd else 'recent level + excess'})."))
 lowest = int(f.argmin())
 actions.append(("Cheapest hour", f"Cheapest forecast hour is {hrs[lowest]} at €{f[lowest]:.0f}.",
                 "Near-zero hours (< €5) happen on sunny weekends and holidays at midday; avoid selling into them and consider charging."))
 for title, headline, why in actions:
     # translate each part on its own (the composed block would only match a wrapper key and stay English)
-    st.markdown(f"<div class='takeaway action'><span class='ti'>→</span><div><b>{tr(title)}.</b> {tr(headline)}<br><span style='color:var(--muted)'>{tr(why)}</span></div></div>",
+    st.markdown(f"<div class='takeaway action' role='note'><span class='ti' aria-hidden='true'>→</span><div><b>{tr(title)}.</b> {tr(headline)}<br><span style='color:var(--muted)'>{tr(why)}</span></div></div>",
                 unsafe_allow_html=True)
 
 # --- context: gas, coupling ---------------------------------------------------------------------------------------
@@ -151,7 +156,7 @@ if "price_RO" in m:
     sp = (m["price_BG"] - m["price_RO"]).dropna()
     c30, c365 = (sp.tail(24 * 30).abs() < T.COUPLED_TOL).mean() * 100, (sp.tail(24 * 365).abs() < T.COUPLED_TOL).mean() * 100
     T.kpi(cols[1], "Coupling with Romania", f"{c30:.0f}%", f"hours within €1 · 12-month {c365:.0f}%",
-          delta=T.delta_chip(c30 - c365, " pp", good_when_up=True, digits=0))
+          delta=T.delta_chip(c30 - c365, " pp", digits=0))      # a market move: neutral, not good or bad
 T.kpi(cols[2], "BG price level", f"€{last7:.0f}", f"7-day average · 30-day €{last30:.0f} · 12-month €{last365:.0f}")
 
 # --- how much to trust it ---------------------------------------------------------------------------------------------

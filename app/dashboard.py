@@ -7,6 +7,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+if str(HERE.parent) not in sys.path:     # src/ (the read models) for whichever page loads first, Home included
+    sys.path.insert(1, str(HERE.parent))
 # Streamlit Cloud pulls new commits into the running process; Python caches each folder's file list, so a module added by
 # the update (e.g. src/readmodels.py) raised ModuleNotFoundError until a reboot. Re-reading the folders costs microseconds.
 importlib.invalidate_caches()

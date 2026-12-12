@@ -17,7 +17,7 @@ import importlib
 import json
 import logging
 import os
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -89,7 +89,7 @@ def _market_recent(h: pd.DataFrame, d_start: pd.Timestamp) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------------- models
-def _ensemble(m: dict, X: pd.DataFrame, f: pd.DataFrame, h: pd.DataFrame, day: pd.Timestamp, lgbm: pd.Series) -> pd.Series:
+def _ensemble(m: dict, X: pd.DataFrame, f: pd.DataFrame, h: pd.DataFrame, day: pd.Timestamp, lgbm: pd.Series) -> np.ndarray:
     """Adaptive ensemble (src/ensemble.py): weights follow each member's errors over the last 14 published days."""
     from src import ensemble
     naive_day = day.tz_localize(None)
@@ -285,17 +285,18 @@ def main(argv: list[str] | None = None) -> pd.DataFrame | None:
         if bundle is not None and f is not None else None
     if res is not None:
         out, model_used, X = res
-        skew = run.step("train/live skew", _call, "skew", "check", f, bundle["features"], bundle["trained_until"], day)
+        b = cast(dict, bundle)                                    # a model forecast implies a loaded bundle
+        skew = run.step("train/live skew", _call, "skew", "check", f, b["features"], b["trained_until"], day)
         if skew is not None:
             run.note(skew_flagged=skew["flagged"])
     else:
-        out = run.step("backup forecast (naive)", _naive, h, d_start, d_end, day, required=True)
+        out = cast(pd.DataFrame, run.step("backup forecast (naive)", _naive, h, d_start, d_end, day, required=True))
     assert out is not None
 
     # the point forecast must sit inside its own band: an adjustment may only ever widen the band around it
     out["p10_eur_mwh"] = np.minimum(out["p10_eur_mwh"], out["forecast_eur_mwh"])
     out["p90_eur_mwh"] = np.maximum(out["p90_eur_mwh"], out["forecast_eur_mwh"])
-    out.insert(0, "time_local", out.index.tz_convert(C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M"))
+    out.insert(0, "time_local", cast(pd.DatetimeIndex, out.index).tz_convert(C.LOCAL_TZ).strftime("%Y-%m-%d %H:%M"))
     if actual is not None and actual.notna().any():
         out["actual_eur_mwh"] = actual.reindex(out.index)  # only for back-tests / after publication
     out["delivery_day"] = str(day.date())

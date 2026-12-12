@@ -60,7 +60,7 @@ def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, re
         blocks["res0"], blocks["res1"] = res, res.shift(1, freq="D")
     days = price.index
     X = pd.concat({k: v.reindex(days) for k, v in blocks.items()}, axis=1)
-    X.columns = [f"{a}_{b}" for a, b in X.columns]
+    X.columns = [f"{a}_{b}" for a, b in X.columns]      # type: ignore[str-unpack]  # a two-level column index
     res0_live = None
     if res_today is not None and "res0" in blocks:
         res0_live = _daily_wide(f.assign(_res_today=res_today.reindex(f.index)), "_res_today").reindex(days).to_numpy(dtype=float)
@@ -69,7 +69,7 @@ def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, re
     dow = dow.set_index(days).astype(float)
     is_price = np.array([c.split("_")[0] in price_keys for c in X.columns])
     complete = price.notna().all(axis=1).to_numpy()
-    test_days = pd.DatetimeIndex(sorted(pd.DatetimeIndex(test_days).intersection(days)))
+    test_days = pd.DatetimeIndex(sorted(pd.DatetimeIndex(test_days).intersection(days)))      # type: ignore[arg-type]
     preds = {}
     for i in range(0, len(test_days), refit_days):
         block = test_days[i:i + refit_days]
@@ -100,7 +100,7 @@ def lear_forecast(f: pd.DataFrame, test_days, window_days: int = LEAR_WINDOW, re
     pos = f.groupby("delivery_day").cumcount().clip(upper=23).to_numpy()
     dd = pd.DatetimeIndex(f["delivery_day"])
     lut = {(d, h): v for d, row in preds.items() for h, v in enumerate(row)}
-    s = pd.Series([lut.get((d, h), np.nan) for d, h in zip(dd, pos)], index=f.index)
+    s = pd.Series([lut.get((d, h), np.nan) for d, h in zip(dd, pos)], index=f.index)      # type: ignore[arg-type]
     return s.dropna()
 
 
@@ -121,7 +121,7 @@ def member_weights(log: pd.DataFrame, actual: pd.Series, day: pd.Timestamp, memb
     if len(daily) < MIN_DAYS:
         return eq
     w = 1.0 / np.power(daily.mean().clip(lower=1e-6), power)
-    return (w / w.sum()).to_dict()
+    return (w / w.sum()).to_dict()      # type: ignore[union-attr]  # a Series: daily.mean() of a DataFrame
 
 
 def combine(preds: pd.DataFrame, weights: dict[str, float]) -> np.ndarray:
@@ -143,7 +143,7 @@ def read_log() -> pd.DataFrame:
 def _write_log(d: pd.DataFrame) -> None:
     d = d.reset_index(drop=True).sort_values("timestamp_utc")      # the index may carry the same name as the column
     d = d[d["delivery_day"] >= d["delivery_day"].max() - pd.Timedelta(days=120)]
-    d.round(3).to_csv(C.REPORTS / LOG, index=False)
+    d.round({c: 3 for c in d.select_dtypes("number").columns}).to_csv(C.REPORTS / LOG, index=False)   # numbers only
 
 
 def log_members(preds: pd.DataFrame, day: pd.Timestamp) -> None:
@@ -166,7 +166,7 @@ def seed_member_log(f: pd.DataFrame, feats: list[str], params: dict | None, days
     valid = f[TARGET].notna()
     all_days = np.sort(f.loc[valid, "delivery_day"].unique())
     test_days = all_days[-days:]
-    out = {m: [] for m in ("lightgbm", "ridge", "level")}
+    out: dict[str, list] = {m: [] for m in ("lightgbm", "ridge", "level")}
     makers = {"lightgbm": lambda: make_lgbm(params), "ridge": lambda: make_ridge(feats), "level": lambda: LevelAdjusted(make_lgbm(params))}
     for i in range(0, len(test_days), 7):
         block = test_days[i:i + 7]

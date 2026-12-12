@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "forecast_latest.schema.json",
+  "title": "Bulgarian day-ahead price forecast (forecast_latest.json, API v1)",
+  "description": "Fields may be added within v1; a removed, renamed or retyped field means v2 (docs/data-feed.md).",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "available",
+        "delivery_day",
+        "unit",
+        "timezone",
+        "generated_at",
+        "stale",
+        "band",
+        "summary",
+        "hours",
+        "disclaimer"
+      ],
+      "properties": {
+        "available": {
+          "const": true
+        },
+        "delivery_day": {
+          "type": "string",
+          "format": "date",
+          "description": "the auction's delivery day (CET calendar day)"
+        },
+        "unit": {
+          "const": "EUR/MWh"
+        },
+        "timezone": {
+          "const": "Europe/Sofia"
+        },
+        "generated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "age_hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stale": {
+          "type": "boolean",
+          "description": "true when the forecast is older than the service's limit"
+        },
+        "model_trained_until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "band": {
+          "type": "object",
+          "required": [
+            "level"
+          ],
+          "properties": {
+            "level": {
+              "const": "10-90 %"
+            },
+            "calibrated_as_of": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "summary": {
+          "type": "object",
+          "required": [
+            "mean",
+            "min",
+            "max",
+            "min_hour_local",
+            "max_hour_local",
+            "spread",
+            "cheapest_3h",
+            "dearest_3h"
+          ],
+          "properties": {
+            "mean": {
+              "type": "number"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "min_hour_local": {
+              "type": "integer"
+            },
+            "max_hour_local": {
+              "type": "integer"
+            },
+            "spread": {
+              "type": "number"
+            },
+            "mean_band_width": {
+              "type": "number"
+            },
+            "cheapest_3h": {
+              "type": "object",
+              "required": [
+                "start_local",
+                "mean"
+              ],
+              "properties": {
+                "start_local": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
+                  "description": "Sofia time, start of the period"
+                },
+                "mean": {
+                  "type": "number"
+                }
+              }
+            },
+            "dearest_3h": {
+              "type": "object",
+              "required": [
+                "start_local",
+                "mean"
+              ],
+              "properties": {
+                "start_local": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
+                  "description": "Sofia time, start of the period"
+                },
+                "mean": {
+                  "type": "number"
+                }
+              }
+            },
+            "max_spike_probability": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "models_disagree_by": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "models_disagree": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hours": {
+          "type": "array",
+          "minItems": 23,
+          "maxItems": 25,
+          "items": {
+            "type": "object",
+            "required": [
+              "timestamp_utc",
+              "time_local",
+              "hour_local",
+              "forecast",
+              "p10",
+              "p90"
+            ],
+            "properties": {
+              "timestamp_utc": {
+                "type": "string",
+                "format": "date-time",
+                "description": "start of the delivery hour, UTC"
+              },
+              "time_local": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
+                "description": "Sofia time, start of the period"
+              },
+              "hour_local": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "forecast": {
+                "type": "number",
+                "description": "point forecast, EUR/MWh"
+              },
+              "p10": {
+                "type": "number",
+                "description": "lower edge of the 10-90 % band"
+              },
+              "p90": {
+                "type": "number",
+                "description": "upper edge"
+              },
+              "spike_probability": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "cross_check": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "a second model's forecast, for disagreement only"
+              }
+            }
+          },
+          "description": "one per delivery hour; 23 or 25 on clock-change days"
+        },
+        "ensemble": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "weights": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "window_days": {
+              "type": "integer"
+            },
+            "rule": {
+              "type": "string"
+            }
+          }
+        },
+        "quarters": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "timestamp_utc",
+              "time_local",
+              "minute",
+              "forecast",
+              "p10",
+              "p90"
+            ],
+            "properties": {
+              "timestamp_utc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "time_local": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}$",
+                "description": "Sofia time, start of the period"
+              },
+              "hour_local": {
+                "type": "integer"
+              },
+              "minute": {
+                "enum": [
+                  0,
+                  15,
+                  30,
+                  45
+                ]
+              },
+              "forecast": {
+                "type": "number"
+              },
+              "p10": {
+                "type": "number"
+              },
+              "p90": {
+                "type": "number"
+              }
+            }
+          },
+          "description": "15-minute shape, when available"
+        },
+        "disclaimer": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "available",
+        "reason"
+      ],
+      "properties": {
+        "available": {
+          "const": false
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:         # the functions below import src/ (read models), whichever page called them first
+    sys.path.append(str(ROOT))
 REPORTS = ROOT / "reports"
 LOCAL_TZ = "Europe/Sofia"
 log = logging.getLogger("dashboard.data")
@@ -171,6 +174,13 @@ def live_record() -> dict | None:
     The same function feeds the API (src/readmodels.py), so the two never disagree."""
     from src import readmodels
     return readmodels.live_record(load_csv("live_track_record.csv"), live_excluded_days(), load_csv("forecast_log.csv"))
+
+
+def live_battery() -> dict | None:
+    """Totals of the battery scheduled on each live forecast (src/live_battery.py): the numbers the Battery page shows."""
+    from src import live_battery as lb
+    d = load_csv("live_battery.csv")
+    return lb.summary(d) if d is not None else None
 
 
 

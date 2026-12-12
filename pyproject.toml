@@ -44,18 +44,39 @@ files = [
     "src/sync_state.py",
     "src/wfcache.py",
     "src/schedule_guard.py",
+    "src/ops_issues.py",
     "src/res_proxy.py",
     "src/experiments/harness.py",
+    # F1 (10 Dec 2026): the forecasting path. Type-only changes (casts, annotations); src/ingest.py (38 errors) is next.
+    "src/predict_next_day.py",
+    "src/track_record.py",
+    "src/shadow.py",
+    "src/calibrate.py",
+    "src/features.py",
+    "src/ensemble.py",
+    "src/serving.py",
+    "src/model_age.py",
+    "src/canary.py",
+    "src/mcs.py",
+    "src/alerts.py",
 ]
 
 [[tool.mypy.overrides]]
 module = ["src.clock", "src.settings", "src.steps", "src.registry", "src.contracts", "src.readmodels", "src.asof",
-          "src.quality", "src.slo", "src.skew", "src.fallback", "src.sync_state", "src.wfcache", "src.res_proxy", "src.experiments.harness"]
+          "src.quality", "src.slo", "src.skew", "src.fallback", "src.sync_state", "src.wfcache", "src.res_proxy", "src.ops_issues", "src.experiments.harness"]
 disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
+# F7: the six full-forecast tests take ~3.5 of ~5.5 minutes. CI and a merge run everything; while working, run
+# `pytest -m "not slow"` (about 2 minutes).
+markers = ["slow: a full forecast run end to end (about 30 s each); CI always runs them"]
+# Zero warnings: one raised from our own pipeline code fails the test; third-party ones are listed here with the reason.
+filterwarnings = [
+    'error:::src.',
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",   # fastapi's TestClient; fixed upstream, not ours
+]
 
 [tool.coverage.run]
 source = ["src"]

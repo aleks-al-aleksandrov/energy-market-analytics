@@ -24,7 +24,14 @@ if pred is None:
 
 BAT = B.Battery()
 SE = float(np.sqrt(BAT.efficiency))
-HOURS = [f"{h:02d}" for h in range(24)]
+# Position i of a delivery day is market hour i (CET), which is Sofia hour i+1 all year (both zones change clocks together).
+# Buttons, axis and sentences all use the dashboard's one convention: Sofia-time delivery periods, "17–18".
+SOFIA_START = [(i + 1) % 24 for i in range(24)]
+HOURS = [T.hour_label(h) for h in SOFIA_START]
+# The opponent is the model in production (the adaptive ensemble of four), on the days its back-test covers; LightGBM only if
+# that back-test is missing.
+OPP = "production" if "production" in pred and pred["production"].notna().any() else "lightgbm"
+OPP_NAME = "The ensemble" if OPP == "production" else "LightGBM"
 
 
 @st.cache_data(show_spinner=False)
@@ -33,11 +40,11 @@ def _days(mtime: float) -> list[dict]:
     out = []
     for day, g in pred.groupby("delivery_day"):
         g = g.sort_index()
-        cols = ["actual", "lightgbm", "naive_d1", "naive_w1"]
+        cols = ["actual", OPP, "naive_d1", "naive_w1"]
         if len(g) != 24 or g[cols].isna().any().any():
             continue
-        out.append(dict(day=pd.Timestamp(day), split=str(g["split"].iloc[0]), hours=[t.strftime("%H") for t in g.index],
-                        **{c: g[c].to_numpy(float) for c in cols}))
+        out.append(dict(day=pd.Timestamp(day), split=str(g["split"].iloc[0]), hours=HOURS,
+                        **{c: g[c].to_numpy(float) for c in cols}, model=g[OPP].to_numpy(float)))
     return out
 
 
@@ -79,12 +86,12 @@ share = lambda k: (100 * sum(s[k] for s in scores) / max(sum(s["perfect"] for s 
 
 T.header("Play", "Beat the model",
          "Schedule a 1 MW / 2 MWh battery for a day from the back-test. You see yesterday's and last week's prices, as the baseline forecasters do. "
-         "Pick two charge hours and two discharge hours, then the real prices are revealed and your plan is settled against LightGBM, the naive forecaster and perfect foresight.",
+         "Pick two charge hours and two discharge hours, then the real prices are revealed and your plan is settled against the model in production (an ensemble of four), the naive forecaster and perfect foresight.",
          ["Past days only", "Same battery for everyone: 90% round trip, one cycle", "Your scores stay in this browser session"],
          headline=((f"After {n} rounds you capture <b>{share('you'):.0f}%</b> of the perfect-foresight revenue; "
-                    f"LightGBM captures <b>{share('model'):.0f}%</b> on the same days." if n > 1 else
+                    f"the ensemble captures <b>{share('model'):.0f}%</b> on the same days." if n > 1 else
                     f"After 1 round you capture <b>{share('you'):.0f}%</b> of the perfect-foresight revenue; "
-                    f"LightGBM captures <b>{share('model'):.0f}%</b> on the same days.") if n else
+                    f"the ensemble captures <b>{share('model'):.0f}%</b> on the same days.") if n else
                    "Can you out-schedule a forecasting model? Pick the hours, lock in your plan and find out."))
 
 # ----- the round ---------------------------------------------------------------------------------------------------------
@@ -93,7 +100,7 @@ yday, lweek = d["naive_d1"], d["naive_w1"]
 legend = T.legend_html([("Yesterday", T.ACCENT), ("Same day last week", T.NEUTRAL)])
 revealed = g["last"] is not None and g["last"]["day"] == d["day"]
 c1, c2 = st.columns([1.5, 1])
-with c1, T.card("What you can see before the day: yesterday and last week", "Hourly prices in EUR/MWh · local time", legend):
+with c1, T.card("What you can see before the day: yesterday and last week", f"Hourly prices in EUR/MWh · {T.tr(T.HOUR_NOTE)}", legend):
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=d["hours"], y=lweek, name="same day last week", line=dict(color=T.NEUTRAL, width=1.6, shape="hv"), hovertemplate="last week <b>%{y:.0f}</b><extra></extra>"))
     fig.add_trace(go.Scatter(x=d["hours"], y=yday, name="yesterday", line=dict(color=T.ACCENT, width=2.4, shape="hv"), hovertemplate="yesterday <b>%{y:.0f}</b><extra></extra>"))
@@ -104,26 +111,33 @@ with c1, T.card("What you can see before the day: yesterday and last week", "Hou
             if hs:
                 fig.add_trace(go.Scatter(x=[d["hours"][h] for h in hs], y=[d["actual"][h] for h in hs], mode="markers", name=nm,
                                          marker=dict(size=13, color=col, symbol=sym, line=dict(color=T.SURFACE, width=2)),
-                                         hovertemplate=nm + " %{x}:00 · <b>%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3)
+                                         hovertemplate=nm + " %{x} · <b>%{y:.0f}</b><extra></extra>"))
+    fig.update_xaxes(title="hour (Sofia time)", type="category", dtick=3)
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 340, legend=False, table=False)
 
-with c2, T.card("Your plan", "Tap the hours. The battery starts empty and ends empty; all charging must come before all selling."):
-    ch = st.pills("Charge: buy 1 MW in 2 hours", HOURS, selection_mode="multi", key=f"ch_{g['i']}", disabled=revealed)
-    di = st.pills("Discharge: sell in 2 hours", HOURS, selection_mode="multi", key=f"di_{g['i']}", disabled=revealed)
-    ci, dj = sorted(int(h) for h in (ch or [])), sorted(int(h) for h in (di or []))
-    problem = ""
-    if ci or dj:
-        if len(ci) != 2 or len(dj) != 2:
-            problem = "Pick exactly two charge hours and two discharge hours, or leave both empty to sit this day out."
-        elif max(ci) >= min(dj):
-            problem = "Charge hours must all come before the discharge hours."
+# J20: two wide sliders (a two-hour block each) instead of 48 small hour buttons; a block is two consecutive delivery periods
+BLOCKS = list(range(23))                                     # block i = positions i and i + 1 of the delivery day
+
+
+def _block(i: int) -> str:
+    return T.hour_runs([SOFIA_START[i], SOFIA_START[i + 1]])
+
+
+with c2, T.card("Your plan", "Pick a two-hour block to charge and a later one to sell. The battery starts empty and ends empty. "
+                f"{T.tr(T.HOUR_NOTE)}"):
+    out = st.toggle("Sit this day out", key=f"out_{g['i']}", disabled=revealed)
+    cb = st.select_slider("Charge: buy 1 MW for two hours", BLOCKS, value=2, format_func=_block, key=f"ch_{g['i']}",
+                          disabled=revealed or out)
+    db = st.select_slider("Sell: two hours, later in the day", BLOCKS, value=18, format_func=_block, key=f"di_{g['i']}",
+                          disabled=revealed or out)
+    ci, dj = ([], []) if out else ([cb, cb + 1], [db, db + 1])                                         # positions in the delivery day
+    problem = "Selling must start after the charge block ends." if ci and max(ci) >= min(dj) else ""
     if problem and not revealed:
         st.caption(problem)
     b1, b2 = st.columns(2)
     if b1.button("Lock in my plan", type="primary", disabled=bool(problem) or revealed, key=f"lock_{g['i']}", width="stretch"):
-        mv, mnet = lp_value(d["lightgbm"], d["actual"])
+        mv, mnet = lp_value(d["model"], d["actual"])
         nv, nnet = lp_value(d["naive_d1"], d["actual"])
         pv, pnet = lp_value(d["actual"], d["actual"])
         you = revenue(player_net(ci, dj), d["actual"])
@@ -143,7 +157,7 @@ if revealed:
     T.section("The result", "Everyone is settled at the real day-ahead prices", anchor="result")
     k = st.columns(4)
     T.kpi(k[0], "You", T.fmt_eur(r["you"], 0), f"{100 * r['you'] / r['perfect']:.0f}% of perfect" if r["perfect"] > 0 else "no profitable trade existed", accent=True)
-    T.kpi(k[1], "LightGBM", T.fmt_eur(r["model"], 0), f"{100 * r['model'] / r['perfect']:.0f}% of perfect" if r["perfect"] > 0 else "")
+    T.kpi(k[1], OPP_NAME, T.fmt_eur(r["model"], 0), f"{100 * r['model'] / r['perfect']:.0f}% of perfect" if r["perfect"] > 0 else "")
     T.kpi(k[2], "Naive (yesterday)", T.fmt_eur(r["naive"], 0), f"{100 * r['naive'] / r['perfect']:.0f}% of perfect" if r["perfect"] > 0 else "")
     T.kpi(k[3], "Perfect foresight", T.fmt_eur(r["perfect"], 0), "the ceiling for this day")
     diff = r["you"] - r["model"]
@@ -153,8 +167,8 @@ if revealed:
         msg, kind = f"You beat the model by <b>{T.fmt_eur(diff, 0)}</b> on this day.", "insight"
     else:
         msg, kind = f"The model beat you by <b>{T.fmt_eur(-diff, 0)}</b> on this day.", "action"
-    fmt = lambda hs: ", ".join(f"{h:02d}" for h in hs) or "idle"
-    T.takeaway(msg + f" Your plan: charge {fmt(r['you_c'])}, discharge {fmt(r['you_d'])}. LightGBM chose to charge {fmt(r['model_c'])} and discharge {fmt(r['model_d'])}; "
+    fmt = lambda hs: T.hour_runs([SOFIA_START[h] for h in hs]) or "idle"
+    T.takeaway(msg + f" Your plan: charge {fmt(r['you_c'])}, discharge {fmt(r['you_d'])}. The model chose to charge {fmt(r['model_c'])} and discharge {fmt(r['model_d'])}; "
                f"with hindsight the best schedule charges {fmt(r['perf_c'])} and discharges {fmt(r['perf_d'])}.", kind)
 
 # ----- the scoreboard ----------------------------------------------------------------------------------------------------
@@ -164,7 +178,7 @@ if n:
     k = st.columns(4)
     T.kpi(k[0], "Rounds played", f"{n}", f"{wins} won against the model", accent=True)
     T.kpi(k[1], "You", f"{share('you'):.0f}%", "of perfect revenue")
-    T.kpi(k[2], "LightGBM", f"{share('model'):.0f}%", "on the same days")
+    T.kpi(k[2], OPP_NAME, f"{share('model'):.0f}%", "on the same days")
     T.kpi(k[3], "Naive", f"{share('naive'):.0f}%", "on the same days")
     if n < 10:
         T.takeaway("Ten days is a small sample: one volatile day can swing these shares by many points. Play more rounds before drawing conclusions.", "warning")

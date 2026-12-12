@@ -36,13 +36,18 @@ def _span(hrs: list[str], i: int, n: int) -> str:
 
 
 def compose(nd: pd.DataFrame, alarm: dict | None = None, track: pd.DataFrame | None = None,
-            battery: dict | None = None, excluded: set[str] | None = None, run: dict | None = None) -> list[tuple[str, str]]:
+            battery: dict | None = None, excluded: set[str] | None = None, run: dict | None = None,
+            alerts: list[dict[str, str]] | None = None) -> list[tuple[str, str]]:
     """The brief as (label, text) lines. `track`: live_track_record rows; `battery`: src.live_battery.summary();
-    `run`: this run's manifest (src/steps.py), mentioned only when something went wrong."""
+    `run`: this run's manifest (src/steps.py), mentioned only when something went wrong; `alerts`: src.alerts.check(),
+    which lead the brief (the backup alert is left to the brief's own backup line)."""
     f = nd["forecast_eur_mwh"].to_numpy(float)
     hrs = nd["time_local"].astype(str).str[-5:].tolist()
     day = pd.Timestamp(str(nd["delivery_day"].iloc[0]))
-    lines = [("id", f"{day:%Y-%m-%d}"), ("title", f"BG day-ahead · delivery {day:%a %d %b %Y}")]
+    shown = [a for a in (alerts or []) if a["kind"] != "backup"]
+    lines = [("id", f"{day:%Y-%m-%d}"), ("title", f"BG day-ahead · delivery {day:%a %d %b %Y}"
+                                                 + (f" · {len(shown)} alert{'s' if len(shown) > 1 else ''}" if shown else ""))]
+    lines += [("Alert", a["text"]) for a in shown]
     peak = f[7:19] if len(f) >= 19 else f
     lines.append(("Tomorrow", f"base €{f.mean():.0f}/MWh (80 % band €{nd['p10_eur_mwh'].mean():.0f}–{nd['p90_eur_mwh'].mean():.0f}) · "
                               f"peak 08–20 €{peak.mean():.0f} · high €{f.max():.0f} at {hrs[int(f.argmax())]} · low €{f.min():.0f} at {hrs[int(f.argmin())]}"))
@@ -123,8 +128,8 @@ def main() -> list[tuple[str, str]] | None:
     if lb_p.exists():
         from src.live_battery import summary
         battery = summary(pd.read_csv(lb_p))
-    from src import steps
-    lines = compose(nd, alarm, track, battery, excluded, run=steps.read())
+    from src import alerts, steps
+    lines = compose(nd, alarm, track, battery, excluded, run=steps.read(), alerts=alerts.run(nd))
     (C.REPORTS / "morning_brief.md").write_text(to_markdown(lines), encoding="utf-8")
     (C.REPORTS / "morning_brief.txt").write_text(to_text(lines), encoding="utf-8")
     print(to_text(lines))

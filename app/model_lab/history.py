@@ -92,7 +92,3 @@ def render() -> None:
         d.index = [tr(i) for i in d.index]
         d.index.name = tr("Decision")
         T.table(d, badges={"Outcome": lambda x: (tr(x), "good" if str(x).startswith("adopted") else "neutral")})
-
-T.next_steps([("views/3_Forecast.py", "Forecast", "The chosen model in the back-test and live."),
-              ("views/6_Battery.py", "Battery simulation", "What forecast skill is worth in money."),
-              ("views/7_About.py", "About and method", "Data, cleaning and limitations.")])

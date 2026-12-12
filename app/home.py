@@ -22,16 +22,41 @@ bat = T.load_csv("battery_results.csv")
 mc = T.load_json("mc_summary.json")
 
 # ---- hero --------------------------------------------------------------------------------------------------------------------
+# Live first: the live record and the live battery lead, with the back-test next to them. The back-test figures stand alone
+# only while there is no live record yet.
 hero_nums = []
 if nd is not None and len(nd) == 24:
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
-    hero_nums.append((f"€{nd['forecast_eur_mwh'].mean():.0f}", f"expected average price on {day:%d %b}"))
+    # the range goes with the number, and a low-confidence day says so next to it (J13, review C2)
+    _conf = {"retest": " · low confidence (live check: re-test)", "watch": " · use with care (live check: watch)"}.get(T.confidence(), "")
+    hero_nums.append((f"€{nd['forecast_eur_mwh'].mean():.0f}",
+                      f"expected average price on {day:%d %b}, 80% band €{nd['p10_eur_mwh'].mean():.0f}–{nd['p90_eur_mwh'].mean():.0f}{_conf}"))
+_alarm = T.load_json("live_alarm.json") or {}
+
+
+def _pct(v: float) -> str:
+    return f"{100 * v:+.0f}%".replace("-", "−")
+
+
 if "cv" in bt:
-    hero_nums.append((f"{100 * bt['cv']['skill']:.0f}%", "smaller error than the naive baseline over 25 test months"))
+    _bt_skill = 100 * bt["cv"]["skill"]
+    if live and np.isfinite(live.get("skill", np.nan)):
+        _s, _ci = 100 * live["skill"], _alarm.get("skill_ci95") or []
+        # the alarm's interval covers its last 30 scored days: shown only while those are the live record's days
+        _iv = f"95% interval {_pct(_ci[0])} to {_pct(_ci[1])}; " if len(_ci) == 2 and _alarm.get("days") == live["days"] else ""
+        hero_nums.append((f"{abs(_s):.0f}%", f"{'smaller' if _s >= 0 else 'larger'} error than the naive baseline, live over "
+                          f"{live['days']} days ({_iv}back-test {_bt_skill:.0f}%)"))
+    else:
+        hero_nums.append((f"{_bt_skill:.0f}%", "smaller error than the naive baseline over 25 test months"))
 _bk = next((k for k in ("forecast_production", "forecast_lightgbm") if bat is not None and (bat["strategy"] == k).any()), None)
 if _bk:
     b = bat.set_index("strategy").loc[_bk]
-    hero_nums.append((f"€{b['eur_per_mw_year'] / 1000:.0f}k", f"per MW-year for a battery guided by the forecast ({b['pct_of_perfect']:.0f}% of perfect)"))
+    _lb = T.live_battery()
+    if _lb and np.isfinite(_lb.get("capture", np.nan)):
+        hero_nums.append((f"{100 * _lb['capture']:.0f}%", f"of the best possible battery revenue, live over {_lb['days']} days "
+                          f"(back-test {b['pct_of_perfect']:.0f}%)"))
+    else:
+        hero_nums.append((f"€{b['eur_per_mw_year'] / 1000:.0f}k", f"per MW-year for a battery guided by the forecast ({b['pct_of_perfect']:.0f}% of perfect)"))
 nums = "".join(f"<div class='hn'><b>{v}</b><span>{tr(t)}</span></div>" for v, t in hero_nums)
 art = ""
 if nd is not None and len(nd) == 24:
@@ -81,7 +106,7 @@ steps = [("01", "Collect", "Prices, load, wind and solar forecasts, flows and we
          ("02", "Forecast", "Models that only use what is known at 12:00 on the day before delivery."),
          ("03", "Test", "A walk-forward back-test over 25 months, a final three-month check, and a live record scored every day."),
          ("04", "Value", "Settle a battery schedule at the real prices to see what the forecast is worth.")]
-st.markdown("<div class='flow'>" + "<span class='arrow'>→</span>".join(
+st.markdown("<div class='flow'>" + "<span class='arrow' aria-hidden='true'>→</span>".join(
     f"<div class='step'><div class='n'>{n}</div><div class='t'>{tr(t)}</div><div class='d'>{tr(d)}</div></div>" for n, t, d in steps) + "</div>", unsafe_allow_html=True)
 
 # ---- honest by design ---------------------------------------------------------------------------------------------------------

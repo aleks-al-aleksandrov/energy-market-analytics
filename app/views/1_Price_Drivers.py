@@ -28,37 +28,42 @@ with T.controls("Period"):
 d = m if yr == "All" else m[m.index.year == int(yr)]
 p = d["price_BG"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-prof = p.groupby(d.index.hour).mean()
-warm = p[d.index.month.isin([5, 6, 7, 8])]
-sp = warm.groupby(warm.index.hour).mean() if len(warm) else prof
+# validated 4-colour set for four seasons (yellow, blue, magenta, green pass the all-pairs checks)
+SEASONS = {"Winter": ([12, 1, 2], T.BLUE), "Spring": ([3, 4, 5], T.GREEN), "Summer": ([6, 7, 8], T.YELLOW), "Autumn": ([9, 10, 11], T.MAGENTA)}
+sprof = {k: p[d.index.month.isin(v[0])].groupby(d.index[d.index.month.isin(v[0])].hour).mean() for k, v in SEASONS.items() if d.index.month.isin(v[0]).any()}
+deepest = min(sprof, key=lambda k: sprof[k].min()) if sprof else None
 rho = np.nan
 if "residual_load_forecast" in d:
     rho = d[["residual_load_forecast", "price_BG"]].dropna().corr(method="spearman").iloc[0, 1]
+# The headline says it in words; the coefficient sits in the tooltip (J10). Its trough is the season chart's own trough, so the
+# headline and the chart under it give the same number (J12: they used May-August and the deepest season before).
+_strength = ("a weak" if abs(rho) < 0.3 else "a moderate" if abs(rho) < 0.5 else "a fairly strong" if abs(rho) < 0.7 else "a strong") if np.isfinite(rho) else ""
+_tip = T.tr(f"Spearman rank correlation {rho:.2f}") if np.isfinite(rho) else ""
+headline = ""
+if np.isfinite(rho) and deepest:
+    tr_, pk_ = sprof[deepest], sprof[deepest]
+    headline = (f"Price rises with residual load, <abbr title='{_tip}'>{_strength} link</abbr>. The solar midday trough is deepest in "
+                f"{deepest.lower()} (€{tr_.min():.0f}), <b>€{pk_.max() - tr_.min():.0f}</b> below that season's evening peak (€{pk_.max():.0f}).")
 with top:
     T.header("Market", "What drives the price?",
              "When power is expensive, how strongly price follows residual load (load − wind − solar), and which plants run in cheap versus expensive hours.",
-             headline=(f"Price follows residual load (Spearman ρ = <b>{rho:.2f}</b>), and the solar midday trough in May–August (€{sp.min():.0f}) sits "
-                       f"<b>€{sp.max() - sp.min():.0f}</b> below the evening peak (€{sp.max():.0f})." if np.isfinite(rho) else ""))
+             headline=headline)
 
 # --- hour x month + duck curve ----------------------------------------------------------------------------------
 c1, c2 = st.columns([1.55, 1])
 hm = p.groupby([d.index.hour, d.index.month]).mean().unstack()
 pk_h, pk_m = np.unravel_index(np.nanargmax(hm.values), hm.shape)
-with c1, T.card(f"The dearest hour of the year is {hm.index[pk_h]}:00 in {MONTHS[hm.columns[pk_m] - 1]} (€{np.nanmax(hm.values):.0f})",
+with c1, T.card(f"The dearest hour of the year is {T.hour_label(hm.index[pk_h])} in {MONTHS[hm.columns[pk_m] - 1]} (€{np.nanmax(hm.values):.0f})",
                 "Average price by hour of day and month · brighter = more expensive · local time",
                 help="Dark band in the middle of the day from spring to autumn = the solar trough. Dark nights = low demand."):
     fig = go.Figure(go.Heatmap(z=hm.values, x=[MONTHS[i - 1] for i in hm.columns], y=hm.index, colorscale=T.SEQ, xgap=2, ygap=2,
                                colorbar=dict(title=dict(text="€/MWh", side="right")), hovertemplate="%{x}, %{y}:00<br><b>%{z:.1f} EUR/MWh</b><extra></extra>"))
     fig.update_layout(hovermode="closest")
-    fig.update_yaxes(autorange="reversed", dtick=3, ticksuffix=":00", showgrid=False)
+    T.hour_axis(fig, "y", title=False, autorange="reversed", showgrid=False)
     fig.update_xaxes(showspikes=False)
     T.chart(fig, 430, legend=False)
 
-# validated 4-colour set for four seasons (yellow, blue, magenta, green pass the all-pairs checks)
-SEASONS = {"Winter": ([12, 1, 2], T.BLUE), "Spring": ([3, 4, 5], T.GREEN), "Summer": ([6, 7, 8], T.YELLOW), "Autumn": ([9, 10, 11], T.MAGENTA)}
-sprof = {k: p[d.index.month.isin(v[0])].groupby(d.index[d.index.month.isin(v[0])].hour).mean() for k, v in SEASONS.items() if d.index.month.isin(v[0]).any()}
-deepest = min(sprof, key=lambda k: sprof[k].min()) if sprof else "Summer"
-with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[deepest].min():.0f} midday trough",
+with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[deepest].min():.0f} midday trough" if deepest else "Average hourly profile",
                 "Average hourly profile by season", T.legend_html([(k, SEASONS[k][1]) for k in sprof]),
                 help="The 'duck': a solar-driven midday dip followed by a steep evening ramp. Batteries earn the difference."):
     fig = go.Figure()
@@ -66,7 +71,7 @@ with c2, T.card(f"The duck curve is deepest in {deepest.lower()}: a €{sprof[de
         if name in sprof:
             fig.add_trace(go.Scatter(x=sprof[name].index, y=sprof[name], name=name, line=dict(color=col, width=2.2, shape="spline"),
                                      hovertemplate=name + " <b>%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+    T.hour_axis(fig, "x", range=[-0.3, 23.3])
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 430, legend=False)
 
@@ -124,26 +129,30 @@ if "residual_load_forecast" in d:
 gen = [c for c in m.columns if c.startswith("gen_")]
 if gen:
     T.section("Generation mix over time", "Actual generation (ENTSO-E): analysis only, never a model feature")
-    with T.controls("View"):
-        mode = st.segmented_control("Show", ["Share of generation", "Megawatts"], default="Share of generation") or "Share of generation"
-    w = m[gen].clip(lower=0).resample("W").mean()
-    wg = w.T.groupby([T.gen_group(c[4:]) for c in gen]).sum().T
-    order = [g_ for g_ in T.GEN_ORDER if g_ in wg.columns]
-    share = wg.div(wg.sum(axis=1), axis=0) * 100
-    first, last = share.iloc[:52].mean(), share.iloc[-52:].mean()
-    mover = (last - first).abs().idxmax()
-    with T.card(f"{mover}'s share moved from {first[mover]:.0f}% to {last[mover]:.0f}% between the first and the last year",
-                "Weekly average generation by technology, stacked bottom → top in a fixed order; 7 groups (small sources folded into Other)",
-                T.legend_html([(g_, T.GEN_GROUP_COLOR[g_]) for g_ in order], "box")):
-        data = share if mode.startswith("Share") else wg
-        fig = go.Figure()
-        for g_ in order:
-            fig.add_trace(go.Scatter(x=data.index, y=data[g_], stackgroup="g", name=g_, line=dict(width=1.5, color=T.SURFACE),
-                                     fillcolor=T.rgba(T.GEN_GROUP_COLOR[g_], .9),
-                                     hovertemplate=g_ + ": %{y:,.1f}" + ("%" if mode.startswith("Share") else " MW") + "<extra></extra>"))
-        fig.update_yaxes(title="% of generation" if mode.startswith("Share") else "MW", range=[0, 100] if mode.startswith("Share") else None)
-        T.range_buttons(fig)
-        T.chart(fig, 440, legend=False)
+    @st.fragment                                               # switching the view redraws this chart, not the page
+    def _generation_mix(m: pd.DataFrame, gen: list[str]) -> None:
+        with T.controls("View"):
+            mode = st.segmented_control("Show", ["Share of generation", "Megawatts"], default="Share of generation") or "Share of generation"
+        w = m[gen].clip(lower=0).resample("W").mean()
+        wg = w.T.groupby([T.gen_group(c[4:]) for c in gen]).sum().T
+        order = [g_ for g_ in T.GEN_ORDER if g_ in wg.columns]
+        share = wg.div(wg.sum(axis=1), axis=0) * 100
+        first, last = share.iloc[:52].mean(), share.iloc[-52:].mean()
+        mover = (last - first).abs().idxmax()
+        with T.card(f"{mover}'s share moved from {first[mover]:.0f}% to {last[mover]:.0f}% between the first and the last year",
+                    "Weekly average generation by technology, stacked bottom → top in a fixed order; 7 groups (small sources folded into Other)",
+                    T.legend_html([(g_, T.GEN_GROUP_COLOR[g_]) for g_ in order], "box")):
+            data = share if mode.startswith("Share") else wg
+            fig = go.Figure()
+            for g_ in order:
+                fig.add_trace(go.Scatter(x=data.index, y=data[g_], stackgroup="g", name=g_, line=dict(width=1.5, color=T.SURFACE),
+                                         fillcolor=T.rgba(T.GEN_GROUP_COLOR[g_], .9),
+                                         hovertemplate=g_ + ": %{y:,.1f}" + ("%" if mode.startswith("Share") else " MW") + "<extra></extra>"))
+            fig.update_yaxes(title="% of generation" if mode.startswith("Share") else "MW", range=[0, 100] if mode.startswith("Share") else None)
+            T.range_buttons(fig)
+            T.chart(fig, 440, legend=False)
+
+    _generation_mix(m, gen)
 
 # --- fuel and carbon prices -----------------------------------------------------------------------------------------------------
 fm, fd, snap = T.load_csv("fuels_monthly.csv", parse_dates=["month"]), T.load_csv("fuels_daily.csv", parse_dates=["date"]), T.load_csv("ttf_snapshots.csv")

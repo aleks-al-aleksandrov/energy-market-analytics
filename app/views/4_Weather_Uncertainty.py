@@ -34,38 +34,43 @@ if ex is not None:
     T.kpi(k[2], "No weather features", T.fmt_eur(e["no_weather"], 2), "weather group removed")
     T.kpi(k[3], "Value of weather info", T.fmt_eur(e["no_weather"] - e["realistic"], 2), "MAE saved by D-1 weather",
           delta=T.delta_chip(100 * (e["no_weather"] - e["realistic"]) / e["no_weather"], "%", good_when_up=True))
-if noise is not None:
-    scales = noise["noise_scale"].tolist()
-    with T.controls("What-if"):
-        s_noise = st.select_slider("Injected weather-forecast error", options=scales, value=1.0 if 1.0 in scales else scales[-1],
-                                   format_func=lambda v: f"{v:g}× the measured forecast error", help="Gaussian noise added to the observed weather, scaled by the measured D-1 forecast error.")
-c1, c2 = st.columns([1, 1.3])
-if ex is not None:
-    with c1, T.card("Same model, three weather inputs: the gaps are small", "Price MAE, LightGBM with identical settings and months · axis does not start at 0"):
-        order = ["oracle", "realistic", "no_weather"]
-        lab = {"oracle": "Oracle (observed)", "realistic": "Realistic (D-1)", "no_weather": "No weather"}
-        fig = go.Figure(go.Bar(y=[lab[s] for s in order], x=[e[s] for s in order], orientation="h", name="MAE", marker=dict(color=[T.NEUTRAL, T.ACCENT, T.BLUE], cornerradius=4),
-                               text=[f"€{e[s]:.2f}" for s in order], textposition="outside", textfont=dict(size=13, color=T.TEXT), hovertemplate="%{y}: <b>%{x:.2f}</b><extra></extra>"))
-        lo = min(e[order]) - 1
-        fig.update_xaxes(range=[lo, max(e[order]) + 0.7], title="MAE (EUR/MWh)", showgrid=True, showspikes=False)
-        fig.update_yaxes(autorange="reversed", showgrid=False)
-        fig.update_layout(hovermode="closest")
-        T.chart(fig, 300, legend=False)
-if noise is not None:
-    row = noise.set_index("noise_scale").loc[s_noise]
-    with c2, T.card(f"At {s_noise:g}× the weather error, price MAE is €{row['mean']:.2f} (± {row['std']:.2f} across seeds)",
-                    "Noise injection: observed weather + Gaussian noise, mean ± sd over seeds", help="Flat line = the model is insensitive to weather-forecast quality."):
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"] + noise["std"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
-        fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"] - noise["std"], mode="lines", fill="tonexty", fillcolor=T.rgba(T.ACCENT, .15), line=dict(width=0),
-                                 hoverinfo="skip", showlegend=False))
-        fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"], mode="lines+markers", name="price MAE", line=dict(color=T.ACCENT, width=2.4),
-                                 marker=dict(size=8, color=T.ACCENT, line=dict(color=T.SURFACE, width=2)), hovertemplate="%{x}× → MAE <b>%{y:.2f}</b><extra></extra>"))
-        fig.add_trace(go.Scatter(x=[s_noise], y=[row["mean"]], mode="markers", name="selected", marker=dict(size=16, color=T.ACCENT, line=dict(color=T.TEXT, width=2)), hoverinfo="skip"))
-        fig.update_layout(hovermode="closest")
-        fig.update_xaxes(title="noise scale (0 = oracle)", showspikes=False)
-        fig.update_yaxes(title="price MAE (EUR/MWh)")
-        T.chart(fig, 300, legend=False)
+@st.fragment                                                   # moving the slider redraws these charts, not the page
+def _what_if(ex: pd.DataFrame | None, e: pd.Series | None, noise: pd.DataFrame | None) -> None:
+    if noise is not None:
+        scales = noise["noise_scale"].tolist()
+        with T.controls("What-if"):
+            s_noise = st.select_slider("Injected weather-forecast error", options=scales, value=1.0 if 1.0 in scales else scales[-1],
+                                       format_func=lambda v: f"{v:g}× the measured forecast error", help="Gaussian noise added to the observed weather, scaled by the measured D-1 forecast error.")
+    c1, c2 = st.columns([1, 1.3])
+    if ex is not None:
+        with c1, T.card("Same model, three weather inputs: the gaps are small", "Price MAE, LightGBM with identical settings and months · axis does not start at 0"):
+            order = ["oracle", "realistic", "no_weather"]
+            lab = {"oracle": "Oracle (observed)", "realistic": "Realistic (D-1)", "no_weather": "No weather"}
+            fig = go.Figure(go.Bar(y=[lab[s] for s in order], x=[e[s] for s in order], orientation="h", name="MAE", marker=dict(color=[T.NEUTRAL, T.ACCENT, T.BLUE], cornerradius=4),
+                                   text=[f"€{e[s]:.2f}" for s in order], textposition="outside", textfont=dict(size=13, color=T.TEXT), hovertemplate="%{y}: <b>%{x:.2f}</b><extra></extra>"))
+            lo = min(e[order]) - 1
+            fig.update_xaxes(range=[lo, max(e[order]) + 0.7], title="MAE (EUR/MWh)", showgrid=True, showspikes=False)
+            fig.update_yaxes(autorange="reversed", showgrid=False)
+            fig.update_layout(hovermode="closest")
+            T.chart(fig, 300, legend=False)
+    if noise is not None:
+        row = noise.set_index("noise_scale").loc[s_noise]
+        with c2, T.card(f"At {s_noise:g}× the weather error, price MAE is €{row['mean']:.2f} (± {row['std']:.2f} across seeds)",
+                        "Noise injection: observed weather + Gaussian noise, mean ± sd over seeds", help="Flat line = the model is insensitive to weather-forecast quality."):
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"] + noise["std"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
+            fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"] - noise["std"], mode="lines", fill="tonexty", fillcolor=T.rgba(T.ACCENT, .15), line=dict(width=0),
+                                     hoverinfo="skip", showlegend=False))
+            fig.add_trace(go.Scatter(x=noise["noise_scale"], y=noise["mean"], mode="lines+markers", name="price MAE", line=dict(color=T.ACCENT, width=2.4),
+                                     marker=dict(size=8, color=T.ACCENT, line=dict(color=T.SURFACE, width=2)), hovertemplate="%{x}× → MAE <b>%{y:.2f}</b><extra></extra>"))
+            fig.add_trace(go.Scatter(x=[s_noise], y=[row["mean"]], mode="markers", name="selected", marker=dict(size=16, color=T.ACCENT, line=dict(color=T.TEXT, width=2)), hoverinfo="skip"))
+            fig.update_layout(hovermode="closest")
+            fig.update_xaxes(title="noise scale (0 = oracle)", showspikes=False)
+            fig.update_yaxes(title="price MAE (EUR/MWh)")
+            T.chart(fig, 300, legend=False)
+
+
+_what_if(ex, e, noise)
 if ex is not None:
     gap = e['oracle'] - e['realistic']
     T.takeaway((f"Perfect weather did not improve MAE (oracle €{e['oracle']:.2f} vs realistic €{e['realistic']:.2f}, a difference within noise), and injected noise " if gap >= 0 else
@@ -84,30 +89,34 @@ pname = {"sofia": "Sofia", "dobrich": "Dobrich", "stara_zagora": "Stara Zagora"}
 if we is not None and smp is not None:
     vars_ = sorted({c[4:] for c in smp.columns if c.startswith("wfc_")})
     label = lambda v: f"{vname[v.split('_', 1)[0]]} · {pname[v.split('_', 1)[1]]}"
-    with T.controls("Variable"):
-        choice = st.selectbox("Variable and location", vars_, index=vars_.index("wind100_dobrich") if "wind100_dobrich" in vars_ else 0, format_func=label)
-    v = choice.split("_")[0]
-    row_e = we[(we.season == "all") & (we.variable == v) & (we.point == choice.split("_", 1)[1])].iloc[0]
-    c1, c2 = st.columns(2)
-    x, y = smp["wact_" + choice], smp["wfc_" + choice]
-    with c1, T.card(f"{label(choice)}: the forecast is off by {row_e['MAE']:.1f} {units[v]} on average (bias {row_e['bias']:+.1f})",
-                    f"Forecast vs observed, {len(x):,} sampled hours · dashed = perfect forecast"):
-        lim = [float(min(x.min(), y.min())), float(max(x.max(), y.max()))]
-        fig = go.Figure(go.Histogram2d(x=x, y=y, nbinsx=45, nbinsy=45, showscale=False, hoverinfo="skip",
-                                       colorscale=[[0, "rgba(0,0,0,0)"], [0.01, "#2A2110"], [0.3, "#A06C0F"], [1, "#FFE6B0"]]))
-        fig.add_trace(go.Scatter(x=lim, y=lim, mode="lines", name="perfect forecast", line=dict(color=T.TEXT_2, dash="dash", width=1), hoverinfo="skip"))
-        fig.update_layout(hovermode="closest")
-        fig.update_xaxes(title=f"observed ({units[v]})", range=lim, showspikes=False, showgrid=True)
-        fig.update_yaxes(title=f"D-1 forecast ({units[v]})", range=lim)
-        T.chart(fig, 380, legend=False)
-    if weh is not None and choice in weh:
-        hr = weh[choice]
-        with c2, T.card(f"The error is largest at {int(hr.idxmax())}:00 ({hr.max():.1f} {units[v]}) and smallest at {int(hr.idxmin())}:00 ({hr.min():.1f})", f"Mean absolute forecast error by hour · {units[v]}"):
-            fig = go.Figure(go.Bar(x=hr.index, y=hr, name="MAE", marker=dict(color=T.ACCENT, cornerradius=3), hovertemplate="%{x}:00 · <b>%{y:.2f} " + units[v] + "</b><extra></extra>"))
+    @st.fragment                                               # picking another variable redraws these charts, not the page
+    def _variable(vars_: list[str], label, we: pd.DataFrame, smp: pd.DataFrame, weh: pd.DataFrame | None) -> None:
+        with T.controls("Variable"):
+            choice = st.selectbox("Variable and location", vars_, index=vars_.index("wind100_dobrich") if "wind100_dobrich" in vars_ else 0, format_func=label)
+        v = choice.split("_")[0]
+        row_e = we[(we.season == "all") & (we.variable == v) & (we.point == choice.split("_", 1)[1])].iloc[0]
+        c1, c2 = st.columns(2)
+        x, y = smp["wact_" + choice], smp["wfc_" + choice]
+        with c1, T.card(f"{label(choice)}: the forecast is off by {row_e['MAE']:.1f} {units[v]} on average (bias {row_e['bias']:+.1f})",
+                        f"Forecast vs observed, {len(x):,} sampled hours · dashed = perfect forecast"):
+            lim = [float(min(x.min(), y.min())), float(max(x.max(), y.max()))]
+            fig = go.Figure(go.Histogram2d(x=x, y=y, nbinsx=45, nbinsy=45, showscale=False, hoverinfo="skip",
+                                           colorscale=[[0, "rgba(0,0,0,0)"], [0.01, "#2A2110"], [0.3, "#A06C0F"], [1, "#FFE6B0"]]))
+            fig.add_trace(go.Scatter(x=lim, y=lim, mode="lines", name="perfect forecast", line=dict(color=T.TEXT_2, dash="dash", width=1), hoverinfo="skip"))
             fig.update_layout(hovermode="closest")
-            fig.update_xaxes(title="hour (local)", dtick=3)
-            fig.update_yaxes(title=units[v])
+            fig.update_xaxes(title=f"observed ({units[v]})", range=lim, showspikes=False, showgrid=True)
+            fig.update_yaxes(title=f"D-1 forecast ({units[v]})", range=lim)
             T.chart(fig, 380, legend=False)
+        if weh is not None and choice in weh:
+            hr = weh[choice]
+            with c2, T.card(f"The error is largest at {int(hr.idxmax())}:00 ({hr.max():.1f} {units[v]}) and smallest at {int(hr.idxmin())}:00 ({hr.min():.1f})", f"Mean absolute forecast error by hour · {units[v]}"):
+                fig = go.Figure(go.Bar(x=hr.index, y=hr, name="MAE", marker=dict(color=T.ACCENT, cornerradius=3), hovertemplate="%{x}:00 · <b>%{y:.2f} " + units[v] + "</b><extra></extra>"))
+                fig.update_layout(hovermode="closest")
+                T.hour_axis(fig, "x")
+                fig.update_yaxes(title=units[v])
+                T.chart(fig, 380, legend=False)
+
+    _variable(vars_, label, we, smp, weh)
     t = we[we["season"] == "all"].copy()
     t.index = [f"{vname[a]} · {pname[b]}" for a, b in zip(t["variable"], t["point"])]
     t["Unit"] = t["variable"].map(units)
@@ -141,7 +150,7 @@ if rt is not None:
             fig.add_trace(go.Bar(x=rt.index, y=rt[c], name=kind, marker=dict(color=SOLAR_C if kind == "solar" else WIND_C, cornerradius=3),
                                  hovertemplate=kind + " <b>%{y:,.0f} MW</b><extra></extra>"))
         fig.update_layout(barmode="group")
-        fig.update_xaxes(title="hour (local)", dtick=3)
+        T.hour_axis(fig, "x")
         fig.update_yaxes(title="MW")
         T.chart(fig, 340, legend=False)
 if link is not None and len(link) > 100:

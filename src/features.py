@@ -19,6 +19,7 @@ itself still returns the ENTSO-E values; production uses res_proxy.production_fe
 from __future__ import annotations
 
 import json
+from typing import cast
 
 import holidays
 import numpy as np
@@ -67,14 +68,14 @@ def _day_start_utc(dday: pd.Series) -> pd.Series:
 def _safe_lag(s: pd.Series, hours: int, day_start: pd.Series) -> pd.Series:
     """s shifted by `hours`, set to NaN if the lagged timestamp is inside day D (DST edge)."""
     lagged = s.shift(hours)
-    src_time = s.index - pd.Timedelta(hours=hours)
+    src_time = cast(pd.DatetimeIndex, s.index) - pd.Timedelta(hours=hours)
     ok = src_time < pd.DatetimeIndex(day_start)
     return lagged.where(ok)
 
 
 def _daily_stat_prev(s: pd.Series, dday: pd.Series, k: int = 1, how: str = "mean") -> pd.Series:
     """Daily statistic of day D-k mapped onto every hour of day D."""
-    daily = s.groupby(dday.values).agg(how)
+    daily = s.groupby(dday.values).agg(how)      # type: ignore[arg-type]  # stubs reject an array; pandas accepts it
     daily.index = pd.DatetimeIndex(daily.index)
     shifted = daily.shift(k, freq="D")  # tz-naive -> calendar-day shift
     return pd.Series(dday.map(shifted).values, index=s.index)
@@ -84,7 +85,7 @@ FEATURE_GROUPS: dict[str, list[str]] = {}
 
 
 def build_features(h: pd.DataFrame) -> pd.DataFrame:
-    idx = h.index
+    idx = cast(pd.DatetimeIndex, h.index)
     dday = delivery_day(idx)
     f = _calendar(idx)
     f["delivery_day"] = dday.values
@@ -102,7 +103,7 @@ def build_features(h: pd.DataFrame) -> pd.DataFrame:
     for how in ("mean", "std", "min", "max"):
         f[f"price_d1_{how}"] = _daily_stat_prev(p, dday, 1, how)
         cols.append(f"price_d1_{how}")
-    daily_mean = p.groupby(dday.values).mean()
+    daily_mean = p.groupby(dday.values).mean()      # type: ignore[arg-type]
     daily_mean.index = pd.DatetimeIndex(daily_mean.index)
     roll7 = daily_mean.rolling(7, min_periods=5).mean().shift(1, freq="D")
     f["price_7d_mean"] = dday.map(roll7).values

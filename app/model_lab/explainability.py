@@ -8,6 +8,29 @@ import streamlit as st
 import theme as T
 
 
+@st.fragment
+def _single_hour(cases: pd.DataFrame) -> None:
+    """One hour's SHAP waterfall with its picker; a fragment, so picking another hour redraws only this chart."""
+    case = st.segmented_control("Explain a single hour", cases["case"].unique().tolist(), default=cases["case"].iloc[0]) \
+        or cases["case"].iloc[0]
+    g = cases[cases.case == case]
+    base = g.base_value.iloc[0]
+    g = g.sort_values("shap", key=abs, ascending=False)
+    with T.card(f"Why the model predicted this · {case} hour",
+                f"{pd.Timestamp(g.timestamp_utc.iloc[0]).tz_convert(T.LOCAL_TZ):%d %b %Y %H:%M} · actual €{g.actual.iloc[0]:.1f} · "
+                f"model base value €{base:.1f}"):
+        fig = go.Figure(go.Waterfall(orientation="h", y=[f"{a} = {b:.1f}" for a, b in zip(g.feature, g.feature_value)][::-1]
+                                     + ["prediction"], x=list(g["shap"][::-1]) + [0],
+                                     measure=["relative"] * len(g) + ["total"], base=base,
+                                     increasing=dict(marker=dict(color=T.UP)), decreasing=dict(marker=dict(color=T.DOWN)),
+                                     totals=dict(marker=dict(color=T.ACCENT)), connector=dict(line=dict(color=T.BORDER, width=1)),
+                                     hovertemplate="%{y}: <b>%{x:+.1f}</b><extra></extra>"))
+        fig.update_layout(hovermode="closest")
+        fig.update_xaxes(title="EUR/MWh", showgrid=True, showspikes=False)
+        fig.update_yaxes(showgrid=False)
+        T.chart(fig, 420, legend=False)
+
+
 def render() -> None:
     imp = T.load_csv("shap_importance.csv")
     sv = T.load_csv("shap_values_sample.csv")
@@ -68,24 +91,7 @@ def render() -> None:
         c1, c2 = st.columns([1.4, 1])
         if cases is not None:
             with c1:
-                case = st.segmented_control("Explain a single hour", cases["case"].unique().tolist(), default=cases["case"].iloc[0]) \
-                    or cases["case"].iloc[0]
-                g = cases[cases.case == case]
-                base = g.base_value.iloc[0]
-                g = g.sort_values("shap", key=abs, ascending=False)
-                with T.card(f"Why the model predicted this · {case} hour",
-                            f"{pd.Timestamp(g.timestamp_utc.iloc[0]).tz_convert(T.LOCAL_TZ):%d %b %Y %H:%M} · actual €{g.actual.iloc[0]:.1f} · "
-                            f"model base value €{base:.1f}"):
-                    fig = go.Figure(go.Waterfall(orientation="h", y=[f"{a} = {b:.1f}" for a, b in zip(g.feature, g.feature_value)][::-1]
-                                                 + ["prediction"], x=list(g["shap"][::-1]) + [0],
-                                                 measure=["relative"] * len(g) + ["total"], base=base,
-                                                 increasing=dict(marker=dict(color=T.UP)), decreasing=dict(marker=dict(color=T.DOWN)),
-                                                 totals=dict(marker=dict(color=T.ACCENT)), connector=dict(line=dict(color=T.BORDER, width=1)),
-                                                 hovertemplate="%{y}: <b>%{x:+.1f}</b><extra></extra>"))
-                    fig.update_layout(hovermode="closest")
-                    fig.update_xaxes(title="EUR/MWh", showgrid=True, showspikes=False)
-                    fig.update_yaxes(showgrid=False)
-                    T.chart(fig, 420, legend=False)
+                _single_hour(cases)
         pdp = T.load_csv("pdp_residual_load.csv")
         if pdp is not None:
             with c2:

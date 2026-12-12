@@ -26,16 +26,21 @@ if p is None:
     T.missing("Back-test predictions")
     st.stop()
 
-with T.controls("Battery configuration"):
+# J19: the five settings form one change, applied with one button, so moving a slider never starts a 30-second solve on its own
+with T.controls("Battery configuration"), st.form("battery_config", border=False):
     c1, c2, c3, c4, c5 = st.columns(5)
     power = c1.slider("Power (MW)", 0.5, 10.0, 1.0, 0.5)
     dur = c2.select_slider("Duration (hours)", [1, 2, 3, 4], value=2)
     eff = c3.slider("Round-trip efficiency", 0.70, 0.98, 0.90, 0.01, format="%.2f")
     deg = c4.slider("Degradation (EUR/MWh)", 0.0, 20.0, 0.0, 1.0,
-                    help="Wear cost charged on every MWh cycled; the schedule is optimised net of it. A new value needs about 30 s to simulate.")
+                    help="Wear cost charged on every MWh cycled; the schedule is optimised net of it.")
     fee = c5.slider("Grid fee (EUR/MWh charged)", 0.0, 30.0, 0.0, 1.0,
                     help="Network tariff paid on every MWh drawn from the grid. Storage tariffs in Bulgaria depend on the connection "
                          "contract, so the default is 0; set your own to see its effect. The schedule is optimised net of it.")
+    b1, b2 = st.columns([1, 5], vertical_alignment="center")
+    b1.form_submit_button("Apply", type="primary")
+    b2.caption("Nothing changes until you apply. A new duration, efficiency, degradation or grid fee re-optimises every day "
+               "of the back-test (about 30 s the first time; settings seen before are instant).")
 
 strategies = {"perfect_foresight": "actual"}
 for m in ("production", "lightgbm"):                       # the model in production first; LightGBM = the previous single model
@@ -149,6 +154,24 @@ if _ls:
                        f"The {_gap:.0f}-point gap matches the live record: the forecast misses the daily shape and level more often than in the back-test. "
                        if _gap > 10 else "That is in line with the back-test. ")
                    + f"With {_ls['days']} days this is an early reading, not a verdict.", "insight" if _gap <= 10 else "warning")
+    # H3: where the live value was lost, day by day (perfect foresight minus the forecast's schedule, both settled at the real prices)
+    _u["lost_eur"] = (_u["perfect_eur"] - _u["forecast_eur"]).clip(lower=0)
+    if _u["lost_eur"].sum() > 0:
+        with T.card("What was lost, day by day", "Perfect-foresight revenue minus the forecast schedule's, EUR per MW · the darker bars "
+                    "are the three costliest days"):
+            _top = _u.nlargest(3, "lost_eur")
+            fig = go.Figure(go.Bar(x=_u["delivery_day"], y=_u["lost_eur"],
+                                   marker_color=[T.ACCENT if d in set(_top["delivery_day"]) else T.NEUTRAL for d in _u["delivery_day"]],
+                                   customdata=_u[["forecast_eur", "perfect_eur"]].to_numpy(),
+                                   hovertemplate="%{x|%d %b}: lost <b>€%{y:,.0f}</b> (forecast €%{customdata[0]:,.0f} of "
+                                                 "€%{customdata[1]:,.0f})<extra></extra>"))
+            fig.update_yaxes(title="EUR / MW", tickprefix="€", rangemode="tozero")
+            T.chart(fig, 260, legend=False)
+        _share = 100 * _top["lost_eur"].sum() / _u["lost_eur"].sum()
+        _days = ", ".join(f"{d:%d %b} (€{v:,.0f})" for d, v in zip(_top["delivery_day"], _top["lost_eur"]))
+        T.takeaway(f"The three costliest days were {_days}: <b>{_share:.0f}%</b> of everything lost on {len(_u)} live days. "
+                   "Compare them with the Forecast page's live record to see whether the level or the daily shape was missed.",
+                   "insight")
 
 # --- 15-minute trading (src/experiments/battery_quarter.py) ---------------------------------------------------------
 bq, bqc = T.load_csv("battery_quarter.csv"), T.load_json("battery_quarter_choice.json")
@@ -419,39 +442,43 @@ if rv is not None and rm is not None:
                f"{rv.set_index('product').loc['FCR (symmetric)', 'contracted_mw']:.0f} MW and aFRR-up about {rv.set_index('product').loc['aFRR up', 'contracted_mw']:.0f} MW "
                "are contracted, so one battery is a large share and a small fleet saturates them (the price-taker assumption fails). "
                "Only the capacity payment is counted; activation, state-of-charge management and prequalification are ignored.", "warning")
-    with T.controls("Reserve assumption"):
-        haircut = st.slider("Share of the year actually awarded and available (%)", 5, 100, 30, 5,
-                            help="Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.")
-    c1, c2 = st.columns([1.5, 1])
-    prices = [c for c in rm.columns if c.endswith(" price")]
-    cols_ = {"FCR (symmetric) price": T.ACCENT, "aFRR up price": T.RED, "aFRR down price": T.BLUE, "mFRR up price": T.VIOLET}
-    with c1, T.card("Contracted reserve capacity price", "Monthly average, EUR per MW per hour",
-                    T.legend_html([(c.replace(" price", ""), cols_.get(c, T.MUTED)) for c in prices])):
-        fig = go.Figure()
-        for c in prices:
-            fig.add_trace(go.Scatter(x=rm["month"], y=rm[c], name=c.replace(" price", ""), line=dict(color=cols_.get(c, T.MUTED), width=2, shape="hv"),
-                                     hovertemplate=c.replace(" price", "") + " <b>€%{y:.1f}</b><extra></extra>"))
-        fig.update_yaxes(title="EUR / MW / h")
-        T.chart(fig, 320, legend=False)
-    with c2:
-        rv2 = rv.set_index("product")
-        eur = rv2["capacity_eur_per_mw_year_100pct"] * haircut / 100
-        with T.card("Reserve vs day-ahead arbitrage", f"EUR per MW-year at {haircut}% awarded · latest 12 months of prices"):
-            fig = go.Figure(go.Bar(x=list(eur.index) + ["Day-ahead arbitrage"], y=list(eur.values) + [float(rv2["arbitrage_eur_per_mw_year"].iloc[0])],
-                                   marker=dict(color=[T.AQUA] * len(eur) + [T.ACCENT], cornerradius=4),
-                                   text=[f"€{v / 1000:,.0f}k" for v in list(eur.values) + [float(rv2['arbitrage_eur_per_mw_year'].iloc[0])]],
-                                   textposition="outside", textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
-                                   hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))
-            fig.update_layout(hovermode="closest")
-            fig.update_yaxes(title="EUR / MW-year", range=[0, max(eur.max(), rv2["arbitrage_eur_per_mw_year"].iloc[0]) * 1.2])
-            fig.update_xaxes(showspikes=False)
-            T.chart(fig, 250, legend=False)
-    depth = rv.set_index("product")
-    T.table(depth[["price_eur_mw_h", "contracted_mw", "fleet_mw_that_would_be_10pct_of_market"]].rename(columns={
-        "price_eur_mw_h": "Price (€/MW/h, 12-mo avg)", "contracted_mw": "Contracted (MW)",
-        "fleet_mw_that_would_be_10pct_of_market": "Fleet = 10 % of market (MW)"}).rename_axis("Product"),
-        fmt={"Price (€/MW/h, 12-mo avg)": "{:.1f}", "Contracted (MW)": "{:.0f}", "Fleet = 10 % of market (MW)": "{:.1f}"},
-        bars={"Contracted (MW)": T.AQUA})
+    @st.fragment                                               # moving the slider redraws this section, not the page
+    def _reserve(rv: pd.DataFrame, rm: pd.DataFrame) -> None:
+        with T.controls("Reserve assumption"):
+            haircut = st.slider("Share of the year actually awarded and available (%)", 5, 100, 30, 5,
+                                help="Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.")
+        c1, c2 = st.columns([1.5, 1])
+        prices = [c for c in rm.columns if c.endswith(" price")]
+        cols_ = {"FCR (symmetric) price": T.ACCENT, "aFRR up price": T.RED, "aFRR down price": T.BLUE, "mFRR up price": T.VIOLET}
+        with c1, T.card("Contracted reserve capacity price", "Monthly average, EUR per MW per hour",
+                        T.legend_html([(c.replace(" price", ""), cols_.get(c, T.MUTED)) for c in prices])):
+            fig = go.Figure()
+            for c in prices:
+                fig.add_trace(go.Scatter(x=rm["month"], y=rm[c], name=c.replace(" price", ""), line=dict(color=cols_.get(c, T.MUTED), width=2, shape="hv"),
+                                         hovertemplate=c.replace(" price", "") + " <b>€%{y:.1f}</b><extra></extra>"))
+            fig.update_yaxes(title="EUR / MW / h")
+            T.chart(fig, 320, legend=False)
+        with c2:
+            rv2 = rv.set_index("product")
+            eur = rv2["capacity_eur_per_mw_year_100pct"] * haircut / 100
+            with T.card("Reserve vs day-ahead arbitrage", f"EUR per MW-year at {haircut}% awarded · latest 12 months of prices"):
+                fig = go.Figure(go.Bar(x=list(eur.index) + ["Day-ahead arbitrage"], y=list(eur.values) + [float(rv2["arbitrage_eur_per_mw_year"].iloc[0])],
+                                       marker=dict(color=[T.AQUA] * len(eur) + [T.ACCENT], cornerradius=4),
+                                       text=[f"€{v / 1000:,.0f}k" for v in list(eur.values) + [float(rv2['arbitrage_eur_per_mw_year'].iloc[0])]],
+                                       textposition="outside", textfont=dict(family=T.MONO, size=11, color=T.TEXT_2),
+                                       hovertemplate="%{x}: <b>€%{y:,.0f}</b> / MW-yr<extra></extra>"))
+                fig.update_layout(hovermode="closest")
+                fig.update_yaxes(title="EUR / MW-year", range=[0, max(eur.max(), rv2["arbitrage_eur_per_mw_year"].iloc[0]) * 1.2])
+                fig.update_xaxes(showspikes=False)
+                T.chart(fig, 250, legend=False)
+        depth = rv.set_index("product")
+        T.table(depth[["price_eur_mw_h", "contracted_mw", "fleet_mw_that_would_be_10pct_of_market"]].rename(columns={
+            "price_eur_mw_h": "Price (€/MW/h, 12-mo avg)", "contracted_mw": "Contracted (MW)",
+            "fleet_mw_that_would_be_10pct_of_market": "Fleet = 10 % of market (MW)"}).rename_axis("Product"),
+            fmt={"Price (€/MW/h, 12-mo avg)": "{:.1f}", "Contracted (MW)": "{:.0f}", "Fleet = 10 % of market (MW)": "{:.1f}"},
+            bars={"Contracted (MW)": T.AQUA})
+
+    _reserve(rv, rm)
 
 with st.expander("Assumptions and limitations"):
     st.markdown("""

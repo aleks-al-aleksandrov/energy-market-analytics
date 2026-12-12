@@ -8,11 +8,12 @@ name: next-day-forecast
 on:
   schedule:
     # Backups for the external trigger. A run before ENTSO-E's load forecast for D is out (before about 08:50 UTC) publishes
-    # nothing and waits (src/predict_next_day.py), so no early schedule is kept; from the last chance (08:30 UTC in winter)
+    # nothing and waits (src/predict_next_day.py), so no early schedule is kept; from the last chance (09:30 Brussels time)
     # a run publishes whatever it has. The guard job stops every run after the first that published a live forecast.
-    # Off the hour on purpose: runs scheduled at :00 are the ones GitHub delays most.
+    # Off the hour on purpose: runs scheduled at :00 are the ones GitHub delays most. Cron is UTC, so in summer these start
+    # an hour later in Brussels (10:53 and 11:13 CEST); tests/test_schedule.py checks both still finish by 11:30.
     - cron: "53 8 * * *"
-    - cron: "23 9 * * *"
+    - cron: "13 9 * * *"
     - cron: "0 3 * * 1"     # Mondays: full retrain (expanding window)
   workflow_dispatch:
     inputs:
@@ -52,6 +53,7 @@ jobs:
     permissions:
       contents: write    # publish the forecast commit and the pipeline-state release assets
       issues: write      # morning brief, live alarm and failure issues
+      actions: write     # start a retrain run when the models are more than a week old (src/model_age.py)
     # skip when tomorrow's live forecast is already out, except for the Monday retrain and forced or retraining manual runs
     if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || inputs.force || inputs.retrain
     runs-on: ubuntu-latest
@@ -60,22 +62,25 @@ jobs:
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
       HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}     # optional dead man's switch (docs/ops/quality.md); unset = no ping
+      UV_VERSION: "0.13.13"                                # the installer, the same as ci.yml (tests/test_toolchain.py)
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.ref }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.12"
-          cache: pip
+          python-version: "3.12"                           # .python-version (tests/test_toolchain.py)
       - name: Git identity for the bot's commits
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
       - name: Install dependencies
         run: |
-          # exact versions from requirements-lock.txt (the set the project was tested with); Windows-only pins are ignored on Linux
-          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt
+          # exact versions from requirements-lock.txt (the set the project was tested with); Windows-only pins are ignored on Linux.
+          # uv, the same command CI's pipeline-deps job checks: about 20 s, against 1 min 45 s with pip (Dec 2026). If uv fails,
+          # pip installs the same pinned set, so an installer problem costs time, never the forecast.
+          pinned=(--extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -c requirements-lock.txt)
+          pip install "uv==$UV_VERSION" && uv pip install --system --index-strategy unsafe-best-match "${pinned[@]}" || pip install "${pinned[@]}"
       # Two separate caches, each saved right after its stage, so a timeout in the long retrain never loses the download.
       - name: Restore raw data
         id: cache_data
@@ -166,6 +171,17 @@ jobs:
           if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
           bash scripts/push_with_retry.sh
+      # A6: when the Monday schedule did not run, the models age past a week; ask for a retrain run now. After publishing on
+      # purpose: a retrain takes far longer than the time left before the deadline, so it never delays a forecast.
+      - name: Start a retrain run when the models are more than 7 days old (src/model_age.py)
+        if: steps.forecast.outputs.waiting != 'true' && steps.retrain.conclusion != 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python -m src.model_age; then
+            gh workflow run next_day_forecast.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f retrain=true
+          fi
       - name: Save models cache (models changed during the forecast, e.g. a declared upgrade or a shadow refit)
         if: steps.forecast.outputs.models_changed == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -180,31 +196,12 @@ jobs:
           tar -czf "$RUNNER_TEMP/models.tar.gz" models
           gh release view pipeline-state --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||             gh release create pipeline-state --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false               --title "Pipeline state (raw data + models)"               --notes "Written by the daily forecast workflow and restored when GitHub has evicted the Actions cache. Not a software release."
           gh release upload pipeline-state "$RUNNER_TEMP/data.tar.gz" "$RUNNER_TEMP/models.tar.gz" --repo "$GITHUB_REPOSITORY" --clobber
-      - name: Open an issue when the live alarm says re-test (once; src/live_alarm.py)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          status=$(python -c "import json;print(json.load(open('reports/live_alarm.json'))['status'])" 2>/dev/null || echo none)
-          if [ "$status" = "retest" ]; then
-            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Live alarm in:title" --json number -q length)
-            if [ "$open" = "0" ]; then
-              reason=$(python -c "import json;print(json.load(open('reports/live_alarm.json'))['reason'])")
-              gh issue create --repo "$GITHUB_REPOSITORY" --title "Live alarm: re-test needed"                 --body "The pre-set live alarm (src/live_alarm.py) says re-test: $reason. See reports/live_alarm.json. A re-test follows the usual route: a rule fixed in advance, decided on the walk-forward CV months."
-            fi
-          fi
-      - name: Open an issue when the reliability target is missed (once; src/slo.py)
+      - name: Open or close the ops issues (live alarm, reliability target, "No live forecast"; src/ops_issues.py)
+        # each opens once while its condition holds and closes itself, with a comment, once it clears
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          status=$(python -c "import json;print(json.load(open('reports/slo.json'))['status'])" 2>/dev/null || echo none)
-          if [ "$status" = "missed" ]; then
-            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Reliability target in:title" --json number -q length)
-            if [ "$open" = "0" ]; then
-              summary=$(python -c "import json;d=json.load(open('reports/slo.json'));print(f\"{d['met']} of {d['days']} days on time; missed: {', '.join(d['missed_days'])}\")")
-              gh issue create --repo "$GITHUB_REPOSITORY" --title "Reliability target missed (98 % on time, rolling 30 days)"                 --body "Live forecasts complete by 11:30 Brussels on D-1: $summary. See reports/slo.json and reports/run_log.csv. Close this issue once the cause is fixed; the next miss opens a new one."
-            fi
-          fi
+        run: python -m src.ops_issues daily --apply
       - name: Morning brief (comment on the "Daily brief" issue; Telegram when its secrets exist; never blocks the forecast)
         continue-on-error: true
         env:
@@ -212,6 +209,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           OWNER: ${{ github.repository_owner }}
+          ALERT_PRICE_ABOVE: ${{ vars.ALERT_PRICE_ABOVE }}     # H1: optional price levels for the alerts (src/alerts.py)
+          ALERT_PRICE_BELOW: ${{ vars.ALERT_PRICE_BELOW }}
         run: |
           python -m src.morning_brief
           day=$(head -1 reports/morning_brief.md | sed -n 's/^<!-- brief:\(.*\) -->$/\1/p')

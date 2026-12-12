@@ -17,6 +17,7 @@ import logging
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
 from src import config as C
 
@@ -73,7 +74,7 @@ TARGET_MISS = 1 - LEVEL               # each side of the band should be exceeded
 ALPHA_RANGE = (0.005, 0.5)
 
 
-def centre_band(q10: np.ndarray, q90: np.ndarray, forecast: np.ndarray, q50: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
+def centre_band(q10: ArrayLike, q90: ArrayLike, forecast: ArrayLike, q50: ArrayLike | None) -> tuple[np.ndarray, np.ndarray]:
     """Move the raw quantile band by (forecast - q50) so it sits around the forecast; unchanged without q50.
     Adopted on CV months in docs/experiments/2026-12-band-recentre.md (`shift_q50`)."""
     if q50 is None:
@@ -236,7 +237,7 @@ def main() -> None:
     # window chosen on CV only: coverage closest to 80 %
     cv = comp[(comp.split == "cv") & comp.variant.str.startswith("conformal")].copy()
     cv["gap"] = (cv["coverage"] - 0.8).abs()
-    best = cv.loc[cv["gap"].idxmin(), "variant"].replace("conformal ", "")
+    best = str(cv.loc[cv["gap"].idxmin(), "variant"]).replace("conformal ", "")     # type: ignore[index]
     window = None if best == "expanding" else int(best.rstrip("d"))
     log.info("chosen window (CV only): %s", best)
     # RULE (fixed in src/experiments/phase1_experiment.py before looking): the adaptive band replaces the fixed window if its CV coverage

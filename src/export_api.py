@@ -27,7 +27,9 @@ def main() -> None:
             continue
         (out / f"{name}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         index[name] = f"{name}.json"
-    (out / "index.json").write_text(json.dumps({"version": S.API_VERSION, "payloads": index}, indent=2), encoding="utf-8")
+    schemas = {f.name.removesuffix(".schema.json"): f"schema/{f.name}" for f in sorted((out / "schema").glob("*.schema.json"))}
+    (out / "index.json").write_text(json.dumps({"version": S.API_VERSION, "payloads": index, "schemas": schemas,
+                                                "docs": "docs/data-feed.md"}, indent=2), encoding="utf-8")
     log.info("wrote %d payloads to %s", len(index), out)
 
 

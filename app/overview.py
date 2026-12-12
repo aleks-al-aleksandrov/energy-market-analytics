@@ -51,16 +51,15 @@ with top:
              [f"{lo:%b %Y} – {hi:%b %Y}", f"{len(px_):,} hours", "15-min MTU since Oct 2025 → hourly mean"],
              headline=(f"Over {rng[0]:%d %b %Y} – {rng[1]:%d %b %Y} the average price was <b>€{p.mean():.0f}/MWh</b>"
                        + (f", <b>{ch:+.0f}%</b> versus the {n_days} days before" if ch is not None else "")
-                       + f". The cheapest hour was <b>€{p.min():.0f}</b> ({p.idxmin():%d %b}); <b>{100 * neg.mean():.1f}%</b> of hours were negative."))
+                       + f". The cheapest hour was <b>{T.fmt_eur(p.min(), 0)}</b> ({p.idxmin():%d %b}); <b>{100 * neg.mean():.1f}%</b> of hours were negative."))
 
-S.tomorrow_hero(top)
 
 daily = p.resample("D").mean()
 dstd = p.groupby(p.index.date).std()
 spark_n = min(len(daily), 120)
 k = st.columns(6)
-T.kpi(k[0], "Average price", T.fmt_eur(p.mean()), "EUR/MWh · base load", accent=True, spark=daily.tail(spark_n),
-      delta=T.delta_chip(ch), help="Mean of all hourly prices in the selected period; the chip compares with the previous period of equal length.")
+T.kpi(k[0], "Average price", T.fmt_eur(p.mean(), 0), "EUR/MWh · base load", accent=True, spark=daily.tail(spark_n),
+      delta=T.delta_chip(ch, digits=0), help="Mean of all hourly prices in the selected period; the chip compares with the previous period of equal length.")
 T.kpi(k[1], "Peak hour", T.fmt_eur(p.max(), 0), f"{p.idxmax():%d %b %Y, %H:%M}", spark=p.resample("D").max().tail(spark_n), spark_color=T.UP,
       delta=T.delta_chip(pct(p.max(), prev_p.max()) if len(prev_p) else None))
 T.kpi(k[2], "Lowest hour", T.fmt_eur(p.min(), 0), f"{p.idxmin():%d %b %Y, %H:%M}", spark=p.resample("D").min().tail(spark_n), spark_color=T.DOWN)
@@ -136,7 +135,7 @@ with c2, T.card(f"A typical day: cheapest at {hour_stats[0.5].idxmin()}:00 (€{
         fig.add_trace(go.Scatter(x=pm.index, y=pm, name="previous period", line=dict(color=T.NEUTRAL, width=1.5), hovertemplate="previous <b>%{y:.0f}</b><extra></extra>"))
     fig.add_trace(go.Scatter(x=hour_stats.index, y=hour_stats[0.5], name="median", line=dict(color=T.ACCENT, width=2.4, shape="spline"),
                              hovertemplate="median <b>%{y:.0f}</b><extra></extra>"))
-    fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+    T.hour_axis(fig, "x", range=[-0.3, 23.3])
     fig.update_yaxes(title="EUR/MWh")
     T.chart(fig, 330, legend=False)
 
@@ -162,7 +161,7 @@ if len(_mh) >= 6:
                         frames=_frames)
         _lo, _hi = float(np.nanmin(_mh.to_numpy())), float(np.nanmax(_mh.to_numpy()))
         fig.update_yaxes(title="EUR/MWh", range=[min(_lo - 10, 0), _hi + 15])
-        fig.update_xaxes(title="hour (local)", dtick=3, range=[-0.3, 23.3])
+        T.hour_axis(fig, "x", range=[-0.3, 23.3])
         fig.add_annotation(x=0.99, y=1.0, xref="paper", yref="paper", xanchor="right", yanchor="top", showarrow=False,
                            text=f"<b>{_mh.index[-1]}</b>  gap €{_depth.iloc[-1]:.0f}", font=dict(size=14, color=T.TEXT))
         fig.update_layout(hovermode="x unified",
@@ -232,6 +231,9 @@ T.takeaway(f"The yearly average moved from <b>€{yr['Average'].iloc[0]:.0f}</b>
 T.table(yr.drop(columns="Hours"), fmt={"Average": "{:.1f}", "Std dev": "{:.1f}", "Min": "{:.1f}", "Max": "{:.1f}", "Negative hours": "{:.0f}"},
         bars={"Average": T.ACCENT, "Negative hours": T.DOWN})
 T.download(yr, "yearly-price-summary", key="dl_year")
+
+# Tomorrow comes after the history (J14): the page's job is the market so far; the Trader Brief is tomorrow's home.
+S.tomorrow_hero(st.container())
 
 T.next_steps([("views/0_Trader_Brief.py", "Trader brief", "Tomorrow's forecast and what to do about it."),
               ("views/1_Price_Drivers.py", "Price drivers", "Why prices move: solar, residual load, gas."),

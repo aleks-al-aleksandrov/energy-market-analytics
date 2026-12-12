@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 
@@ -62,6 +63,45 @@ def live_record(track: pd.DataFrame | None, excluded: set[str], forecast_log: pd
         out["mae_naive_w1"] = w("mae_naive_w1")
     out.update(band_record(u))
     return out
+
+
+# D2, written on 10 Dec 2026 before the split was computed on any live day (the thresholds are round numbers, not tuned):
+# a delivery day's type is the change of its average price against the day before.
+DAY_TYPES = (("falling", -np.inf, -0.10), ("calm", -0.10, 0.10), ("rising", 0.10, 0.30), ("surge", 0.30, np.inf))
+DAY_TYPE_RULE = ("Day type = change of the day's average price against the day before: falling below −10%, calm within ±10%, "
+                 "rising +10% to +30%, surge above +30% (fixed on 10 Dec 2026 before it was computed on live days).")
+
+
+def day_types(daily_price: pd.Series) -> pd.Series:
+    """Type of each day ('falling', 'calm', 'rising', 'surge') from a series of daily average prices indexed by day."""
+    s = daily_price.sort_index()
+    prev = s.shift(1)
+    ok = prev.index.to_series().diff().dt.days.eq(1) & prev.abs().gt(1)       # the day before exists and is not near zero
+    ch = ((s - prev) / prev.abs()).where(ok)
+    out = pd.Series(pd.NA, index=s.index, dtype="object")
+    for name, lo, hi in DAY_TYPES:
+        out[(ch > lo) & (ch <= hi)] = name
+    return out
+
+
+def live_by_day_type(u: pd.DataFrame, daily_price: pd.Series) -> pd.DataFrame:
+    """The live record split by day type: days, hour-weighted MAE of the model and the naive, skill and bias per type.
+
+    `u` is live_record()['frame'] (included days only); `daily_price` the daily average BG price, which must reach one day
+    before the first live day."""
+    t = day_types(daily_price)
+    d = u.copy()
+    d["type"] = pd.to_datetime(d["delivery_day"]).map(t)
+    rows = []
+    for name, _lo, _hi in DAY_TYPES:
+        g = d[d["type"] == name]
+        if not len(g):
+            continue
+        h = g["hours"].astype(float)
+        mae, naive = (float((g[c].astype(float) * h).sum() / h.sum()) for c in ("mae_model", "mae_naive"))
+        rows.append(dict(type=name, days=len(g), mae=mae, mae_naive=naive, skill=1 - mae / naive if naive else float("nan"),
+                         bias=float((g["bias"].astype(float) * h).sum() / h.sum()) if "bias" in g else float("nan")))
+    return pd.DataFrame(rows)
 
 
 def band_record(u: pd.DataFrame) -> dict[str, Any]:

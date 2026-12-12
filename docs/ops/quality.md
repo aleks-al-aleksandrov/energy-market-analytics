@@ -7,10 +7,13 @@ What changed for the person who runs this project, and the few steps only the ow
 
 1. **Watchdog in the external scheduler.** In cron-job.org (the same account that triggers the forecast,
    [external-trigger.md](external-trigger.md)), add a job that calls the `workflow_dispatch` API of `watchdog.yml` at
-   **09:40 UTC** every day, with the same token setup as the forecast trigger. The workflow's own cron (09:45 UTC) is the
-   backup. If tomorrow has no complete live forecast by then, it opens an issue "No live forecast for YYYY-MM-DD yet".
-   09:40 UTC comes after both forecast triggers (08:40 and 09:10 UTC) and is 10:40 CET in winter, 80 minutes before the 12:00
-   gate closure. In summer (11:40 CEST) that leaves only 20 minutes: move it earlier when the clocks change.
+   **10:40 Brussels time** (job time zone `Europe/Brussels`) every day, with the same token setup as the forecast trigger.
+   The workflow's own cron (09:45 UTC: 10:45 CET, 11:45 CEST) is the backup. If tomorrow has no complete live forecast by
+   then, it opens an issue "No live forecast for YYYY-MM-DD yet", and it closes that issue once the forecast exists. It checks
+   only from 10:30 to 12:00 Brussels time, so a backup run that GitHub starts hours late stays quiet (on 7 Dec 2026 one ran
+   just after midnight and opened a false alarm). 10:40 comes after both forecast triggers (09:40 and 10:10) and 80 minutes
+   before the 12:00 gate closure, all year. A job created earlier at 09:40 UTC: switch it to Brussels time before 28 March
+   2027 (in UTC, summer would leave it 20 minutes).
 2. **Optional dead man's switch.** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
    2 hours). Store its ping URL as the repository secret `HEALTHCHECK_URL`. The daily run pings it on success and calls
    `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub runs nothing at all.
@@ -35,23 +38,7 @@ failure issue quotes it.
 
 ## When something goes wrong
 
-* **Backup forecast published** (`model_used = naive` in the forecast, a warning on the dashboard, a line in the morning
-  brief). The model bundle was missing, refused by its checksum, incompatible, or its inputs failed the quality gates. The
-  manifest's `load models` or `source quality gates` step says which. Model problems publish the backup at once, because a
-  retry would not fix them. Data problems wait for a later scheduled run until the last chance (gate closure minus 150 min).
-* **`IntegrityError` on a model file.** Its hash is not in `reports/state_checksums.json`. On the runner, this means the
-  restored cache or release does not match what git recorded. A retrain fixes it (dispatch with `retrain`). Locally, run
-  `git pull` then `python -m src.sync_state`, or trust a file you made yourself: `python -m src.registry --trust <path>`.
-* **A run that published nothing** (manifest fact `waiting`, step output `waiting=true`). It ran before the last chance and
-  ENTSO-E's load forecast for tomorrow was not out yet, so it left the day to a later run. Normal for the Monday 03:00 UTC
-  retrain and any trigger before about 08:50 UTC. Publish at once anyway: dispatch with `force`.
-  A run after gate closure (12:00 CET) forecasts the day after tomorrow, the next auction, so it also waits: GitHub
-  sometimes starts the Monday retrain hours late (7 Dec 2026: 12:58 UTC), and a late run never replaces the forecast that
-  was published before the auction.
-* **"Reliability target missed" issue.** `reports/slo.json` lists the missed days. Close the issue once the cause is fixed.
-  The next miss opens a new one.
-* **A retrain on a schema change.** `src/registry.py` declares upgrades (schema 1 to 2 refits the spike model without class
-  weights). A bundle newer than the code is refused. Deploy the matching code, or retrain.
+See the runbook: [runbook.md](runbook.md) (situations, what each input's absence does, the clock-change checklist).
 
 ## Working locally
 

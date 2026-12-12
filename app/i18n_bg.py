@@ -51,10 +51,11 @@ BG: dict[str, str] = {
     'hourly': 'почасова',
     '15-minute': '15-минутна',
     'In production: an adaptive ensemble of four models': 'В употреба: адаптивна комбинация от четири модела',
-    "LightGBM, Ridge, a level-adjusted LightGBM and LEAR, blended by each one's error over the last 14 days. It replaced the single model because it passed the rule fixed in advance on the walk-forward months.": 'LightGBM, Ridge, LightGBM с корекция на ниво и LEAR, комбинирани според грешката на всеки през последните 14 дни. Комбинацията замени единичния модел, защото премина предварително зададеното правило върху месеците с придвижване напред.',
+    "Question: what forecasts tomorrow, and how good is it? LightGBM, Ridge, a level-adjusted LightGBM and LEAR, blended by each one's error over the last 14 days. It replaced the single model because it passed the rule fixed in advance on the walk-forward months.": 'Въпрос: какво прогнозира утрешния ден и колко е добро? LightGBM, Ridge, LightGBM с корекция на ниво и LEAR, комбинирани според грешката на всеки през последните 14 дни. Комбинацията замени единичния модел, защото премина предварително зададеното правило върху месеците с придвижване напред.',
     'The ensemble cut the walk-forward error from €{} to €{}. Aug–Oct 2026 is shown for information only: those months were inspected while the ensemble was built, so the clean test from here on is the live track record.': 'Комбинацията намали грешката при придвижване напред от €{0} на €{1}. Август–октомври 2026 е показан само за информация: тези месеци са разглеждани при изграждането на комбинацията, затова чистият тест оттук нататък са резултатите на живо.',
     'Every single model, on its own': 'Всеки модел поотделно',
-    'The earlier comparison of individual models, each refitted monthly.': 'По-ранното сравнение на отделните модели, всеки преобучаван месечно.',
+    "Question: which model is best alone? Each refitted monthly, without the blend. These are the ensemble's ingredients, so the winner here is not the model in production; the ensemble above beats each of them.":
+        'Въпрос: кой модел е най-добър сам по себе си? Всеки е преобучаван месечно, без смесване. Това са съставките на комбинацията, затова победителят тук не е моделът в употреба; комбинацията по-горе е по-добра от всеки от тях.',
     'Adaptive ensemble of four (in production)': 'Адаптивна комбинация от четири (в употреба)',
     'LEAR (per-hour lasso)': 'LEAR (lasso по часове)',
     'LightGBM on asinh prices, weekly refit': 'LightGBM върху asinh цени, седмично преобучение',
@@ -85,6 +86,7 @@ BG: dict[str, str] = {
     '10–90 % band': 'Диапазон 10–90 %',
     'Average bias': 'Средно отклонение',
     'Daily spread': 'Дневен спред',
+    'Generated {} Sofia time': 'Генерирано {0} софийско време',
     'Generated {}': 'Генерирано {0}',
     'Trader Brief': 'Търговски бриф',
     'What happens': 'Какво се случва',
@@ -92,7 +94,6 @@ BG: dict[str, str] = {
     'BG price level': 'Ценово ниво на BG',
     'Forecast detail': 'Детайли за прогнозата',
     '{} low → {} high': '{0} минимум → {1} максимум',
-    'Live days scored': 'Оценени дни на живо',
     'Peak block 08–20': 'Пиков блок 08–20',
     'Battery simulation': 'Симулация на батерия',
     'Spike risk by hour': 'Риск от скок по часове',
@@ -107,8 +108,7 @@ BG: dict[str, str] = {
     'dow = {}': 'ден от седмицата = {0}',               # SHAP waterfall label of the weekday feature
     'Trader brief · delivery {}': 'Търговски бриф · доставка {0}',
     '10–90 % band is {} EUR wide': 'Диапазонът 10–90 % е {0} EUR широк',
-    'Back-test MAE, last 30 days': 'MAE на бектеста, последните 30 дни',
-    'Gate closure 12:00 CET on D-1': 'Затваряне на пазара 12:00 CET на D-1',
+    'Gate closure 12:00 CET (13:00 Sofia time) on D-1': 'Затваряне на пазара 12:00 CET (13:00 софийско време) на D-1',
     'Playbook for common situations': 'Наръчник за често срещани ситуации',
     'hours within €1 · 12-month {}%': 'часове в рамките на €1 · 12 месеца {0}%',
     'forecasts made before gate closure': 'прогнози, направени преди затварянето на пазара',
@@ -121,7 +121,6 @@ BG: dict[str, str] = {
     'Every model that was tried, with significance tests.': 'Всеки опитан модел, с тестове за значимост.',
     '%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>': '%{x} · <b>%{y:.1f}%</b> (%{customdata})<extra></extra>',
     'Tomorrow: a €{} intraday spread, {} to cycle a battery': 'Утре: вътрешнодневен спред от €{0}, {1} за цикъл на батерия',
-    'Recent performance of this model on days it had not seen': 'Скорошни резултати на този модел върху дни, които не е виждал',
     'What the schedule earns and the Monte Carlo revenue range.': 'Какво печели графикът и диапазонът на приходите по Монте Карло.',
     'What the 2023–2026 data say, and what a trader or analyst can do about it': 'Какво показват данните за 2023–2026 и какво може да направи търговец или анализатор',
     'Probability that the price exceeds recent level + the training-P95 excess · thresholds: 10 % medium, 30 % high': 'Вероятност цената да надхвърли скорошното ниво + превишението от P95 при обучението · прагове: 10 % средно, 30 % високо',
@@ -191,7 +190,6 @@ BG: dict[str, str] = {
     'TTF <b>€%{y:.1f}</b><extra></extra>': 'TTF <b>€%{y:.1f}</b><extra></extra>',
     'BG power <b>€%{y:.1f}</b><extra></extra>': 'Ток в BG <b>€%{y:.1f}</b><extra></extra>',
     'Spreads and market coupling with neighbours.': 'Спредове и обвързване на пазарите със съседите.',
-    'Gas is up {}% and power {}% since January 2023': 'Газът е нагоре с {0}%, а токът с {1}% от януари 2023',
     '{} runs {} MW more in the dearest hours; {} {} MW': '{0} работи с {1} MW повече в най-скъпите часове; {2} {3} MW',
     'The dearest hour of the year is {}:00 in {} (€{})': 'Най-скъпият час на годината е {0}:00 през {1} (€{2})',
     'Monthly power and gas prices move together (r = {})': 'Месечните цени на тока и газа се движат заедно (r = {0})',
@@ -344,7 +342,6 @@ BG: dict[str, str] = {
     'published <b>%{y:.1f}</b><extra></extra>': 'публикувана <b>%{y:.1f}</b><extra></extra>',
     'Up to four models keep the chart readable.': 'До четири модела държат графиката четлива.',
     'spike prob. <b>%{y:.0f}%</b><extra></extra>': 'вер. за скок <b>%{y:.0f}%</b><extra></extra>',
-    'Final holdout: the Aug–Oct 2026 price surge': 'Краен тестов период: ценовият скок от авг.–окт. 2026',
     'Pick any window from the walk-forward back-test': 'Изберете произволен прозорец от бектеста с придвижване напред',
     'band %{y:.0f} – %{customdata:.0f}<extra></extra>': 'диапазон %{y:.0f} – %{customdata:.0f}<extra></extra>',
     '%{x}:00 · <b>%{y:+.1f}</b> EUR/MWh<extra></extra>': '%{x}:00 · <b>%{y:+.1f}</b> EUR/MWh<extra></extra>',
@@ -479,7 +476,7 @@ BG: dict[str, str] = {
     'Precision': 'Прецизност',
     'Threshold': 'Праг',
     'precision': 'прецизност',
-    'Best model': 'Най-добър модел',
+    'Best single model': 'Най-добър единичен модел',
     'Level-adj.': 'С корекция на ниво',
     'Monitoring': 'Мониторинг',
     'cost units': 'парични единици',
@@ -654,7 +651,6 @@ BG: dict[str, str] = {
     'Monte Carlo risk': 'Риск по Монте Карло',
     'Monthly & design': 'Месечно и дизайн',
     'Discount rate (%)': 'Дисконтов процент (%)',
-    'Ensemble forecast': 'Прогноза на ансамбъла',
     'LightGBM forecast': 'Прогноза на LightGBM',
     'Naive (yesterday)': 'Наивна (вчера)',
     'One day in detail': 'Един ден в детайли',
@@ -726,7 +722,6 @@ BG: dict[str, str] = {
     'How the battery is dispatched, and what each schedule earns': 'Как се диспечира батерията и какво печели всеки график',
     'A scenario year earns €{}k–€{}k per MW (5th–95th percentile)': 'Една сценарийна година носи €{0}k–€{1}k на MW (5-и–95-и персентил)',
     'Forecasting recovers {}% of the gap between naive and perfect': 'Прогнозирането възстановява {0}% от разликата между наивния и перфектния резултат',
-    'Perfect foresight (outline) vs the LightGBM schedule (filled)': 'Перфектна прогноза (контур) срещу графика на LightGBM (запълнено)',
     'Perfect-foresight revenue (k€ / MW-yr) by duration and efficiency': 'Приход при перфектна прогноза (k€ / MW-год.) по продължителност и ефективност',
     'On average the battery charges around {}:00 and sells around {}:00': 'Средно батерията се зарежда около {0}:00 и продава около {1}:00',
     '{} simulated years of 365 days · {}-day blocks so bad regimes persist': '{0} симулирани години по 365 дни · {1}-дневни блокове, за да се запазват лошите режими',
@@ -736,12 +731,10 @@ BG: dict[str, str] = {
     'Net revenue per MW-year for the 1 MW / 2 h / 90 % base case by wear cost per MWh': 'Нетен приход на MW-година за базовия случай 1 MW / 2 ч / 90 % според цената на износване на MWh',
     'Realised daily revenue sat inside the simulated P10–P90 range on {}% of back-test days': 'Реализираният дневен приход е бил в симулирания диапазон P10–P90 в {0}% от дните на бектеста',
     'Stay idle if the expected daily profit is below a threshold · chosen on CV months only': 'Стой бездеен, ако очакваната дневна печалба е под прага · избрано само по CV месеците',
-    'Mean LightGBM-schedule dispatch per MW by month and hour · blue = buying, red = selling': 'Средно диспечиране по графика на LightGBM на MW по месец и час · синьо = купува, червено = продава',
     'What wear costs, whether a confidence filter helps, and what the revenue means as a project': 'Какво струва износването, помага ли филтърът по увереност и какво означава приходът като проект',
     'ENTSO-E contracted reserve prices for Bulgaria — a different revenue stream, with big caveats': 'Договорени резервни цени на ENTSO-E за България — друг източник на приход, със сериозни уговорки',
     "Each day's range uses only errors known before that day · last {} days shown · {} days tested": 'Диапазонът за всеки ден използва само грешки, известни преди този ден · показани последните {0} дни · тествани {1} дни',
     'Capacity payment only accrues for the hours the battery is awarded and available. 100 % is the theoretical maximum.': 'Плащането за капацитет се начислява само за часовете, в които батерията е присъдена и налична. 100 % е теоретичният максимум.',
-    'Wear cost charged on every MWh cycled; the schedule is optimised net of it. A new value needs about 30 s to simulate.': 'Цената на износване се начислява за всеки цикъл MWh; графикът е оптимизиран нетно спрямо нея. Нова стойност изисква около 30 с за симулация.',
     'How much could the forecast-driven schedule earn, and how far can the range be trusted? Fixed 1 MW / 2 MWh / 90 %, no degradation': 'Колко може да печели графикът, воден от прогнозата, и доколко може да се вярва на диапазона? Фиксирано 1 MW / 2 MWh / 90 %, без деградация',
     'A {} MW / {} MWh battery earns <b>€{}k per MW-year</b> on the LightGBM schedule, <b>{}%</b> of the perfect-foresight value; the naive rule gets {}%.': 'Батерия {0} MW / {1} MWh печели <b>€{2}k на MW-година</b> по графика на LightGBM, <b>{3}%</b> от стойността при перфектна прогноза; наивното правило постига {4}%.',
     'A {} MW / {} MWh battery at {} efficiency earns <b>€{}/MW-yr</b> with perfect foresight. The LightGBM schedule captures <b>{}%</b>, the naive rule <b>{}%</b>: the forecast is worth <b>€{} per MW-year</b>.': 'Батерия {0} MW / {1} MWh с ефективност {2} печели <b>€{3}/MW-год.</b> при перфектна прогноза. Графикът на LightGBM улавя <b>{4}%</b>, наивното правило <b>{5}%</b>: прогнозата струва <b>€{6} на MW-година</b>.',
@@ -772,8 +765,6 @@ BG: dict[str, str] = {
     'Lock in my plan': 'Заключи плана',
     'Same day last week': 'Същият ден миналата седмица',
     'same day last week': 'същият ден миналата седмица',
-    'Discharge: sell in 2 hours': 'Разреждане: продавам в 2 часа',
-    'Charge: buy 1 MW in 2 hours': 'Зареждане: купувам 1 MW в 2 часа',
     'Hourly prices in EUR/MWh · local time': 'Часови цени в EUR/MWh · местно време',
     "Tomorrow's real schedule and its range.": 'Реалният утрешен график и диапазонът му.',
     'Your scores stay in this browser session': 'Резултатите ви остават в тази сесия на браузъра',
@@ -786,9 +777,7 @@ BG: dict[str, str] = {
     'Share of the perfect-foresight revenue captured over the days you played': 'Дял от приходите при перфектна прогноза, постигнат през изиграните от вас дни',
     'Can you out-schedule a forecasting model? Pick the hours, lock in your plan and find out.': 'Можете ли да планирате по-добре от прогнозен модел? Изберете часовете, заключете плана си и вижте.',
     'Look at the two reference days, decide when the battery should buy and sell, then lock in': 'Вижте двата референтни дни, решете кога батерията да купува и продава, после заключете',
-    'Tap the hours. The battery starts empty and ends empty; all charging must come before all selling.': 'Докоснете часовете. Батерията започва празна и свършва празна; цялото зареждане трябва да е преди цялата продажба.',
     'Your first round starts above. The scoreboard compares you with the model over every day you play, so the comparison is always like for like.': 'Първият ви рунд започва горе. Таблото ви сравнява с модела по всеки изигран от вас ден, така че сравнението е винаги като за като.',
-    "Schedule a 1 MW / 2 MWh battery for a day from the back-test. You see yesterday's and last week's prices, as the baseline forecasters do. Pick two charge hours and two discharge hours, then the real prices are revealed and your plan is settled against LightGBM, the naive forecaster and perfect foresight.": 'Планирайте батерия 1 MW / 2 MWh за ден от бектеста. Виждате цените от вчера и от миналата седмица, както базовите прогнозисти. Изберете два часа за зареждане и два за разреждане, после се разкриват реалните цени и планът ви се отчита спрямо LightGBM, наивния прогнозист и перфектната прогноза.',
     "The model's schedule is the optimiser run on its forecast and settled at actual prices, the same way the battery study does it. Your plan is limited to two charge and two discharge hours at full power, which is simpler than the optimiser's freedom to split hours, so the model has a small structural advantage. Perfect foresight is a ceiling, not something any forecaster can reach.": 'Графикът на модела е оптимизаторът, пуснат върху неговата прогноза и отчетен по реалните цени, по същия начин като в изследването на батерията. Вашият план е ограничен до два часа зареждане и два часа разреждане с пълна мощност, което е по-просто от свободата на оптимизатора да дели часовете, така че моделът има малко структурно предимство. Перфектната прогноза е таван, а не нещо, до което някой прогнозист може да стигне.',
     'Max': 'Макс',
     'Min': 'Мин',
@@ -917,7 +906,6 @@ BG: dict[str, str] = {
     'Headline': 'Накратко',
     'On this page': 'На тази страница',
     'Chart': 'Графика',
-    'Day-ahead analytics': 'Анализ за ден напред',
     'Every chart has a <b>Table view</b> and CSV download.': 'Всяка графика има <b>табличен изглед</b> и сваляне в CSV.',
     'data table': 'таблица с данни',
     'up': 'нагоре',
@@ -928,7 +916,6 @@ BG: dict[str, str] = {
     'day average': 'средна за деня',
     'Forecast price by hour, EUR/MWh': 'Прогнозна цена по час, EUR/MWh',
     'is not available yet.': 'още не е налично.',
-    'Run <code>python -m src.run_all --plus</code> to generate the reports.': 'Изпълнете <code>python -m src.run_all --plus</code>, за да се генерират отчетите.',
     'No data loaded': 'Няма заредени данни',
     'FCR (symmetric)': 'FCR (симетричен)',
     'aFRR down': 'aFRR надолу',
@@ -1000,8 +987,6 @@ BG: dict[str, str] = {
     'on the same days': 'в същите дни',
     'Ten days is a small sample: one volatile day can swing these shares by many points. Play more rounds before drawing conclusions.': 'Десет дни са малка извадка: един волатилен ден може да раздвижи тези дялове с много пункта. Изиграйте повече рундове, преди да правите изводи.',
     'Reset my score': 'Нулирай резултата ми',
-    'Pick exactly two charge hours and two discharge hours, or leave both empty to sit this day out.': 'Изберете точно два часа за зареждане и два за разреждане, или оставете и двете празни, за да пропуснете този ден.',
-    'Charge hours must all come before the discharge hours.': 'Часовете за зареждане трябва да са всички преди часовете за разреждане.',
     'your charge': 'вашето зареждане',
     'your discharge': 'вашето разреждане',
     'The highest spike risk is <b>{}%</b> at <b>{}</b> (a spike means a price above about €{}/MWh).': 'Най-високият риск от скок е <b>{0}%</b> в <b>{1}</b> (скок означава цена над около €{2}/MWh).',
@@ -1028,7 +1013,6 @@ BG: dict[str, str] = {
     'summer': 'лятото',
     'autumn': 'есента',
     'winter': 'зимата',
-    'last 12 months': 'последните 12 месеца',
     'last 30 days': 'последните 30 дни',
     'm/s': 'м/с',
     'Price history & neighbours': 'Ценова история и съседи',
@@ -1049,7 +1033,6 @@ BG: dict[str, str] = {
     'threshold %{x}: <b>€%{y:,.0f}</b> · %{customdata} days traded<extra>holdout</extra>': 'праг %{x}: <b>€%{y:,.0f}</b> · %{customdata} дни с търговия<extra>тестов период</extra>',
     'About / Method': 'За проекта / Метод',
     'Your plan: charge {}, discharge {}.': 'Вашият план: зареждане {0}, разреждане {1}.',
-    'LightGBM chose to charge {} and discharge {}; with hindsight the best schedule charges {} and discharges {}.': 'LightGBM избра да зарежда {0} и да разрежда {1}; със знанието постфактум най-добрият график зарежда {2} и разрежда {3}.',
     '<b>{}</b>  gap €{}': '<b>{0}</b>  разлика €{1}',
     'Animated: one frame per month': 'Анимация: един кадър на месец',
     'Median of all months': 'Медиана на всички месеци',
@@ -1074,7 +1057,6 @@ BG: dict[str, str] = {
     'A few things that make the dashboard easier to use': 'Няколко неща, които улесняват работата с таблото',
     'Collect': 'Събиране',
     'Does knowing the weather better improve the forecast?': 'Подобрява ли по-доброто познаване на времето прогнозата?',
-    'Eight pages, from the market itself to what the forecasts are worth': 'Осем страници — от самия пазар до стойността на прогнозите',
     'Every chart has a table': 'Всяка графика има таблица',
     'Every model tried, with significance tests, SHAP and drift.': 'Всеки опитан модел, със значимост, SHAP и дрейф.',
     'Explore the market': 'Разгледай пазара',
@@ -1108,7 +1090,6 @@ BG: dict[str, str] = {
     'What you will find here': 'Какво ще намерите тук',
     'Why prices move: solar, residual load, gas and carbon.': 'Защо цените се движат: слънце, остатъчно натоварване, газ и въглерод.',
     'expected average price on {}': 'очаквана средна цена на {0}',
-    'forecast error vs the naive baseline (validation months)': 'грешка на прогнозата спрямо наивната база (валидационни месеци)',
     'per MW-year for a battery guided by the forecast ({}% of perfect)': 'на MW-година за батерия, водена от прогнозата ({0}% от перфектното)',
     'Bulgarian day-ahead power market': 'Български пазар на ток за ден напред',
     'Data through': 'Данни до',
@@ -1152,7 +1133,6 @@ BG.setdefault('Level + shape model', 'Модел ниво + форма')
 
 # --- December 2026: weekly baseline, calibration slices, band experiment, model history, grid fee, "How to read this" ---------------
 for _k, _v in {
-    'Days tracked': 'Проследени дни',
     'live forecasts only': 'само прогнози на живо',
     'Live MAE': 'MAE на живо',
     'Mean bias': 'Средно отклонение',
@@ -1160,7 +1140,6 @@ for _k, _v in {
     'Daily error: model vs naive': 'Дневна грешка: модел срещу наивна',
     'Mean absolute error per delivery day': 'Средна абсолютна грешка за всеки ден на доставка',
     'Vs same weekday last week': 'Срещу същия ден миналата седмица',
-    'baseline error, EUR/MWh': 'грешка на базовото правило, EUR/MWh',
     'Naive · same weekday last week': 'Наивна · същия ден миналата седмица',
     'target 80 % · adaptive band since {}: {}%': 'цел 80 % · адаптивен диапазон от {0}: {1}%',
     'Grid fee (EUR/MWh charged)': 'Мрежова такса (EUR/MWh заредени)',
@@ -1567,8 +1546,6 @@ for _k, _v in {
         'Текущият модел, <b>адаптивен ансамбъл от четири</b>, греши средно с <b>€{0}/MWh</b> за 25 месеца с придвижване напред: <b>{1}%</b> по-малко от наивната прогноза (95% CI от {2}% до {3}%). За авг.–окт. 2026 (разглеждани, само за информация): €{4}, с {5}% по-малко.',
     'The model in production, an <b>adaptive ensemble of four</b>, misses by <b>€{}/MWh</b> on 25 walk-forward months: <b>{}%</b> less than the naive baseline (95% CI {}% to {}%)':
         'Текущият модел, <b>адаптивен ансамбъл от четири</b>, греши средно с <b>€{0}/MWh</b> за 25 месеца с придвижване напред: <b>{1}%</b> по-малко от наивната прогноза (95% CI от {2}% до {3}%)',
-    '✓ better': '✓ по-добър',
-    '✗ worse': '✗ по-лош',
     'not significant': 'незначимо',
     'baseline': 'база',
     'adopted: gamma {}': 'прието: gamma {0}',
@@ -1696,8 +1673,6 @@ for _k, _v in {                                       # Trader Brief: rule-based
     'Band is moderate (±{}%).': 'Диапазонът е умерен (±{0}%).',
     'The point forecast is usable for sizing; keep normal risk limits.': 'Точковата прогноза е използваема за определяне на обема; запазете нормалните лимити на риска.',
     'Spike watch': 'Наблюдение за скокове',
-    'Hours at 10 % spike probability or more: none.': 'Часове с вероятност за скок 10 % или повече: няма.',
-    'Hours at 10 % spike probability or more: {}.': 'Часове с вероятност за скок 10 % или повече: {0}.',
     'Spike = price more than the P95 excess ({}).': 'Скок = цена над превишението P95 ({0}).',
     'Cheapest hour': 'Най-евтин час',
     'Cheapest forecast hour is {} at €{}.': 'Най-евтиният прогнозен час е {0} при €{1}.',
@@ -1713,8 +1688,8 @@ for _k, _v in {
         'През избрания период BG се клирира на същата цена като <b>{0}</b> в <b>{1}%</b> от часовете, но само в <b>{2}%</b> с {3}. Обвързването с Румъния е <b>с {4} процентни пункта под</b> средното за цялата история.',
     'In the selected period BG cleared at the same price as <b>{}</b> in <b>{}%</b> of hours but only <b>{}%</b> with {}. Coupling with Romania is <b>{} percentage points above</b> its full-history average.':
         'През избрания период BG се клирира на същата цена като <b>{0}</b> в <b>{1}%</b> от часовете, но само в <b>{2}%</b> с {3}. Обвързването с Румъния е <b>с {4} процентни пункта над</b> средното за цялата история.',
-    'Generated {} · model trained until {} · <code>python -m src.predict_next_day</code>':
-        'Генерирано {0} · моделът е обучен до {1} · <code>python -m src.predict_next_day</code>',
+    'Generated {} Sofia time · model trained until {} · <code>python -m src.predict_next_day</code>':
+        'Генерирано {0} софийско време · моделът е обучен до {1} · <code>python -m src.predict_next_day</code>',
     'not adopted': 'не е прието',
     'daily only (Brent + carbon)': 'само дневни (Brent + въглерод)',
 }.items():
@@ -1937,3 +1912,131 @@ BG.update({
     "Interval score (EUR/MWh)": "Оценка на интервала (EUR/MWh)",
 })
 BG['/MWh · {}'] = BG.pop('/MWh · {}')     # generic: tried after the specific '/MWh · {} (...)' captions
+BG.update({                                           # Home hero: the live record first, the back-test next to it
+    'smaller error than the naive baseline, live over {} days (95% interval {} to {}; back-test {}%)':
+        'по-малка грешка от наивната прогноза, на живо за {0} дни (95% интервал от {1} до {2}; при обратния тест {3}%)',
+    'smaller error than the naive baseline, live over {} days (back-test {}%)':
+        'по-малка грешка от наивната прогноза, на живо за {0} дни (при обратния тест {1}%)',
+    'larger error than the naive baseline, live over {} days (95% interval {} to {}; back-test {}%)':
+        'по-голяма грешка от наивната прогноза, на живо за {0} дни (95% интервал от {1} до {2}; при обратния тест {3}%)',
+    'larger error than the naive baseline, live over {} days (back-test {}%)':
+        'по-голяма грешка от наивната прогноза, на живо за {0} дни (при обратния тест {1}%)',
+    'of the best possible battery revenue, live over {} days (back-test {}%)':
+        'от най-добрия възможен приход на батерията, на живо за {0} дни (при обратния тест {1}%)',
+})
+BG.update({                                           # Forecast, back-test explorer: the window's real period (J1-J3)
+    'Final holdout · {} – {}': 'Краен тестов период · {0} – {1}',
+    'Walk-forward CV · {} – {}': 'Кръстосана проверка напред във времето · {0} – {1}',
+    'Final holdout · {} – {} · no back-test values here for {}': 'Краен тестов период · {0} – {1} · няма стойности от обратния тест тук за {2}',
+    'Walk-forward CV · {} – {} · no back-test values here for {}': 'Кръстосана проверка напред във времето · {0} – {1} · няма стойности от обратния тест тук за {2}',
+    'No back-test hours in this window': 'Няма часове от обратния тест в този прозорец',
+    '10–90 % band (conformal-calibrated quantiles)': '10–90 % диапазон (конформно калибрирани квантили)',
+    'no back-test values in this window': 'няма стойности от обратния тест в този прозорец',
+})
+for _k in ('Final holdout · {} – {}', 'Walk-forward CV · {} – {}'):   # generic: tried after the '... · no back-test values here for {}' forms
+    BG[_k] = BG.pop(_k)
+BG.update({                                           # Beat the Model: CET hours on chart and buttons, the ensemble as opponent (J4, J5)
+    "Hourly prices in EUR/MWh · hours in CET, the market's clock (Sofia is one hour ahead)":
+        'Почасови цени в EUR/MWh · часове по CET, часовника на пазара (София е с един час напред)',
+    'The ensemble': 'Комбинацията',
+    "Schedule a 1 MW / 2 MWh battery for a day from the back-test. You see yesterday's and last week's prices, as the baseline forecasters do. Pick two charge hours and two discharge hours, then the real prices are revealed and your plan is settled against the model in production (an ensemble of four), the naive forecaster and perfect foresight.":
+        'Планирайте батерия 1 MW / 2 MWh за ден от бектеста. Виждате цените от вчера и от миналата седмица, както базовите прогнозисти. Изберете два часа за зареждане и два за разреждане, после се разкриват реалните цени и планът ви се отчита спрямо модела в работа (комбинация от четири модела), наивния прогнозист и перфектната прогноза.',
+    'After 1 round you capture <b>{}%</b> of the perfect-foresight revenue; the ensemble captures <b>{}%</b> on the same days.':
+        'След 1 рунд улавяте <b>{0}%</b> от приходите при перфектна прогноза; комбинацията улавя <b>{1}%</b> в същите дни.',
+    'After {} rounds you capture <b>{}%</b> of the perfect-foresight revenue; the ensemble captures <b>{}%</b> on the same days.':
+        'След {0} рунда улавяте <b>{1}%</b> от приходите при перфектна прогноза; комбинацията улавя <b>{2}%</b> в същите дни.',
+    'The model chose to charge {} and discharge {}; with hindsight the best schedule charges {} and discharges {}.':
+        'Моделът избра да зарежда {0} и да разрежда {1}; със знанието постфактум най-добрият график зарежда {2} и разрежда {3}.',
+})
+BG.update({                                           # theme-wide: confidence banner (J13), chips (J9), empty states (J11), hours (J7)
+    '<b>Low confidence.</b> The live check says re-test: the 10–90% band held {} of hours lately (target 80%). Read the forecast as a rough guide and the band as too narrow.':
+        '<b>Ниска увереност.</b> Проверката на живо казва „нов тест“: диапазонът 10–90% е обхванал {0} от часовете напоследък (цел 80%). Четете прогнозата като груб ориентир, а диапазона като твърде тесен.',
+    '<b>Use with care.</b> The live check says watch: the 10–90% band held {} of hours lately (target 80%).':
+        '<b>Използвайте внимателно.</b> Проверката на живо казва „наблюдение“: диапазонът 10–90% е обхванал {0} от часовете напоследък (цел 80%).',
+    'better': 'по-добре',
+    'worse': 'по-зле',
+    'It appears after the next daily run of the pipeline.': 'Ще се появи след следващото ежедневно изпълнение.',
+    'Hours are Sofia time; 17–18 is the hour from 17:00 to 18:00.': 'Часовете са по софийско време; 17–18 е часът от 17:00 до 18:00.',
+    'expected average price on {}, 80% band €{}–{}': 'очаквана средна цена за {0}, 80% диапазон €{1}–{2}',
+    'expected average price on {}, 80% band €{}–{} · low confidence (live check: re-test)':
+        'очаквана средна цена за {0}, 80% диапазон €{1}–{2} · ниска увереност (проверка на живо: нов тест)',
+    'expected average price on {}, 80% band €{}–{} · use with care (live check: watch)':
+        'очаквана средна цена за {0}, 80% диапазон €{1}–{2} · внимателно (проверка на живо: наблюдение)',
+})
+for _k in ('expected average price on {}, 80% band €{}–{}',):   # generic form tried after the longer ones
+    BG[_k] = BG.pop(_k)
+BG.update({                                           # one way to write an hour (J7)
+    'hour (Sofia time)': 'час (софийско време)',
+    "The cheapest three hours are <b>{}</b>, averaging <b>€{}/MWh</b>, {}% below the day's average of €{}. If you can shift a washing machine, an EV charge or a heat pump, this is the window.":
+        'Най-евтините три часа са <b>{0}</b>, със средна <b>€{1}/MWh</b>, {2}% под дневната средна от €{3}. Ако можете да преместите пералня, зареждане на електромобил или термопомпа, това е прозорецът.',
+    "The dearest three hours are <b>{}</b>, averaging <b>€{}/MWh</b>, {}% above the day's average of €{}. Avoid flexible loads then.":
+        'Най-скъпите три часа са <b>{0}</b>, със средна <b>€{1}/MWh</b>, {2}% над дневната средна от €{3}. Тогава избягвайте гъвкавите товари.',
+})
+BG.update({
+    'The dearest hour of the year is {} in {} (€{})': 'Най-скъпият час на годината е {0} през {1} (€{2})',
+    "Hourly prices in EUR/MWh · {}": 'Почасови цени в EUR/MWh · {0}',
+})
+BG.update({                                           # plain headline on Price Drivers (J10, J12); no commands on user pages (J11)
+    'a weak': 'слаба', 'a moderate': 'умерена', 'a fairly strong': 'доста силна', 'a strong': 'силна',
+    'Spearman rank correlation {}': 'Рангова корелация на Спирман {0}',
+    "Price rises with residual load, <abbr title='{}'>{} link</abbr>. The solar midday trough is deepest in {} (€{}), <b>€{}</b> below that season's evening peak (€{}).":
+        "Цената расте с остатъчния товар — <abbr title='{0}'>{1} връзка</abbr>. Слънчевият обеден спад е най-дълбок през {2} (€{3}), с <b>€{4}</b> под вечерния връх за сезона (€{5}).",
+    'winter': 'зимата', 'spring': 'пролетта', 'summer': 'лятото', 'autumn': 'есента',
+    'Average hourly profile': 'Среден часови профил',
+    'Generated {} Sofia time · model trained until {}': 'Генерирано {0} софийско време · моделът е обучен до {1}',
+    "<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>The live track record is still empty.</b><br><span>Every forecast of the daily run is logged ({} hours so far). Only runs made before 12:00 CET on the day before delivery count as live, which the daily GitHub Action does automatically. Scores appear here once the published prices for those days are available.</span></div></div>":
+        "<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>Проследяването на живо все още е празно.</b><br><span>Всяка прогноза от ежедневното изпълнение се записва ({0} часа досега). Като живи се броят само изпълненията преди 12:00 CET в деня преди доставката, което ежедневният GitHub Action прави автоматично. Оценките се появяват тук, когато се публикуват цените за тези дни.</span></div></div>",
+})
+BG.update({'The cheapest hour was <b>{}</b> ({}); <b>{}%</b> of hours were negative.': 'Най-евтиният час беше <b>{0}</b> ({1}); <b>{2}%</b> от часовете бяха с отрицателна цена.'})
+BG.update({                                           # Trader Brief spike watch as ranges (J15)
+    'Spike probability: highest {}; 10% or more in {}.': 'Вероятност за скок: най-висока {0}; 10% или повече в {1}.',
+    'Spike probability: no hour reaches 10%.': 'Вероятност за скок: нито един час не достига 10%.',
+})
+BG.update({                                           # Grid & carbon: why the newest day is older (J18), hour labels (J7)
+    'Hour (Sofia time)': 'Час (софийско време)',
+    'Generation data runs to {} Sofia time: ENTSO-E publishes actual generation a few days after the day, so the newest day here is older than the newest price.':
+        'Данните за производството са до {0} софийско време: ENTSO-E публикува реалното производство няколко дни след деня, затова най-новият ден тук е по-стар от най-новата цена.',
+    '{}, {} Sofia time': '{0}, {1} софийско време',
+})
+BG.update({'On {}, {}, power cost <b>€{}/MWh</b> and each kWh made in Bulgaria emitted about <b>{} g CO₂</b>; <b>{}%</b> came from carbon-free sources. Over the last year the average was {} g.':
+           'На {0}, {1}, токът струваше <b>€{2}/MWh</b>, а всеки kWh, произведен в България, е отделил около <b>{3} g CO₂</b>; <b>{4}%</b> е дошъл от безвъглеродни източници. Средното за последната година е {5} g.'})
+BG.update({                                           # Forecast: the live record by day type (D2)
+    'By day type: the model does worst on {} days ({}% vs naive over {} days)': 'По тип ден: моделът се справя най-зле в {0} дни ({1}% спрямо наивния за {2} дни)',
+    'falling': 'падащи', 'calm': 'спокойни', 'rising': 'растящи', 'surge': 'скок',
+    "Day type = change of the day's average price against the day before: falling below −10%, calm within ±10%, rising +10% to +30%, surge above +30% (fixed on 10 Dec 2026 before it was computed on live days).":
+        'Тип ден = промяна на средната цена за деня спрямо предходния ден: падащ под −10%, спокоен в рамките на ±10%, растящ от +10% до +30%, скок над +30% (определено на 10 дек 2026, преди да е изчислено върху дни на живо).',
+    'Few days per type: read the split as a pointer to where the errors come from, not as a verdict.':
+        'Малко дни на тип: четете разделянето като указание откъде идват грешките, а не като присъда.',
+    'Bias = actual − forecast: negative means the forecast was too high.': 'Отклонение = реална − прогнозна цена: отрицателно означава, че прогнозата е била твърде висока.',
+    'Day type': 'Тип ден', 'Days': 'Дни', 'MAE model': 'MAE модел', 'MAE naive': 'MAE наивен', 'Skill vs naive': 'Умение спрямо наивния', 'Bias': 'Отклонение',
+})
+BG.update({"band score €{} worse than the naive band's €{}": 'оценката на диапазона €{0} е по-лоша от тази на наивния диапазон €{1}'})
+BG.update({                                           # Model Lab: Model Confidence Set (C7)
+    'Best set (MCS 90%)': 'Най-добър набор (MCS 90%)', 'in the set': 'в набора', 'out': 'извън',
+    '<b>Model Confidence Set:</b> on daily errors, {} of {} models cannot be told apart from the best at the 90% level ({}). The pairwise tests above compare each model with the naive; this one asks which models could be the best.':
+        '<b>Набор на увереност за модели:</b> по дневните грешки {0} от {1} модела не могат да бъдат разграничени от най-добрия при ниво 90% ({2}). Тестовете по двойки по-горе сравняват всеки модел с наивния; този пита кои модели биха могли да са най-добрите.',
+})
+BG.update({                                           # Battery: settings applied together (J19)
+    'Apply': 'Приложи',
+    'Wear cost charged on every MWh cycled; the schedule is optimised net of it.':
+        'Цена на износването за всеки цикличен MWh; графикът се оптимизира след приспадането ѝ.',
+    'Nothing changes until you apply. A new duration, efficiency, degradation or grid fee re-optimises every day of the back-test (about 30 s the first time; settings seen before are instant).':
+        'Нищо не се променя, докато не приложите. Нова продължителност, ефективност, износване или мрежова такса оптимизира отново всеки ден от обратния тест (около 30 s първия път; вече виждани настройки са мигновени).',
+})
+BG.update({                                           # Beat the Model: two-hour blocks on two sliders (J20)
+    'Pick a two-hour block to charge and a later one to sell. The battery starts empty and ends empty. {}':
+        'Изберете двучасов блок за зареждане и по-късен за продажба. Батерията започва и завършва празна. {0}',
+    'Sit this day out': 'Пропускам този ден',
+    'Charge: buy 1 MW for two hours': 'Зареждане: купувам 1 MW за два часа',
+    'Sell: two hours, later in the day': 'Продажба: два часа, по-късно през деня',
+    'Selling must start after the charge block ends.': 'Продажбата трябва да започне след края на блока за зареждане.',
+})
+BG.update({                                           # Battery: where the live value was lost (H3)
+    'What was lost, day by day': 'Какво е загубено, ден по ден',
+    "Perfect-foresight revenue minus the forecast schedule's, EUR per MW · the darker bars are the three costliest days":
+        'Приходът при перфектна прогноза минус този по графика на прогнозата, EUR на MW · по-тъмните стълбове са трите най-скъпи дни',
+    "%{x|%d %b}: lost <b>€%{y:,.0f}</b> (forecast €%{customdata[0]:,.0f} of €%{customdata[1]:,.0f})<extra></extra>":
+        '%{x|%d %b}: загуба <b>€%{y:,.0f}</b> (прогноза €%{customdata[0]:,.0f} от €%{customdata[1]:,.0f})<extra></extra>',
+    "The three costliest days were {}: <b>{}%</b> of everything lost on {} live days. Compare them with the Forecast page's live record to see whether the level or the daily shape was missed.":
+        'Трите най-скъпи дни бяха {0}: <b>{1}%</b> от цялата загуба за {2} дни на живо. Сравнете ги с резултатите на живо на страница „Прогноза“, за да видите дали е пропуснато нивото или дневната форма.',
+})

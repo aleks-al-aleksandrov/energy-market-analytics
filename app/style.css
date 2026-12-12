@@ -93,8 +93,8 @@ a { color: var(--link); }
 .kpi .sub { color: var(--text-2); font-size: .875rem; line-height:1.45; }
 .spark { width: 44%; max-width: 130px; height: 36px; flex-shrink:0; }
 .chip { font-size:.8rem; font-weight:600; padding: 2px 8px; border-radius: 999px; white-space:nowrap; display:inline-flex; gap:4px; align-items:center; }
-.chip.up { color: var(--chip-red); background: rgba(230,103,103,.14); }
-.chip.down { color: var(--chip-blue); background: rgba(57,135,229,.16); }
+/* market moves are neutral: the arrow gives the direction, colour is kept for good / bad (pos / neg) */
+.chip.up, .chip.down { color: var(--text-2); background: var(--surface-2); }
 .chip.pos { color: var(--chip-green); background: rgba(12,163,12,.16); }
 .chip.neg { color: var(--chip-red); background: rgba(230,103,103,.14); }
 .chip.flat { color: var(--text-2); background: var(--surface-2); }
@@ -288,6 +288,7 @@ html { scroll-behavior: smooth; }
 .rb-day i.d { background: rgba(var(--accent-rgb), .55); }
 .rb-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: .8rem; color: var(--text-2); }
 .rb-key .k-hi { color: var(--accent-ui); font-weight: 600; }
+.rb-key i { font-style: normal; }
 @keyframes rb-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
 .rb-cell:nth-child(1){--i:0}.rb-cell:nth-child(2){--i:1}.rb-cell:nth-child(3){--i:2}.rb-cell:nth-child(4){--i:3}.rb-cell:nth-child(5){--i:4}.rb-cell:nth-child(6){--i:5}
 .rb-cell:nth-child(7){--i:6}.rb-cell:nth-child(8){--i:7}.rb-cell:nth-child(9){--i:8}.rb-cell:nth-child(10){--i:9}.rb-cell:nth-child(11){--i:10}.rb-cell:nth-child(12){--i:11}
@@ -556,8 +557,8 @@ body { font-feature-settings: "cv11", "ss01", "tnum" 0; }
 .stButton button, [data-testid="stDownloadButton"] button { transition: transform .15s var(--ease), border-color .15s, background .15s, box-shadow .15s; }
 .stButton button:hover, [data-testid="stDownloadButton"] button:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .stButton button:active, [data-testid="stDownloadButton"] button:active { transform: translateY(0) scale(.99); }
-[data-testid="stBaseButton-primary"] { background: linear-gradient(180deg, #F7B23B, #E99410) !important; color: #1A1203 !important; border: 0 !important; font-weight: 700; box-shadow: 0 6px 18px rgba(245,165,36,.28); }
-[data-testid="stBaseButton-primary"]:hover { box-shadow: 0 10px 26px rgba(245,165,36,.38); }
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] { background: linear-gradient(180deg, #F7B23B, #E99410) !important; color: #1A1203 !important; border: 0 !important; font-weight: 700; box-shadow: 0 6px 18px rgba(245,165,36,.28); }
+[data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseButton-primaryFormSubmit"]:hover { box-shadow: 0 10px 26px rgba(245,165,36,.38); }
 [data-testid="stPills"] button, [data-testid="stButtonGroup"] button { transition: background .15s, border-color .15s, color .15s; }
 
 /* the hour ribbon: room to read on laptops, two tidy rows when narrow */
