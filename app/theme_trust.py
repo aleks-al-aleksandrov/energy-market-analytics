@@ -9,8 +9,6 @@ import streamlit as st
 import theme as T
 from i18n import tr
 
-from data import live_record, load_json
-
 
 def model_notice(nd: pd.DataFrame | None) -> None:
     """Say so when the published forecast came from the backup chain (src/fallback.py) instead of the adaptive ensemble."""
@@ -39,7 +37,7 @@ def trust_strip() -> None:
     """Two tiles next to tomorrow's forecast: the pre-set live alarm (src/live_alarm.py) and the last scored live day.
 
     Both read the same files as the live track record, so the numbers match the rest of the dashboard."""
-    al, live = load_json("live_alarm.json") or {}, live_record()
+    al, live = T.load_json("live_alarm.json") or {}, T.live_record()
     status = al.get("status")
     if status not in ("ok", "watch", "retest") and not live:
         return
@@ -73,7 +71,7 @@ def trust_strip() -> None:
 
 def confidence() -> str:
     """'ok', 'watch', 'retest', or '' when the live check has not run yet."""
-    s = (load_json("live_alarm.json") or {}).get("status")
+    s = (T.load_json("live_alarm.json") or {}).get("status")
     return s if s in ("ok", "watch", "retest") else ""
 
 
@@ -81,7 +79,7 @@ def confidence_banner() -> None:
     """One line at the top of every page that shows tomorrow's forecast, when the live check says watch or re-test.
 
     On a good day nothing is shown; the details stay in the trust tiles and the live track record."""
-    al = load_json("live_alarm.json") or {}
+    al = T.load_json("live_alarm.json") or {}
     status = confidence()
     if status not in ("watch", "retest"):
         return
