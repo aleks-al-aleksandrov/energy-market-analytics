@@ -176,15 +176,17 @@ def clock_figure(nd: pd.DataFrame, hi: set[int], hi2: set[int]) -> go.Figure:
     return fig
 
 
-def tomorrow_hero(target) -> None:
-    """The Overview's centrepiece. `target` is the container the header was written into."""
+def tomorrow_hero(target, banner: bool = True) -> None:
+    """Tomorrow as a clock, an hour ribbon and plain questions (on the Forecast page, tomorrow's one home since J21).
+    `target` is the container to write into; banner=False when the page already shows the confidence banner."""
     nd = T.load_csv("forecast_next_day.csv")
     if nd is None or len(nd) != 24:
         return
     day = pd.Timestamp(nd["delivery_day"].iloc[0])
     with target:
         T.section(f"Tomorrow, {day:%A %d %B}", "The published next-day forecast as a clock, an hour ribbon and a few plain questions", anchor="tomorrow")
-        T.confidence_banner()
+        if banner:
+            T.confidence_banner()
         c1, c2 = st.columns([1, 1.15])
         with c2, T.card("Ask the market", "Pick a question: the answer is computed from tomorrow's forecast and lights up the clock and the ribbon"):
             q = st.pills("Question", QUESTIONS, selection_mode="single", default=QUESTIONS[0], key="ask_q", label_visibility="collapsed") or QUESTIONS[0]

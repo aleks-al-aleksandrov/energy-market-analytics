@@ -34,12 +34,16 @@ def test_header_marks_the_current_page():
     assert [t for *_, t in T.NAV].count("Battery Simulation") == 1
 
 
-def test_every_page_is_reachable_from_the_header():
-    """Inline links are a short primary set; the 'All pages' menu must list every page so nothing can be clipped away."""
+def test_every_page_is_in_exactly_one_of_five_sections():
+    """J21: five sections in the header (a bottom bar on phones); every page sits in one, so the section's tab row and the
+    'All pages' menu reach all of them, and every page keeps its own URL."""
     import theme as T
     titles = [t for *_, t in T.NAV]
-    assert T.PRIMARY <= set(titles) and 3 <= len(T.PRIMARY) <= 6      # few enough to fit at laptop widths, in any language
     assert len(titles) == len(set(titles)) == 13
+    assert [name for name, *_ in T.SECTIONS] == ["Today", "Market", "Model", "Battery", "About"]
+    in_sections = [t for *_, pages in T.SECTIONS for t in pages]
+    assert sorted(in_sections) == sorted(titles)                          # each page once, none left out
+    assert T.section_of("Home") == "Today" and T.section_of("Forecast") == "Today" and T.section_of("nope") is None
 
 
 def test_page_link_falls_back_without_width(monkeypatch):

@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-import signature as S
 import streamlit as st
 import theme as T
 
@@ -224,17 +223,14 @@ with c2, T.card(f"Negative prices: {int(monthly['neg'].sum())} hours since 2023,
 
 yr = px_.groupby(px_.index.year).agg(["mean", "std", "min", "max", lambda s: int((s < 0).sum()), "count"])
 yr.columns = ["Average", "Std dev", "Min", "Max", "Negative hours", "Hours"]
-yr.index.name = "Year"
-yr.index = [f"{y}{' (YTD)' if c < 8700 else ''}" for y, c in zip(yr.index, yr["Hours"])]
+yr.index = pd.Index([f"{y}{' (YTD)' if c < 8700 else ''}" for y, c in zip(yr.index, yr["Hours"])], name="Year")   # named: no empty table header
 T.takeaway(f"The yearly average moved from <b>€{yr['Average'].iloc[0]:.0f}</b> to <b>€{yr['Average'].iloc[-1]:.0f}/MWh</b>, while negative-price hours rose "
            f"from <b>{int(yr['Negative hours'].iloc[0])}</b> to <b>{int(yr['Negative hours'].iloc[-1])}</b> a year: more solar makes midday cheaper and evenings relatively dearer.")
 T.table(yr.drop(columns="Hours"), fmt={"Average": "{:.1f}", "Std dev": "{:.1f}", "Min": "{:.1f}", "Max": "{:.1f}", "Negative hours": "{:.0f}"},
         bars={"Average": T.ACCENT, "Negative hours": T.DOWN})
 T.download(yr, "yearly-price-summary", key="dl_year")
 
-# Tomorrow comes after the history (J14): the page's job is the market so far; the Trader Brief is tomorrow's home.
-S.tomorrow_hero(st.container())
-
-T.next_steps([("views/0_Trader_Brief.py", "Trader brief", "Tomorrow's forecast and what to do about it."),
+# The page's job is the market so far; tomorrow's forecast has one home, the Forecast page (J21).
+T.next_steps([("views/3_Forecast.py", "Tomorrow's forecast", "Hour by hour, with the band, spike risk and plain questions."),
               ("views/1_Price_Drivers.py", "Price drivers", "Why prices move: solar, residual load, gas."),
               ("views/2_Cross_Border.py", "Cross-border", "How tightly Bulgaria follows Romania, Greece, Hungary.")])
