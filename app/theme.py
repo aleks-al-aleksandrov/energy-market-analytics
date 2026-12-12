@@ -14,14 +14,11 @@ from __future__ import annotations
 
 import contextlib
 import html
-import os
 import re
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
-import plotly.io as pio
 import streamlit as st
 from i18n import tr
 
@@ -130,167 +127,14 @@ def rgba(hex_color: str, a: float) -> str:
 
 
 # --- Plotly themes (one per mode, chosen per chart) ----------------------------------------------------------------------
-def _build_template(m: str) -> go.layout.Template:
-    p = PALETTES[m]
-    axis = dict(gridcolor=p["GRID"], gridwidth=1, zeroline=False, showline=False, ticks="", tickfont=dict(size=12, color=p["MUTED"]),
-                title=dict(font=dict(size=12, color=p["TEXT_2"]), standoff=8), automargin=True)
-    return go.layout.Template(layout=go.Layout(
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=FONT, color=p["TEXT_2"], size=12),
-        xaxis={**axis, "showgrid": False, "showspikes": True, "spikemode": "across", "spikethickness": 1,
-               "spikecolor": p["MUTED_DIM"], "spikedash": "solid", "spikesnap": "cursor"},
-        yaxis={**axis, "showgrid": True},
-        colorway=[p["YELLOW"], p["BLUE"], p["MAGENTA"], p["GREEN"], p["VIOLET"], p["AQUA"]],
-        legend=dict(bgcolor="rgba(0,0,0,0)", orientation="h", yanchor="bottom", y=1.0, x=0, xanchor="left",
-                    font=dict(size=12, color=p["TEXT_2"]), itemsizing="constant", title=None),
-        margin=dict(l=4, r=8, t=24, b=4),
-        hoverlabel=dict(bgcolor=p["SURFACE_2"], bordercolor=p["BORDER"], font=dict(family=FONT, size=13, color=p["TEXT"])),
-        hovermode="x unified", hoverdistance=40, bargap=0.2, bargroupgap=0.08,
-        coloraxis=dict(colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(size=12, color=p["MUTED"]))),
-    ))
 
 
-for _m in MODES:
-    pio.templates[f"ema_{_m}"] = _build_template(_m)
-pio.templates.default = "plotly_dark+ema_dark"
-del _m
-PLOT_CONFIG = {"displayModeBar": False, "displaylogo": False, "scrollZoom": False, "responsive": True}
-
-
-def template() -> str:
-    m = mode()
-    return f"{'plotly_dark' if m == 'dark' else 'plotly_white'}+ema_{m}"
-
-
-def range_buttons(fig: go.Figure) -> go.Figure:
-    fig.update_xaxes(rangeselector=dict(
-        buttons=[dict(count=1, label="1M", step="month", stepmode="backward"), dict(count=3, label="3M", step="month", stepmode="backward"),
-                 dict(count=1, label="1Y", step="year", stepmode="backward"), dict(step="all", label="All")],
-        bgcolor=P.SURFACE_2, activecolor=rgba(P.ACCENT, 0.5), bordercolor=P.BORDER, borderwidth=1,
-        font=dict(size=12, color=P.TEXT_2), x=1, xanchor="right", y=1.02, yanchor="bottom"))
-    return fig
-
-
-def direct_label(fig: go.Figure, x, y, text: str, color: str, yshift: int = 0, xshift: int = 8) -> None:
-    """End-of-line label: coloured dot (identity) + text in an ink token (text never wears the data colour)."""
-    fig.add_annotation(x=x, y=y, text=f"<span style='color:{color}'>●</span> {html.escape(text)}", showarrow=False,
-                       xanchor="left", xshift=xshift, yshift=yshift, font=dict(size=12, color=P.TEXT_2))
-
-
-def annotate(fig: go.Figure, x, y, text: str, ay: int = -34, ax: int = 0) -> None:
-    """A single labelled event/extreme with a thin leader line (use sparingly: the story, not every point)."""
-    fig.add_annotation(x=x, y=y, text=html.escape(text), showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor=P.MUTED_DIM,
-                       ax=ax, ay=ay, font=dict(size=12, color=P.TEXT), bgcolor=P.SURFACE_2, bordercolor=P.BORDER, borderpad=4)
 
 
 # --- table twin and description for every chart ----------------------------------------------------------------------
-def fig_to_df(fig: go.Figure, max_cells: int = 6000) -> pd.DataFrame | None:
-    """Best-effort tabular equivalent of a figure (the WCAG-clean twin of the chart). None if it has no sensible table."""
-    series, hm = [], None
-    for t in fig.data:
-        typ = t.type
-        name = (getattr(t, "name", None) or "").strip()
-        if typ in ("scatter", "scattergl", "bar", "waterfall") and getattr(t, "x", None) is not None and getattr(t, "y", None) is not None:
-            if not name or getattr(t, "hoverinfo", None) == "skip" or getattr(t, "showlegend", True) is False:
-                continue
-            horizontal = getattr(t, "orientation", None) == "h"
-            cat, val = (t.y, t.x) if horizontal else (t.x, t.y)
-            if cat is None or val is None or len(cat) != len(val):
-                continue
-            s = pd.Series(list(val), index=list(cat), name=name)
-            series.append(s[~s.index.duplicated(keep="first")])
-        elif typ == "heatmap" and hm is None and t.z is not None:
-            z = np.asarray(t.z, dtype=float)
-            if z.size <= max_cells:
-                hm = pd.DataFrame(z, index=[str(v) for v in t.y], columns=[str(v)[:10] for v in t.x])
-        elif typ == "barpolar" and getattr(t, "theta", None) is not None and getattr(t, "r", None) is not None:
-            s_ = pd.Series(list(t.r), index=[str(v) for v in t.theta], name=name or "value")
-            series.append(s_[~s_.index.duplicated(keep="first")])
-        elif typ == "pie" and t.labels is not None:
-            series.append(pd.Series(list(t.values), index=list(t.labels), name=name or "value"))
-    if hm is not None:
-        return hm
-    if not series:
-        return None
-    df = pd.concat(series, axis=1, sort=False)
-    if df.size > max_cells:
-        return None
-    if isinstance(df.index, pd.DatetimeIndex) or (len(df) and isinstance(df.index[0], (pd.Timestamp, np.datetime64))):
-        idx = pd.to_datetime(df.index)
-        df.index = idx.strftime("%Y-%m-%d %H:%M" if (idx.hour != 0).any() else "%Y-%m-%d")
-    return df
 
 
 _CURRENT = {"title": "", "subtitle": "", "n": 0}
-
-
-def _category(v: str) -> str:
-    """A chart category in the viewer's language. Model feature names (price_lag48) and dates stay as they are."""
-    if "_" in v or not any(c.isalpha() for c in v):
-        return v
-    return tr(v)
-
-
-def _localize_fig(fig: go.Figure) -> None:
-    """Translate the words a viewer reads in a figure (axis titles, series names, annotations, hover text)."""
-    from i18n import lang
-    if lang() == "en":
-        return
-    for ax in (fig.layout.xaxis, fig.layout.yaxis):
-        if ax.title and ax.title.text:
-            ax.title.text = tr(ax.title.text)
-    for k in list(fig.layout):
-        if k.startswith(("xaxis", "yaxis")) and fig.layout[k].title and fig.layout[k].title.text:
-            fig.layout[k].title.text = tr(fig.layout[k].title.text)
-    for t in fig.data:
-        if getattr(t, "name", None):
-            t.name = tr(t.name)
-        if getattr(t, "hovertemplate", None):
-            t.hovertemplate = tr(t.hovertemplate)
-        for axis in ("x", "y"):            # category labels (bar and box charts): words are translated, feature names stay
-            vals = getattr(t, axis, None)
-            if vals is not None and len(vals) and all(isinstance(v, str) for v in vals):
-                setattr(t, axis, [_category(v) for v in vals])
-        if t.type == "heatmap" and getattr(t, "colorbar", None) and t.colorbar.title and t.colorbar.title.text:
-            t.colorbar.title.text = tr(t.colorbar.title.text)
-    for a in fig.layout.annotations:
-        if a.text and "<span" not in a.text:
-            a.text = tr(a.text)
-    for um in fig.layout.updatemenus:
-        for b in um.buttons:
-            b.label = tr(b.label)
-
-
-def chart(fig: go.Figure, height: int = 360, legend: bool = True, key: str | None = None, table: bool = True,
-          desc: str = "") -> None:
-    """Render a themed Plotly chart + a screen-reader description + a collapsed table view with CSV download."""
-    _localize_fig(fig)
-    fig.update_layout(height=height, showlegend=legend, template=template(), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                      font=dict(family=FONT, color=P.TEXT_2, size=12))
-    _CURRENT["n"] += 1
-    title, sub = _CURRENT["title"], _CURRENT["subtitle"]
-    label = " ".join(tr(x) for x in (title, sub, desc) if x)
-    if label:
-        st.markdown(f"<div class='sr-only' role='note'>{tr('Chart')}: {html.escape(label)}</div>", unsafe_allow_html=True)
-    st.plotly_chart(fig, config=PLOT_CONFIG, width="stretch", theme=None, key=key or f"chart_{_CURRENT['n']}")
-    if table:
-        df = fig_to_df(fig)
-        if df is not None and len(df):
-            with st.expander("Table view", icon=":material/table:"):   # translated by the i18n hook
-                shown = df.head(120)
-                num = {c: "{:,.2f}" for c in shown.columns if pd.api.types.is_numeric_dtype(shown[c])}
-                shown = shown.copy()
-                shown.columns = [str(c) for c in shown.columns]
-                table_html(shown, num)
-                if len(df) > 120:
-                    st.caption(tr(f"Showing the first 120 of {len(df):,} rows. Download for the full data."))
-                if downloads_allowed():
-                    st.download_button("Download CSV", df.to_csv().encode("utf-8"), file_name=f"{_slug(title or 'chart')}.csv",
-                                       mime="text/csv", key=f"dl_{_CURRENT['n']}", icon=":material/download:")
-
-
-def _slug(s: str) -> str:
-    return "".join(c if c.isalnum() else "-" for c in s.lower()).strip("-")[:48] or "chart"
 
 
 # --- page chrome ---------------------------------------------------------------------------------------------------------
@@ -535,6 +379,12 @@ def next_steps(items: list[tuple[str, str, str]], title: str = "Where next") -> 
 _card_n = 0
 
 
+def _bump_card() -> None:
+    """Advance the counter that keys every card, filter bar and trust strip."""
+    global _card_n
+    _card_n += 1
+
+
 @contextlib.contextmanager
 def card(title: str = "", subtitle: str = "", right: str = "", help: str = ""):
     """Bordered surface. Title should state the finding or the question; subtitle says how to read it. `help` adds an (i) tip."""
@@ -630,109 +480,6 @@ def data_gap_notice(nd: pd.DataFrame | None) -> None:
              "Treat this forecast with extra caution.", "warning")
 
 
-def legend_html(items: list[tuple[str, str]], kind: str = "line") -> str:
-    return "".join(f"<span class='lg'><i class='{kind}' style='background:{c}'></i>{html.escape(tr(n))}</span>" for n, c in items)
-
-
-class Fmt:
-    """A table format given as a function, for table_html's fmt (which calls .format(v))."""
-
-    def __init__(self, f):
-        self.format = f
-
-
-# p-values in words-first form (J10): the exact tiny number (6.14e-31) means nothing to a reader; below 0.001 is all it says
-P_VALUE = Fmt(lambda v: "< 0.001" if v < 0.001 else f"{v:.3f}")
-
-
-def table_html(df: pd.DataFrame, fmt: dict | None = None, bars: dict | None = None, highlight: str | None = None,
-               badges: dict | None = None) -> None:
-    fmt, bars, badges = fmt or {}, bars or {}, badges or {}
-    cols = list(df.columns)
-    head = f"<th scope='col'>{html.escape(str(df.index.name or ''))}</th>" + "".join(f"<th scope='col'>{html.escape(tr(str(c)))}</th>" for c in cols)
-    rng = {}
-    for c in bars:
-        v = pd.to_numeric(df[c], errors="coerce")
-        rng[c] = (np.nanmin(v), np.nanmax(v))
-    rows = []
-    for idx, r in df.iterrows():
-        tds = [f"<th scope='row' class='rowh'>{html.escape(str(idx))}</th>"]
-        for c in cols:
-            v = r[c]
-            if c in badges:
-                txt, kind = badges[c](v)
-                tds.append(f"<td><span class='tbadge {kind}'>{txt}</span></td>")
-                continue
-            isnum = isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool)
-            s = "—" if (v is None or (isinstance(v, float) and not np.isfinite(v))) else (fmt[c].format(v) if c in fmt else html.escape(str(v)))
-            if isnum and s.startswith("-"):
-                s = "−" + s[1:]                                    # typographic minus, like fmt_eur
-            if c in bars and isnum and np.isfinite(v):
-                lo, hi = rng[c]
-                pct = 100 * (v - min(lo, 0)) / ((hi - min(lo, 0)) or 1)
-                tds.append(f"<td class='num'><div class='dbar'><span style='width:{pct:.0f}%;background:{bars[c]}'></span><em>{s}</em></div></td>")
-            else:
-                tds.append(f"<td class='{'num' if isnum or c in fmt else ''}'>{s}</td>")
-        cls = " class='hl'" if highlight is not None and str(idx) == str(highlight) else ""
-        rows.append(f"<tr{cls}>{''.join(tds)}</tr>")
-    st.markdown(f"<div class='tbl-wrap{' tall' if len(rows) > 12 else ''}' role='region' tabindex='0' aria-label='{tr('data table')}'><table class='tbl'><thead><tr>{head}</tr></thead>"
-                f"<tbody>{''.join(rows)}</tbody></table></div>", unsafe_allow_html=True)
-
-
-table = table_html
-
-
-def missing(name: str) -> None:
-    """Empty state for visitors: what is missing and when it comes, without developer commands (those are in the README).
-
-    A page passes names such as "Next-day forecast (python -m src.predict_next_day)"; the command in brackets is dropped."""
-    name = re.sub(r"\s*\((?:python|reports/)[^)]*\)", "", name)
-    st.markdown(f"<div class='empty' role='status'><div class='empty-icon' aria-hidden='true'>◌</div><div><b>{tr(name)}</b> {tr('is not available yet.')}<br>"
-                f"<span>{tr('It appears after the next daily run of the pipeline.')}</span></div></div>", unsafe_allow_html=True)
-
-
-def downloads_allowed() -> bool:
-    """CSV downloads can be switched off ([protect] downloads = false in the secrets, or EMA_PROTECT_DOWNLOADS=0)."""
-    raw = os.getenv("EMA_PROTECT_DOWNLOADS")
-    if raw is None:
-        try:
-            raw = st.secrets.get("protect", {}).get("downloads")
-        except Exception:                                    # no secrets file locally
-            raw = None
-    return True if raw is None else str(raw).strip().lower() in ("1", "true", "yes", "on")
-
-
-def download(df: pd.DataFrame, name: str, label: str = "Download CSV", key: str | None = None) -> None:
-    if not downloads_allowed():
-        return
-    st.download_button(label, df.to_csv(index=True).encode("utf-8"), file_name=f"{name}.csv", mime="text/csv",
-                       key=key or f"dlb_{name}", icon=":material/download:")
-
-
-def excel_bytes(sheets: dict[str, pd.DataFrame]) -> bytes:
-    """One workbook, one sheet per frame (sheet names cut to Excel's 31 characters), header row frozen, columns sized."""
-    import io
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
-        for name, df in sheets.items():
-            sn = name[:31]
-            df.to_excel(xw, sheet_name=sn, index=False)
-            ws = xw.sheets[sn]
-            ws.freeze_panes = "A2"
-            for i, col in enumerate(df.columns, start=1):
-                width = max([len(str(col))] + [len(str(v)) for v in df[col].head(200)]) + 2
-                ws.column_dimensions[ws.cell(row=1, column=i).column_letter].width = min(width, 60)
-    return buf.getvalue()
-
-
-def download_excel(sheets: dict[str, pd.DataFrame], name: str, label: str = "Download Excel", key: str | None = None) -> None:
-    if not downloads_allowed():
-        return
-    st.download_button(label, excel_bytes(sheets), file_name=f"{name}.xlsx",
-                       mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                       key=key or f"dlx_{name}", icon=":material/table_view:")
-
-
 # --- data loaders: app/data.py (ADR-0003 #11); re-exported here so every page keeps calling T.load_csv(...) ---------
 from data import (  # noqa: E402,F401
     _csv,
@@ -753,67 +500,6 @@ from data import (  # noqa: E402,F401
 )
 
 
-def model_notice(nd: pd.DataFrame | None) -> None:
-    """Say so when the published forecast came from the backup chain (src/fallback.py) instead of the adaptive ensemble."""
-    if nd is None or "model_used" not in nd or not len(nd):
-        return
-    used = str(nd["model_used"].iloc[0])
-    if used == "naive":
-        src = str(nd["backup_source_day"].iloc[0]) if "backup_source_day" in nd else "the newest complete day"
-        st.warning(f"Backup forecast: the models could not run, so this copies the BG prices of {src} hour by hour. "
-                   "No spike risk is shown for it.")
-    elif used == "lightgbm":
-        st.info("This forecast comes from LightGBM alone: the adaptive ensemble failed on this run.")
-
-
-def excluded_note(rec: dict) -> str:
-    n = len(rec.get("excluded", []))
-    return "" if not n else (f"{n} day left out of the live scores: the forecast ran with missing input prices." if n == 1
-                             else f"{n} days left out of the live scores: the forecasts ran with missing input prices.")
-
-
-def _pct(x: float) -> str:
-    return f"{x:+.0f}%".replace("-", "−")
-
-
-def trust_strip() -> None:
-    """Two tiles next to tomorrow's forecast: the pre-set live alarm (src/live_alarm.py) and the last scored live day.
-
-    Both read the same files as the live track record, so the numbers match the rest of the dashboard."""
-    al, live = load_json("live_alarm.json") or {}, live_record()
-    status = al.get("status")
-    if status not in ("ok", "watch", "retest") and not live:
-        return
-    global _card_n
-    _card_n += 1
-    with st.container(key=f"trust_{_card_n}"):
-        k = st.columns(2)
-    if status in ("ok", "watch", "retest"):
-        icon, word, color = {"ok": ("✓", "On track", P.STATUS["good"]), "watch": ("!", "Watch", P.STATUS["warning"]),
-                             "retest": ("✕", "Re-test", P.STATUS["critical"])}[status]
-        bts = f"{100 * al['backtest_skill']:.0f}%" if al.get("backtest_skill") is not None else "—"
-        facts = (tr(f"Live skill {_pct(100 * al['skill'])} vs naive over {al['days']} days (back-test {bts}).") + " "
-                 + tr(f"The band held {100 * al['coverage']:.0f}% of hours (target 80 %)."))
-        advice = {"ok": "Live errors are in line with the back-test.",
-                  "watch": "Use the band with care: it has been too narrow lately.",
-                  "retest": "Treat the band as too narrow and the point forecast as a rough guide; a re-test is under way."}[status]
-        kpi(k[0], "Confidence · live check", f"<span class='status-ic' style='color:{color};-webkit-text-fill-color:{color}' aria-hidden='true'>{icon}</span> {tr(word)}",
-            f"{facts} {tr(advice)}", help="A rule fixed on 2 Dec 2026, before it was computed on live data. Details in the live track record.")
-    if live:
-        last = live["frame"].sort_values("delivery_day").iloc[-1]
-        m, n = float(last["mae_model"]), float(last["mae_naive"])
-        b = float(last["bias"])
-        verdict = tr("closer to the price than the naive baseline") if m < n else tr("further from the price than the naive baseline")
-        side = tr(f"forecast €{abs(b):.0f} too low on average") if b > 0 else tr(f"forecast €{abs(b):.0f} too high on average")
-        sub = (f"{tr(f'naive €{n:.1f}')} · {verdict} · {side} · "
-               + tr(f"band held {100 * float(last['coverage_10_90']):.0f}% of hours"))
-        kpi(k[1], tr(f"Last scored day · {pd.Timestamp(last['delivery_day']):%a %d %b}"), fmt_eur(m), sub,
-            delta=delta_chip(100 * (m - n) / n, "% vs naive", good_when_up=False),
-            spark=live["frame"].sort_values("delivery_day")["mae_model"].tail(14).to_numpy(),
-            help="Mean absolute error of the live forecast on the most recent delivery day with published prices. The sparkline shows the last 14 scored days.")
-
-
-
 def gen_color(name: str) -> str:
     return P.GEN_GROUP_COLOR.get(gen_group(name), P.NEUTRAL)
 
@@ -823,71 +509,53 @@ def gen_label(name: str) -> str:
 
 
 # --- one way to write an hour ---------------------------------------------------------------------------------------------
-# Every hour on every page is a delivery period in Sofia time, written start–end: "17–18" is the hour from 17:00 to 18:00.
-# A delivery day runs 00:00–24:00 CET, which is 01:00–01:00 Sofia time, so its hours read 01–02 … 23–00, 00–01.
-HOUR_NOTE = "Hours are Sofia time; 17–18 is the hour from 17:00 to 18:00."
-
-
-def hour_label(h: int) -> str:
-    """Delivery period that starts at local hour h: 17 -> '17–18', 23 -> '23–00'."""
-    h = int(h) % 24
-    return f"{h:02d}–{(h + 1) % 24:02d}"
-
-
-def hour_axis(fig: go.Figure, axis: str = "x", step: int = 3, title: bool = True, **kw) -> None:
-    """Numeric hour-of-day axis (0..23, local start hour) labelled with delivery periods: 00–01, 03–04, ..."""
-    vals = list(range(0, 24, step))
-    upd = dict(tickmode="array", tickvals=vals, ticktext=[hour_label(h) for h in vals], **kw)
-    if title:
-        upd["title"] = tr("hour (Sofia time)")
-    (fig.update_xaxes if axis == "x" else fig.update_yaxes)(**upd)
-
-
-def hour_labels(times) -> list[str]:
-    """Delivery-period labels for timestamps or 'YYYY-MM-DD HH:MM' strings in local time."""
-    return [hour_label(pd.Timestamp(t).hour) for t in times]
-
-
-def hour_runs(hours) -> str:
-    """Local start hours as ranges: [3, 4, 5, 17] -> '03–06, 17–18' (written in the order given, consecutive hours merged)."""
-    hs = [int(h) % 24 for h in hours]
-    if not hs:
-        return ""
-    runs, start, prev = [], hs[0], hs[0]
-    for h in hs[1:] + [None]:
-        if h is not None and h == (prev + 1) % 24:
-            prev = h
-            continue
-        runs.append(f"{start:02d}–{(prev + 1) % 24:02d}")
-        if h is not None:
-            start = prev = h
-    return ", ".join(runs)
 
 
 # --- confidence: one shared state, from the pre-set live check (src/live_alarm.py) ------------------------------------------
-def confidence() -> str:
-    """'ok', 'watch', 'retest', or '' when the live check has not run yet."""
-    s = (load_json("live_alarm.json") or {}).get("status")
-    return s if s in ("ok", "watch", "retest") else ""
-
-
-def confidence_banner() -> None:
-    """One line at the top of every page that shows tomorrow's forecast, when the live check says watch or re-test.
-
-    On a good day nothing is shown; the details stay in the trust tiles and the live track record."""
-    al = load_json("live_alarm.json") or {}
-    status = confidence()
-    if status not in ("watch", "retest"):
-        return
-    cov = f"{100 * al['coverage']:.0f}%" if al.get("coverage") is not None else "—"
-    if status == "retest":
-        msg = tr(f"<b>Low confidence.</b> The live check says re-test: the 10–90% band held {cov} of hours lately (target 80%). "
-                 "Read the forecast as a rough guide and the band as too narrow.")
-    else:
-        msg = tr(f"<b>Use with care.</b> The live check says watch: the 10–90% band held {cov} of hours lately (target 80%).")
-    takeaway(msg + f" <a href='forecast#live' target='_self'>{tr('Live track record')}</a>", "warning")
 
 
 def fmt_eur(x: float, d: int = 1) -> str:
     """Euro amount with a proper minus sign in front of the currency symbol (−€79, not €-79)."""
     return f"{'−' if x < 0 and round(abs(x), d) > 0 else ''}€{abs(x):,.{d}f}"
+
+
+# --- split out (F4); re-exported so every page keeps calling T.<name> ------------------------------------------
+from theme_charts import (  # noqa: E402,F401
+    PLOT_CONFIG,
+    _build_template,
+    _category,
+    _localize_fig,
+    annotate,
+    chart,
+    direct_label,
+    fig_to_df,
+    range_buttons,
+    template,
+)
+from theme_hours import (  # noqa: E402,F401
+    HOUR_NOTE,
+    hour_axis,
+    hour_label,
+    hour_labels,
+    hour_runs,
+)
+from theme_tables import (  # noqa: E402,F401
+    P_VALUE,
+    Fmt,
+    download,
+    download_excel,
+    downloads_allowed,
+    excel_bytes,
+    legend_html,
+    missing,
+    table,
+    table_html,
+)
+from theme_trust import (  # noqa: E402,F401
+    _pct,
+    confidence,
+    confidence_banner,
+    excluded_note,
+    model_notice,
+    trust_strip,
+)
