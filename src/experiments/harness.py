@@ -32,7 +32,8 @@ from src import config as C
 
 REGISTRY = C.ROOT / "docs" / "experiments" / "registry.json"
 ALLOWED = {"cv"}
-LIVE_EXCEPTION = {"shadow-forecasts": "live-shadow"}       # the one registered decision on live (shadow) days
+LIVE_EXCEPTION = {"shadow-forecasts": "live-shadow",      # registered decisions on live (shadow) days:
+                  "shadow-adr0004": "live-shadow"}        # Dec 2026, and the first one under ADR-0004
 
 
 @dataclass
