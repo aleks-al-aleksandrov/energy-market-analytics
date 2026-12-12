@@ -130,7 +130,8 @@ def test_ttf_falls_back_to_latest_quote_when_history_needs_payment(tmp_path, mon
         r._content = b'{"data": {"price": 80.88, "created_at": "2026-12-04T17:03:08Z"}}'
         return r
 
-    monkeypatch.setattr(ingest, "_get", fake_get)
+    from src import ingest_fuels
+    monkeypatch.setattr(ingest_fuels, "_get", fake_get)        # the fuel downloads live in src/ingest_fuels.py (F4)
     ingest.ingest_ttf_daily(force=True)
     s = pd.read_parquet(tmp_path / "fuels" / "ttf_daily.parquet").iloc[:, 0]
     assert s.to_dict() == {pd.Timestamp("2026-12-04"): 80.88}
