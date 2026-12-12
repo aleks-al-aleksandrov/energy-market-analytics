@@ -31,6 +31,8 @@ follow_imports = "silent"       # the older modules they import are used for typ
 # Typed from the start: the modules added by ADR-0003 and the small core of the daily path. Widen this list over time.
 files = [
     "src/clock.py",
+    "src/predictions_io.py",
+    "src/backtest_drift.py",
     "src/settings.py",
     "src/steps.py",
     "src/registry.py",

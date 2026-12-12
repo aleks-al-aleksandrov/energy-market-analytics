@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from src import config as C
+from src import predictions_io
 from src.evaluate import bootstrap_skill, diebold_mariano, mae, test_months, walk_forward
 from src.features import TARGET, feature_columns, load_features
 from src.models import LevelShape, LinearBase, Recency, make_lgbm, make_ridge
@@ -67,7 +68,7 @@ def main() -> None:
         guard.loc[rows] = (d1.reindex(rows) > thr).to_numpy()
     p["lightgbm_guarded"] = np.where(guard, p["lightgbm_level"], p["lightgbm"])
     p["guard_active"] = guard.astype(int)
-    p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+    predictions_io.write(p)
 
     # ---------------------------------------------------------------- metrics with bootstrap CIs and DM vs baseline
     rows = []
