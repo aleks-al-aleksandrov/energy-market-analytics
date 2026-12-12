@@ -56,6 +56,14 @@
         "recorded_utc": "2026-12-06T05:52:36+00:00",
         "sha256": "288e77352876361c143e29a03ae8708c0ef3695fe337b3623673fcd9cf8358bc"
       }
+    ],
+    "models/shadow_pool3.joblib": [
+      {
+        "bytes": 1719836,
+        "note": "pool3 shadow (ADR-0004), trained until 2026-12-06",
+        "recorded_utc": "2026-12-12T08:47:52+00:00",
+        "sha256": "4ee71afaf8183037f34514ee0ce51ffe752f55fbe6a549a81cba6d08df459d0e"
+      }
     ]
   }
 }
