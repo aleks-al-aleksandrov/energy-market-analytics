@@ -1,0 +1,10 @@
+{
+  "registration": "docs/experiments/2026-12-shadow-adr0004.md",
+  "rule": "ADR-0004 band route on the CV months",
+  "cv_days": 732,
+  "dm_stat": -1.2474295629256031,
+  "dm_p": 0.2126395128080713,
+  "lower_score": true,
+  "sides_within_5_points": true,
+  "verdict": "shadow"
+}
