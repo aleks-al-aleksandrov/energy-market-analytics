@@ -1,0 +1,2 @@
+delivery_day,hours,mae_lgbm,mae_pool3,interval_score_band,interval_score_band_hs,avg_price,excluded
+2026-12-13,24,26.205,28.15,133.988,124.089,225.728,False

@@ -1,7 +1,38 @@
 {
   "registration": "docs/experiments/2026-12-shadow-adr0004.md",
-  "counted_days": 0,
+  "counted_days": 1,
   "decision_days": 60,
   "final": false,
+  "first_day": "2026-12-13",
+  "last_day": "2026-12-13",
+  "pool3": {
+    "against": "lgbm",
+    "mae": 28.15,
+    "mae_ref": 26.205,
+    "surge_mae": 26.73,
+    "surge_mae_ref": 21.79,
+    "mae_dm_p": null,
+    "surge_dm_p": null,
+    "holm_p": {
+      "point": null,
+      "surge": null
+    },
+    "outcome": "collecting"
+  },
+  "band_hs": {
+    "against": "published band",
+    "interval_score": 124.0888,
+    "below": 0.0833,
+    "above": 0.0,
+    "width": 120.4265,
+    "interval_score_ref": 133.9884,
+    "below_ref": 0.0,
+    "above_ref": 0.0,
+    "width_ref": 133.9884,
+    "dm_p": null,
+    "holm_p": null,
+    "sides_within_5_points": false,
+    "outcome": "collecting"
+  },
   "logging_since": "2026-12-13"
 }
