@@ -12,7 +12,7 @@ NEW_MODULE_MAX = 450
 
 CAPS = {                                        # file -> (max lines, why it is still this long)
     "app/i18n_bg.py": (2100, "a dictionary of translations: long by nature, one line per string"),
-    "app/theme.py": (900, "the shared UI kit; split on feat/f4-theme-split, redone once the J21 header (PR #58) is merged"),
+    "app/theme.py": (580, "palettes, page chrome and widgets; charts, tables, hours and trust signals live in theme_*.py"),
     "app/views/6_Battery.py": (500, "a Streamlit page: one script of seven sections sharing the simulated days"),
     "app/views/3_Forecast.py": (460, "a Streamlit page: tomorrow, the back-test explorer, failures, the live record"),
     "src/build_notebooks.py": (460, "notebook cells as strings; not on the forecasting path"),
