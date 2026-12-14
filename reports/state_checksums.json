@@ -5,6 +5,12 @@
       {
         "bytes": 10064034,
         "note": "forecast bundle, trained until 2026-12-13",
+        "recorded_utc": "2026-12-14T19:16:29+00:00",
+        "sha256": "4b2a6ece1e165cc18e5049cb88a4e498664e228bc00c78db03d8f9a0459c3edc"
+      },
+      {
+        "bytes": 10064034,
+        "note": "forecast bundle, trained until 2026-12-13",
         "recorded_utc": "2026-12-14T09:11:55+00:00",
         "sha256": "0f25a45669746655cb2498962804d472b82703381fefbaab2eda00acd99ab164"
       },
@@ -38,7 +44,7 @@
       {
         "bytes": 1135143,
         "note": "quarter-hour shape model",
-        "recorded_utc": "2026-12-14T09:11:56+00:00",
+        "recorded_utc": "2026-12-14T19:16:30+00:00",
         "sha256": "1a24f61b3427de8a1bd556abd5117fde93f871afa902afc146d32e073b0b0423"
       },
       {
