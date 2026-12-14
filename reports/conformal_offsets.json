@@ -8,8 +8,8 @@
     0.005,
     0.5
   ],
-  "a_lo": 5.539094403371644,
-  "a_hi": 65.7163260264175,
+  "a_lo": 5.538018357140656,
+  "a_hi": 65.71828788937346,
   "as_of": "2026-12-14",
   "rule": "adaptive conformal inference; adopted on CV months (coverage within 1 point of 80 %, better worst 30 days)",
   "live_days_applied": 13
