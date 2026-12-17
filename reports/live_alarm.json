@@ -13,17 +13,17 @@
   },
   "status": "retest",
   "reason": "band coverage 71% below 71%",
-  "skill": 0.2272,
+  "skill": 0.2132,
   "skill_ci95": [
-    0.0604,
-    0.3905
+    0.0424,
+    0.3778
   ],
-  "coverage": 0.7083,
-  "from": "2026-11-11",
-  "to": "2026-12-16",
+  "coverage": 0.707,
+  "from": "2026-11-12",
+  "to": "2026-12-17",
   "band": {
     "days": 30,
-    "interval_score": 321.62,
-    "interval_score_naive": 445.91
+    "interval_score": 322.73,
+    "interval_score_naive": 445.63
   }
 }
