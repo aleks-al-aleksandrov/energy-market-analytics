@@ -1,8 +1,8 @@
 series,window,hours,coverage,out_of_range,longest_stuck_hours,status,note
 price_BG,7 days before delivery,168,1.0,0,1,ok,
-price_RO,7 days before delivery,168,1.0,0,2,ok,
-price_GR,7 days before delivery,168,1.0,0,1,ok,
-price_HU,7 days before delivery,168,1.0,0,1,ok,
+price_RO,7 days before delivery,168,0.857,0,2,warn,86% of hours present
+price_GR,7 days before delivery,168,0.857,0,1,warn,86% of hours present
+price_HU,7 days before delivery,168,0.857,0,1,warn,86% of hours present
 load_forecast,delivery day,24,0.958,0,1,ok,
 wind_forecast,delivery day,24,0.0,0,0,warn,0% of hours present
 solar_forecast,delivery day,24,0.0,0,0,warn,0% of hours present
