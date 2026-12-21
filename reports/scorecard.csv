@@ -11,7 +11,7 @@ backtest,Surge Oct 2026,Production ensemble,31,744,27.5718,36.2257,-15.3543,56.6
 backtest,Surge Oct 2026,LightGBM (monthly refit),31,744,40.8073,51.2496,-29.1904,83.3779,340.7311,-0.2793,-0.3917
 backtest,Surge Oct 2026,LEAR,31,744,32.7214,42.1519,-18.7128,63.0036,340.7311,-0.0258,-0.0516
 backtest,Surge Oct 2026,Same hour yesterday,31,744,31.8981,43.9469,-4.8154,59.9116,340.7311,0.0,0.0
-live,All live days,Production ensemble,38,912,54.644,83.0392,-1.9153,250.754,509.7246,0.21,-0.0235
+live,All live days,Production ensemble,39,936,54.0771,82.1787,-1.0325,250.2783,505.6394,0.2019,-0.0277
 live,"Live, model trained to 2026-11-04",Production ensemble,3,72,38.5345,50.2387,5.4226,134.8623,467.9412,0.3674,0.3094
 live,"Live, model trained to 2026-11-08",Production ensemble,7,168,44.3949,58.5134,11.9928,122.2359,454.7964,0.2054,-0.6897
 live,"Live, model trained to 2026-11-15",Production ensemble,7,168,45.4712,58.7592,21.1165,16.4297,254.4752,-0.0209,0.2813
@@ -19,4 +19,4 @@ live,"Live, model trained to 2026-11-22",Production ensemble,4,96,30.5684,42.324
 live,"Live, model trained to 2026-11-27",Production ensemble,1,24,225.6047,251.9693,-225.6047,350.5758,620.0324,-0.3786,-0.3382
 live,"Live, model trained to 2026-12-02",Production ensemble,4,96,75.9715,119.1398,-47.4758,327.2033,557.9294,0.4277,-0.0079
 live,"Live, model trained to 2026-12-06",Production ensemble,7,168,67.5183,96.5397,5.792,232.9618,545.7094,0.3052,0.2302
-live,"Live, model trained to 2026-12-13",Production ensemble,5,120,41.4828,52.2533,26.71,49.2676,370.361,0.0952,0.3339
+live,"Live, model trained to 2026-12-13",Production ensemble,6,144,39.9917,50.004,27.6773,46.7081,367.9261,0.0138,0.3389
