@@ -228,6 +228,6 @@ wind_forecast,0.742681623639369,significant shift,2026-11
 solar_forecast,0.9657764570373113,significant shift,2026-11
 residual_load_forecast,0.6471594345783148,significant shift,2026-11
 price_lag24,5.828197091981568,significant shift,2026-11
-price_RO_lag24,6.056989078227751,significant shift,2026-11
+price_RO_lag24,7.090498881957254,significant shift,2026-11
 fuel_gas_eur_mwh,7.995753682466003,significant shift,2026-11
 fuel_brent_usd,7.5123711543815155,significant shift,2026-11

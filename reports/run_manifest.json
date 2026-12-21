@@ -1,8 +1,8 @@
 {
-  "run_id": "gh-50762220769-1",
+  "run_id": "gh-50763751312-1",
   "delivery_day": "2026-12-22",
-  "started_utc": "2026-12-21T08:41:17.956506+00:00",
-  "updated_utc": "2026-12-21T08:50:03.295915+00:00",
+  "started_utc": "2026-12-21T08:51:15.715143+00:00",
+  "updated_utc": "2026-12-21T09:50:03.571628+00:00",
   "status": "ok",
   "deadline_utc": "2026-12-21T10:00:00+00:00",
   "parts": [
@@ -14,8 +14,25 @@
           "name": "main",
           "status": "ok",
           "optional": false,
-          "started_utc": "2026-12-21T08:41:17.956689+00:00",
-          "seconds": 274.0,
+          "started_utc": "2026-12-21T08:51:15.715354+00:00",
+          "seconds": 243.84,
+          "error_type": "",
+          "error": "",
+          "detail": {}
+        }
+      ],
+      "facts": {}
+    },
+    {
+      "run_name": "retrain",
+      "status": "ok",
+      "steps": [
+        {
+          "name": "main",
+          "status": "ok",
+          "optional": false,
+          "started_utc": "2026-12-21T08:55:26.200087+00:00",
+          "seconds": 2842.94,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -31,8 +48,8 @@
           "name": "load models",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:45:53.839027+00:00",
-          "seconds": 0.81,
+          "started_utc": "2026-12-21T09:42:55.415354+00:00",
+          "seconds": 1.18,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -41,8 +58,8 @@
           "name": "refresh inputs",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:45:54.644451+00:00",
-          "seconds": 158.56,
+          "started_utc": "2026-12-21T09:42:56.595920+00:00",
+          "seconds": 198.59,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -51,8 +68,8 @@
           "name": "hourly data and validation",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:48:33.207339+00:00",
-          "seconds": 2.59,
+          "started_utc": "2026-12-21T09:46:15.187891+00:00",
+          "seconds": 3.59,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -61,8 +78,8 @@
           "name": "recent market prices",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:48:35.793541+00:00",
-          "seconds": 0.01,
+          "started_utc": "2026-12-21T09:46:18.773989+00:00",
+          "seconds": 0.02,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -71,8 +88,8 @@
           "name": "input vintage",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:48:35.805134+00:00",
-          "seconds": 0.04,
+          "started_utc": "2026-12-21T09:46:18.791675+00:00",
+          "seconds": 0.05,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -81,7 +98,7 @@
           "name": "source quality gates",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:48:35.849222+00:00",
+          "started_utc": "2026-12-21T09:46:18.846822+00:00",
           "seconds": 0.01,
           "error_type": "",
           "error": "",
@@ -91,8 +108,8 @@
           "name": "features",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:48:35.859837+00:00",
-          "seconds": 35.59,
+          "started_utc": "2026-12-21T09:46:18.861076+00:00",
+          "seconds": 52.23,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -101,8 +118,8 @@
           "name": "ensemble",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:11.460634+00:00",
-          "seconds": 1.75,
+          "started_utc": "2026-12-21T09:47:11.097598+00:00",
+          "seconds": 2.49,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -111,8 +128,8 @@
           "name": "adaptive band state",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.237076+00:00",
-          "seconds": 0.03,
+          "started_utc": "2026-12-21T09:47:13.600064+00:00",
+          "seconds": 0.07,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -121,8 +138,8 @@
           "name": "model forecast",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:11.454267+00:00",
-          "seconds": 1.81,
+          "started_utc": "2026-12-21T09:47:11.091635+00:00",
+          "seconds": 2.59,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -131,8 +148,8 @@
           "name": "train/live skew",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.269126+00:00",
-          "seconds": 0.06,
+          "started_utc": "2026-12-21T09:47:13.677556+00:00",
+          "seconds": 0.11,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -141,8 +158,8 @@
           "name": "forecast contract",
           "status": "ok",
           "optional": false,
-          "started_utc": "2026-12-21T08:49:13.331370+00:00",
-          "seconds": 0.0,
+          "started_utc": "2026-12-21T09:47:13.793168+00:00",
+          "seconds": 0.01,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -151,7 +168,7 @@
           "name": "write forecast",
           "status": "ok",
           "optional": false,
-          "started_utc": "2026-12-21T08:49:13.335724+00:00",
+          "started_utc": "2026-12-21T09:47:13.798675+00:00",
           "seconds": 0.0,
           "error_type": "",
           "error": "",
@@ -161,8 +178,8 @@
           "name": "quarter-hour forecast",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.337308+00:00",
-          "seconds": 0.14,
+          "started_utc": "2026-12-21T09:47:13.800754+00:00",
+          "seconds": 0.19,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -171,8 +188,8 @@
           "name": "live log",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.478423+00:00",
-          "seconds": 0.02,
+          "started_utc": "2026-12-21T09:47:13.994865+00:00",
+          "seconds": 0.03,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -181,8 +198,8 @@
           "name": "live track record",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.497717+00:00",
-          "seconds": 0.1,
+          "started_utc": "2026-12-21T09:47:14.021938+00:00",
+          "seconds": 0.16,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -191,7 +208,7 @@
           "name": "reliability target",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.599881+00:00",
+          "started_utc": "2026-12-21T09:47:14.186389+00:00",
           "seconds": 0.01,
           "error_type": "",
           "error": "",
@@ -201,7 +218,7 @@
           "name": "live alarm",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.607430+00:00",
+          "started_utc": "2026-12-21T09:47:14.197292+00:00",
           "seconds": 0.01,
           "error_type": "",
           "error": "",
@@ -211,8 +228,8 @@
           "name": "scorecard",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.615153+00:00",
-          "seconds": 0.08,
+          "started_utc": "2026-12-21T09:47:14.207076+00:00",
+          "seconds": 0.12,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -221,8 +238,8 @@
           "name": "live detail scores",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.698568+00:00",
-          "seconds": 0.07,
+          "started_utc": "2026-12-21T09:47:14.327367+00:00",
+          "seconds": 0.15,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -231,8 +248,8 @@
           "name": "live battery",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:13.767750+00:00",
-          "seconds": 0.26,
+          "started_utc": "2026-12-21T09:47:14.478523+00:00",
+          "seconds": 0.38,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -241,8 +258,8 @@
           "name": "ENTSOG gas flows",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:14.031340+00:00",
-          "seconds": 1.54,
+          "started_utc": "2026-12-21T09:47:14.860061+00:00",
+          "seconds": 17.51,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -251,8 +268,8 @@
           "name": "shadow forecasts",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:15.568466+00:00",
-          "seconds": 0.13,
+          "started_utc": "2026-12-21T09:47:32.372324+00:00",
+          "seconds": 10.78,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -261,8 +278,8 @@
           "name": "shadow forecasts (ADR-0004)",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:15.699779+00:00",
-          "seconds": 0.37,
+          "started_utc": "2026-12-21T09:47:43.149728+00:00",
+          "seconds": 12.26,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -271,8 +288,8 @@
           "name": "outage snapshot",
           "status": "ok",
           "optional": true,
-          "started_utc": "2026-12-21T08:49:16.067333+00:00",
-          "seconds": 43.64,
+          "started_utc": "2026-12-21T09:47:55.415513+00:00",
+          "seconds": 33.08,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -283,10 +300,10 @@
         "refresh": true,
         "skew_flagged": 0,
         "model_used": "ensemble",
-        "model_trained_until": "2026-12-13",
+        "model_trained_until": "2026-12-20",
         "price_gap_hours": 0,
         "hours": 24,
-        "mean_forecast": 192.8
+        "mean_forecast": 190.2
       }
     },
     {
@@ -297,8 +314,8 @@
           "name": "main",
           "status": "ok",
           "optional": false,
-          "started_utc": "2026-12-21T08:50:00.677384+00:00",
-          "seconds": 1.65,
+          "started_utc": "2026-12-21T09:48:29.561355+00:00",
+          "seconds": 2.53,
           "error_type": "",
           "error": "",
           "detail": {}
@@ -314,8 +331,25 @@
           "name": "main",
           "status": "ok",
           "optional": false,
-          "started_utc": "2026-12-21T08:50:03.063374+00:00",
-          "seconds": 0.23,
+          "started_utc": "2026-12-21T09:48:32.923255+00:00",
+          "seconds": 0.33,
+          "error_type": "",
+          "error": "",
+          "detail": {}
+        }
+      ],
+      "facts": {}
+    },
+    {
+      "run_name": "retest_optional",
+      "status": "ok",
+      "steps": [
+        {
+          "name": "main",
+          "status": "ok",
+          "optional": false,
+          "started_utc": "2026-12-21T09:48:33.790670+00:00",
+          "seconds": 89.78,
           "error_type": "",
           "error": "",
           "detail": {}
