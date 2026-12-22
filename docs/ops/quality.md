@@ -73,6 +73,9 @@ Then run the tests and open a pull request. CI's `pipeline-deps` job installs th
 imports every module; `security` audits each pin. CI also runs weekly, so a newly published vulnerability in a pin fails
 that run (GitHub emails the owner). The web app and the Actions pins still get weekly Dependabot pull requests.
 
+A vulnerability with no fixed release yet can be accepted in `scripts/audit_deps.py`: one alert, a reason, and a last day after
+which CI fails again by itself. Use it only when the project cannot reach the vulnerable code.
+
 ## Size of the repository (ADR-0003 #7)
 
 Measured on 5 Dec 2026: `.git` 70 MB (32 MB packed), `reports/` 25 MB in 134 files. The weekly rewrite of

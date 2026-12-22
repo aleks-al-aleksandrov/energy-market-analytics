@@ -11,6 +11,9 @@ from in [docs/research/2026-12-software-improvement-plan.md](docs/research/2026-
   watchdog, which runs on the same service, could not report it.
 - **CI runs what a change can break** (`src/ci_scope.py`), after lint passes; a newer push cancels the older run; a merge re-runs
   lint and the fast tests only. Dependencies, CI itself, unknown paths, the weekly run and manual runs still run everything.
+- **Vulnerabilities without a fix get a dated exception** (`scripts/audit_deps.py`): pillow (CVE-2026-137940) and lightgbm
+  (CVE-2026-92786) until 15 January 2027, each with the reason it cannot be reached here. The scan for leaked keys now runs
+  first, so such an alert cannot skip it. sqlparse 0.6.0 -> 0.6.1 (CVE-2026-112307).
 - **One retrain a week.** A Monday schedule that GitHub starts hours late no longer repeats the catch-up retrain
   (`src/schedule_guard.py`); on 14 Dec the repeat took 47 minutes.
 

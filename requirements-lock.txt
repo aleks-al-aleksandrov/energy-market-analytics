@@ -607,7 +607,7 @@ sqlalchemy==2.1.6
     #   alembic
     #   mlflow
     #   optuna
-sqlparse==0.6.0
+sqlparse==0.6.1
     # via mlflow-skinny
 stack-data==0.6.3
     # via ipython
