@@ -22,6 +22,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DAY = "2026-12-08"
 NOW = "2026-12-07T10:30:00Z"
+# BG's wind and solar forecasts start here, everything else in 2023: every run refits a wind and a solar model per month of
+# their history (src/res_proxy.py), and four years of it (86 fits) was 90 % of a test's time; what the tests check is the same.
+FIRST_WIND_SOLAR = pd.Timestamp("2025-02-28 22:00", tz="UTC")
 LAST_PRICE = pd.Timestamp("2026-12-07 23:00", tz="UTC")       # prices published through the end of D-1 (Brussels)
 LAST_FORECAST = pd.Timestamp("2026-12-08 23:00", tz="UTC")    # TSO and weather forecasts cover D
 
@@ -70,7 +73,7 @@ def _raw(home: Path) -> None:
         _write(home / "data/raw/entsoe/prices" / f"{zone}_all.parquet", s)
     _write(home / "data/raw/entsoe/load_forecast/BG_all.parquet", pd.DataFrame({"Forecasted Load": load}, index=idx))
     _write(home / "data/raw/entsoe/wind_solar_forecast/BG_all.parquet",
-           pd.DataFrame({"Solar": solar, "Wind Onshore": wind}, index=idx))
+           pd.DataFrame({"Solar": solar, "Wind Onshore": wind}, index=idx)[FIRST_WIND_SOLAR:])
     for zone, scale in (("RO", 1.6), ("HU", 1.3)):       # the neighbours' TSO forecasts: pooled training (ADR-0004 shadow)
         _write(home / f"data/raw/entsoe/load_forecast/{zone}_all.parquet", pd.DataFrame({"Forecasted Load": scale * load}, index=idx))
         _write(home / f"data/raw/entsoe/wind_solar_forecast/{zone}_all.parquet",
@@ -82,7 +85,10 @@ def _raw(home: Path) -> None:
 
 
 def _run(home: Path, *module_args: str, code: str | None = None, now: str = NOW) -> subprocess.CompletedProcess:
-    env = {**os.environ, "EMA_HOME": str(home), "EMA_NOW": now, "PYTHONHASHSEED": "0"}
+    # one thread each: pytest runs several of these at once, and on CI's two cores two threads per process made them 1.7 times
+    # slower for the same forecast (LightGBM takes its count from joblib, which reads LOKY_MAX_CPU_COUNT)
+    threads = {"LOKY_MAX_CPU_COUNT": "1", "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
+    env = {**os.environ, "EMA_HOME": str(home), "EMA_NOW": now, "PYTHONHASHSEED": "0", **threads}
     for k in ("GITHUB_ACTIONS", "GITHUB_RUN_ID", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY"):
         env.pop(k, None)
     cmd = [sys.executable, "-c", code] if code else [sys.executable, "-m", *module_args]
@@ -114,7 +120,7 @@ def _steps(home: Path) -> dict:
     return {s["name"]: s for p in _manifest(home)["parts"] for s in p["steps"]}
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_the_daily_forecast_runs_end_to_end(home):
     _run(home, "src.predict_next_day", "--no-refresh")
     fc = pd.read_csv(home / "reports/forecast_next_day.csv")
@@ -153,7 +159,7 @@ def test_a_model_file_that_git_does_not_know_is_never_loaded(home):
     assert _steps(home)["load models"]["error_type"] == "IntegrityError"
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_the_same_inputs_give_the_same_forecast(home, tmp_path):
     """Determinism (ADR-0003 #24): two runs on identical inputs publish identical numbers."""
     other = tmp_path / "again"
@@ -184,20 +190,20 @@ def test_an_early_run_without_the_load_forecast_publishes_nothing_and_waits(home
     assert "model forecast" not in _steps(home)
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_a_manual_early_run_can_publish_without_the_load_forecast(home):
     _drop_load_forecast_for_d(home)
     _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now=EARLY)
     assert len(pd.read_csv(home / "reports/forecast_next_day.csv")) == 24
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_an_early_run_with_the_load_forecast_publishes(home):
     _run(home, "src.predict_next_day", "--no-refresh", now=EARLY)
     assert len(pd.read_csv(home / "reports/forecast_log.csv")) == 24
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(home):
     _drop_load_forecast_for_d(home)
     _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC
@@ -207,7 +213,7 @@ def test_from_the_last_chance_a_run_publishes_even_without_the_load_forecast(hom
 LATE = "2026-12-07T13:00:00Z"         # after gate closure for D (11:00 UTC), like the Monday retrain GitHub started 10 h late
 
 
-@pytest.mark.slow                 # about 30 s each: a full forecast run (F7)
+@pytest.mark.slow                 # a full forecast run (F7)
 def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrows_forecast(home):
     _run(home, "src.predict_next_day", "--no-refresh")                              # 10:30 UTC: the live forecast for D
     before = pd.read_csv(home / "reports/forecast_next_day.csv")
@@ -217,7 +223,7 @@ def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrow
     pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
 
 
-@pytest.mark.slow                 # a full run with the extra steps (before the time budget): about 2 min
+@pytest.mark.slow                 # a full run with the extra steps (before the time budget)
 def test_the_adr0004_shadow_logs_both_candidates_and_never_changes_the_forecast(home):
     _run(home, "src.predict_next_day", "--no-refresh", now="2026-12-07T08:00:00Z")
     s = _steps(home)

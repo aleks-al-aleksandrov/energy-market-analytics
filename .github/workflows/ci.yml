@@ -3,6 +3,8 @@
 # Every action is pinned to a commit SHA (Dependabot updates the pins); the default token is read-only.
 # Installs use uv against the same lock file as before; no dependency caches (uv downloads in seconds), which also keeps
 # pull requests from filling the 10 GB Actions cache that the daily pipeline depends on (3 Dec 2026).
+# CI shares the account's monthly Actions minutes with the live forecast, so a change runs only the jobs its files can break
+# (src/ci_scope.py), after lint has passed, and a newer push to a pull request cancels the older run. The weekly run is complete.
 name: ci
 
 on:
@@ -16,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:              # pushes to main each get their own group, so they are never cancelled
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 env:
   UV_VERSION: "0.13.13"
 
@@ -23,8 +29,22 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      test: ${{ steps.scope.outputs.test }}
+      slow: ${{ steps.scope.outputs.slow }}
+      web: ${{ steps.scope.outputs.web }}
+      ui: ${{ steps.scope.outputs.ui }}
+      pipeline: ${{ steps.scope.outputs.pipeline }}
+      security: ${{ steps.scope.outputs.security }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2          # the commit and its parent: enough to list what changed
+      - name: Which jobs does this change need?
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 -m src.ci_scope
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -38,6 +58,8 @@ jobs:
         run: mypy
 
   test:
+    needs: lint
+    if: needs.lint.outputs.test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -52,11 +74,17 @@ jobs:
           uv pip install --system holidays python-dotenv requests scikit-learn lightgbm pytest fastapi httpx duckdb joblib -c requirements-lock.txt
           uv pip install --system -r requirements-dev.txt
       - name: Unit tests with a coverage floor (src/, studies excluded; raise the floor, never lower it)
+        if: needs.lint.outputs.slow == 'true'
         run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q -n auto --cov=src --cov-report=term --cov-fail-under=45
+      - name: Unit tests without the slow end-to-end ones (nothing they cover changed, or the pull request already ran them)
+        if: needs.lint.outputs.slow != 'true'
+        run: python -m pytest tests --ignore=tests/test_dashboard_smoke.py -q -n auto -m "not slow"
       - name: Dashboard smoke test (every page runs against the committed reports/, both languages, both themes)
         run: python -m pytest tests/test_dashboard_smoke.py -q -n auto
 
   web:
+    needs: lint
+    if: needs.lint.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -79,6 +107,8 @@ jobs:
   ui:
     # Browser check of the dashboard (ADR-0003 #29): every page loads without an exception, a full-page screenshot of each
     # (artifact, for a person to look at), and an axe WCAG 2 A/AA scan that fails on critical findings.
+    needs: lint
+    if: needs.lint.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -120,6 +150,8 @@ jobs:
   pipeline-deps:
     # The daily forecast installs the full pipeline with the pins in requirements-lock.txt. This job proves that the pinned set
     # installs on the Linux runner and that every pipeline module and study imports, before a scheduled run depends on it.
+    needs: lint
+    if: needs.lint.outputs.pipeline == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -159,6 +191,8 @@ jobs:
 
   security:
     # Known vulnerabilities, a software bill of materials, and secrets accidentally committed anywhere in history.
+    needs: lint
+    if: ${{ !cancelled() && needs.lint.outputs.security == 'true' }}      # also when lint fails: a leaked secret must not hide behind a style error
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -168,14 +202,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Secret scan of the full history (first, so that a vulnerable package cannot skip it)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() }}
         with:
           python-version: "3.12"
-      - run: pip install pip-audit==2.10.1
+      - name: Install pip-audit
+        if: ${{ !cancelled() }}
+        run: pip install pip-audit==2.10.1
       - name: Dashboard dependencies (what Streamlit Cloud installs)
-        run: pip-audit -r app/requirements.txt
+        if: ${{ !cancelled() }}
+        run: python scripts/audit_deps.py -r app/requirements.txt      # exceptions have an end date
       - name: Pinned pipeline dependencies (torch is a CPU wheel outside PyPI and is skipped)
-        run: pip-audit -r requirements-lock.txt --no-deps --disable-pip
+        if: ${{ !cancelled() }}
+        run: python scripts/audit_deps.py -r requirements-lock.txt --no-deps --disable-pip
       - name: Software bill of materials (CycloneDX) of the pinned pipeline
         run: pip-audit -r requirements-lock.txt --no-deps --disable-pip -f cyclonedx-json -o sbom.cdx.json || test -s sbom.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -183,8 +227,3 @@ jobs:
           name: sbom
           path: sbom.cdx.json
           retention-days: 90
-      - name: Secret scan of the full history
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: "false"

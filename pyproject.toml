@@ -72,9 +72,9 @@ disallow_untyped_defs = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
-# F7: the six full-forecast tests take ~3.5 of ~5.5 minutes. CI and a merge run everything; while working, run
-# `pytest -m "not slow"` (about 2 minutes).
-markers = ["slow: a full forecast run end to end (about 30 s each); CI always runs them"]
+# F7: the seven slow tests take most of the suite's time. CI runs them on every pull request that changes code they cover
+# (src/ci_scope.py) and once a week; while working, run `pytest -m "not slow"` (about 2 minutes).
+markers = ["slow: a full forecast run end to end (about 30 s each); CI runs them when the code they cover changes"]
 # Zero warnings: one raised from our own pipeline code fails the test; third-party ones are listed here with the reason.
 filterwarnings = [
     'error:::src.',

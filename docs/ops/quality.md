@@ -14,13 +14,21 @@ What changed for the person who runs this project, and the few steps only the ow
    just after midnight and opened a false alarm). 10:40 comes after both forecast triggers (09:40 and 10:10) and 80 minutes
    before the 12:00 gate closure, all year. A job created earlier at 09:40 UTC: switch it to Brussels time before 28 March
    2027 (in UTC, summer would leave it 20 minutes).
-2. **Optional dead man's switch.** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
+2. **Dead man's switch (recommended since the outage of 21 Dec 2026).** Create a check at a monitoring service such as healthchecks.io (period 1 day, grace about
    2 hours). Store its ping URL as the repository secret `HEALTHCHECK_URL`. The daily run pings it on success and calls
-   `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub runs nothing at all.
+   `<url>/fail` on failure. Without the secret the step does nothing. This catches the case where GitHub
+   runs nothing at all, as from 21 Dec 2026, when a spending limit stopped every job, the watchdog included.
 3. **Pre-commit hooks.** Run `pre-commit install` once in your checkout (the dev container does it for you). Every commit
    then runs ruff and a guard that refuses `.env`, `interview_prep/`, Streamlit secrets, keys and any value from your local
    `.env`.
 4. **After merging this branch:** reboot the Streamlit app (it reads the new `app/data.py` and `app/model_lab/`).
+
+## Actions minutes
+
+The repository is private, so CI and the live forecast share one monthly allowance of Actions minutes, and when it is used up
+GitHub starts neither. From 2 to 21 Dec 2026 the jobs billed about 2,500 minutes: CI 1,580, the forecast 800, the rest 140.
+Since then a change runs only the CI jobs its files can break (`src/ci_scope.py`); the weekly run is complete. To run
+everything on a branch: `gh workflow run ci.yml --ref <branch>`.
 
 ## What the daily run writes now
 
@@ -64,6 +72,9 @@ Dependabot does not touch it: it changed one pin at a time and three grouped PRs
 Then run the tests and open a pull request. CI's `pipeline-deps` job installs the pipeline from the new lock on Linux and
 imports every module; `security` audits each pin. CI also runs weekly, so a newly published vulnerability in a pin fails
 that run (GitHub emails the owner). The web app and the Actions pins still get weekly Dependabot pull requests.
+
+A vulnerability with no fixed release yet can be accepted in `scripts/audit_deps.py`: one alert, a reason, and a last day after
+which CI fails again by itself. Use it only when the project cannot reach the vulnerable code.
 
 ## Size of the repository (ADR-0003 #7)
 

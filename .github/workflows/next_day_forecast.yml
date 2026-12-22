@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       done: ${{ steps.check.outputs.done }}
+      fresh: ${{ steps.check.outputs.fresh }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,11 +55,13 @@ jobs:
       contents: write    # publish the forecast commit and the pipeline-state release assets
       issues: write      # morning brief, live alarm and failure issues
       actions: write     # start a retrain run when the models are more than a week old (src/model_age.py)
-    # skip when tomorrow's live forecast is already out, except for the Monday retrain and forced or retraining manual runs
-    if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || inputs.force || inputs.retrain
+    # skip when tomorrow's live forecast is already out, except for forced or retraining manual runs and the Monday retrain
+    # (unless the catch-up run has already retrained this week: a late Monday schedule must not train the same models twice)
+    if: needs.guard.outputs.done != 'true' || (github.event.schedule == '0 3 * * 1' && needs.guard.outputs.fresh != 'true') || inputs.force || inputs.retrain
     runs-on: ubuntu-latest
     timeout-minutes: 360          # a cold start (download + full retrain) needs hours on a hosted runner; later runs take minutes
     env:
+      RETRAIN: ${{ (github.event.schedule == '0 3 * * 1' && needs.guard.outputs.fresh != 'true') || inputs.retrain }}
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
       HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}     # optional dead man's switch (docs/ops/quality.md); unset = no ping
@@ -121,7 +124,7 @@ jobs:
       # A7c: keep the back-test the retrain is about to replace, and whether the code changed since it was published
       - name: Keep the old back-test for the drift check
         id: drift_prep
-        if: github.event.schedule == '0 3 * * 1' || inputs.retrain || hashFiles('models/final_models.joblib') == ''
+        if: env.RETRAIN == 'true' || hashFiles('models/final_models.joblib') == ''
         continue-on-error: true
         run: |
           [ -e reports/predictions.csv ] && cp reports/predictions.csv "$RUNNER_TEMP/predictions_before.csv"
@@ -136,7 +139,7 @@ jobs:
           echo "code_changed=$changed" >> "$GITHUB_OUTPUT"
       - name: Retrain (weekly, on demand, or when no model exists)
         id: retrain
-        if: github.event.schedule == '0 3 * * 1' || inputs.retrain || hashFiles('models/final_models.joblib') == ''
+        if: env.RETRAIN == 'true' || hashFiles('models/final_models.joblib') == ''
         run: python -m src.run_all --skip-ingest --plus
       - name: How far the retrain moved the past back-test (report only)
         if: steps.retrain.conclusion == 'success'
@@ -176,20 +179,20 @@ jobs:
         timeout-minutes: 15
         run: python -m src.export_api
       - name: Re-check whether outage history is testable (weekly)
-        if: github.event.schedule == '0 3 * * 1' || inputs.retrain
+        if: env.RETRAIN == 'true'
         continue-on-error: true
         timeout-minutes: 90
         run: python -m src.retest_optional
       - name: Publish forecast
         id: publish
         # a waiting run has nothing to publish, except the reports of a retrain
-        if: steps.forecast.outputs.waiting != 'true' || github.event.schedule == '0 3 * * 1' || inputs.retrain
+        if: steps.forecast.outputs.waiting != 'true' || env.RETRAIN == 'true'
         run: |
           git add -f reports/forecast_next_day.csv reports/ttf_snapshots.csv reports/forecast_log.csv reports/live_track_record.csv reports/outage_pit.csv reports/mc_summary.json reports/retest_status.json reports/conformal_offsets.json
           for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/input_vintage.csv reports/scorecard.csv reports/live_battery.csv reports/entsog_vintage.csv reports/shadow_log.csv reports/shadow_scores.csv reports/shadow_summary.json reports/shadow_log_adr0004.csv reports/shadow_scores_adr0004.csv reports/shadow_summary_adr0004.json reports/run_manifest.json reports/run_log.csv reports/state_checksums.json reports/slo.json reports/source_quality.csv reports/feature_skew.csv reports/backtest_drift.csv reports/api; do [ -e "$f" ] && git add -f "$f"; done
           # After a retrain the dashboard's other inputs changed too (metrics, SHAP, battery study ...): publish all of reports/,
           # so a hosted copy that reads the repository shows current numbers. Weekly only, to keep the repository small.
-          if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then
+          if [ "$RETRAIN" = "true" ]; then
             git add -f reports
             # A7b: the figures and samples (SHAP, weather and error samples) cost about 1 MB a week in git and change only a
             # little: they are published in the first week of each month and held back in the other weeks
