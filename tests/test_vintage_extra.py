@@ -47,3 +47,11 @@ def test_an_unchanged_rerun_does_not_rewrite_the_file(tmp_path, monkeypatch):
     before = f.stat().st_mtime_ns
     r = vintage.record(_h(), D_START, D_END, pd.Timestamp("2026-12-07 09:00", tz="UTC"))
     assert r["other_new"] == r["other_revised"] == 0 and f.stat().st_mtime_ns == before
+
+
+def test_the_other_inputs_are_kept_exactly(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "REPORTS", tmp_path)
+    monkeypatch.setattr(vintage, "OUT", tmp_path / "input_vintage.csv")
+    vintage.record(_h(wfc=10.123456789), D_START, D_END, pd.Timestamp("2026-12-07 06:00", tz="UTC"))
+    d = vintage.read()
+    assert (d.loc[d["series"] == "wfc_temp_sofia", "value"] == 10.123456789).all()

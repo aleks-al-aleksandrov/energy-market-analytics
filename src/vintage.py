@@ -124,7 +124,8 @@ def record(h: pd.DataFrame, d_start: pd.Timestamp, d_end: pd.Timestamp, seen_at:
     added_x = out_x.iloc[len(old_x):]
     if len(added_x) or not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        out_x = out_x.sort_values(["series", "timestamp_utc", "revision"]).round({"value": 3}).reset_index(drop=True)
+        # exact values: rounding moved a weather value across a split of the wind model, and the parity check saw a difference
+        out_x = out_x.sort_values(["series", "timestamp_utc", "revision"]).reset_index(drop=True)
         out_x.astype({"revision": int}).to_parquet(path, index=False, compression="zstd")
     res |= {"other_new": int((added_x["revision"] == 0).sum()), "other_revised": int((added_x["revision"] > 0).sum())}
     log.info("input vintage: %d new values, %d revisions; other inputs %d new, %d revised", res["new"], res["revised"],

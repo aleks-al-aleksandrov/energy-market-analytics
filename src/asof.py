@@ -8,7 +8,8 @@ seen and every later revision. This module reads it back as of any moment:
     asof.replay(h, "2026-12-05 08:00")            # h with the tracked window replaced by what was visible then
     asof.late(deadline_hours=0)                   # values first seen after the hour they belong to (late publications)
 
-Only the tracked window is covered (prices of the 7 days before delivery, the delivery day's TSO forecasts), from 5 Dec 2026.
+Only the tracked window is covered: prices of the 7 days before delivery and the delivery day's TSO forecasts from 5 Dec 2026,
+the delivery day's other inputs (weather, capacities, fuels, regional forecasts) from the first run with B1 (Dec 2026).
 """
 from __future__ import annotations
 

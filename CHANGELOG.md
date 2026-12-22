@@ -17,6 +17,17 @@ from in [docs/research/2026-12-software-improvement-plan.md](docs/research/2026-
 - **One retrain a week.** A Monday schedule that GitHub starts hours late no longer repeats the catch-up retrain
   (`src/schedule_guard.py`); on 14 Dec the repeat took 47 minutes.
 
+## December 2026: did the live run feed the model what the back-test would? (B1, B2)
+
+- **Every input of the delivery day is recorded as the run saw it** (`src/vintage.py`): weather forecast, capacities, fuels and the
+  neighbours' forecasts join the prices and TSO forecasts, one small Parquet file per day (about 3 MB a year).
+- **A daily parity check** (`src/parity.py`, report only): the next run rebuilds yesterday's features through the back-test path from
+  that record and compares them hour by hour. It runs last, after the forecast is written, and adds about a minute. After 14
+  checked days a feature that differed on 3 or more is a defect; the rule was fixed on 10 December, before any result.
+- **A test that a daily run's files are published.** The first version of the check wrote a file the workflow never committed, so on
+  GitHub it would have found nothing to compare, every day, without an error. The test also found that
+  `reports/data_validation.csv` was published only on Mondays; it is now published daily.
+
 ## December 2026: phase 1 of the improvement plan
 
 - **Ops issues close themselves** (`src/ops_issues.py`). The watchdog checks only from 10:30 to 12:00 Brussels time, so a

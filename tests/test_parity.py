@@ -53,3 +53,37 @@ def test_check_without_a_record_says_so(tmp_path):
 def test_a_day_across_the_clock_change_maps_to_its_calendar_day():
     day = pd.Timestamp("2026-03-30", tz="Europe/Brussels") - pd.DateOffset(days=1)
     assert parity._naive(day) == pd.Timestamp("2026-03-29")
+
+
+def _log(days, **features):
+    """A parity log: feature -> the days it differs on; days without any difference get the `(none)` row check() writes."""
+    rows = [(d, f) for f, hit in features.items() for d in hit]
+    rows += [(d, parity.NO_DIFFERENCE) for d in days if d not in {x for x, _ in rows}]
+    return pd.DataFrame(rows, columns=["delivery_day", "feature"])
+
+
+def test_the_rule_counts_checked_days_and_only_the_first_fourteen():
+    days = [str(d.date()) for d in pd.date_range("2026-12-24", periods=16)]
+    v = parity.verdict(_log(days, a=days[:3], b=days[:2], c=days[12:16]))        # c: 2 of its 4 days are inside the 14
+    assert v == {"days_checked": 16, "defects": ["a"], "decided": True}
+    assert parity.verdict(_log(days[:5]))["decided"] is False
+
+
+def test_a_day_without_a_difference_is_logged_as_checked(tmp_path, monkeypatch):
+    day = pd.Timestamp("2026-12-08")
+    f = _rows(x=np.arange(24.0) / 7)
+    parity.record(f, ["x"], day, pd.Timestamp("2026-12-07 10:30", tz="UTC"), out=tmp_path / "live.csv")
+    monkeypatch.setattr(parity, "rebuild", lambda *a, **k: f)
+    for _ in range(2):                                                             # a rerun does not count the day twice
+        res = parity.check(f, day, tmp_path / "live.csv", tmp_path / "p.csv")
+    assert res["checked"] and res["differ"] == 0 and res["days_checked"] == 1
+    monkeypatch.setattr(parity, "rebuild", lambda *a, **k: f.assign(x=f["x"] + 1))
+    res = parity.check(f, day, tmp_path / "live.csv", tmp_path / "p.csv")
+    assert res["differ"] == 1 and pd.read_csv(tmp_path / "p.csv")["feature"].tolist() == ["x"]
+
+
+def test_only_the_last_days_are_kept(tmp_path):
+    for d in pd.date_range("2026-12-01", periods=6):
+        parity.record(_rows(str(d.date()), x=np.ones(24)), ["x"], d, pd.Timestamp("2026-12-01", tz="UTC"), out=tmp_path / "l.csv")
+    kept = sorted(pd.read_csv(tmp_path / "l.csv")["delivery_day"].unique())
+    assert kept == ["2026-12-04", "2026-12-05", "2026-12-06"]

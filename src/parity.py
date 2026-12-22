@@ -5,10 +5,12 @@ was built differently (a join on the wrong hour, a revision the live run never s
 This module closes that gap in two halves:
 
     record(f, features, day)    the daily run keeps the delivery day's model feature rows, as fed to the model
-                                (reports/live_features.csv, the last KEEP_DAYS delivery days)
+                                (reports/live_features.csv, the last KEEP_DAYS delivery days: the check needs yesterday only,
+                                and the file is committed every day)
     check(h, day)               a later run rebuilds that day's features through the back-test path from the as-of view of
                                 the inputs (src/asof.py: what was visible when the live run recorded them) and compares
-                                them hour by hour (reports/parity.csv, one row per feature that differs)
+                                them hour by hour (reports/parity.csv, one row per feature that differs, or one row
+                                `(none)` for a day without a difference, so that checked days can be counted)
 
 A difference has one of two causes: the live path builds a feature differently (a bug: fix it), or an input outside the
 as-of record was revised after the run. Since B1 the record holds every input of the delivery day (prices of the 7 days
@@ -16,7 +18,7 @@ before, TSO and regional forecasts, weather forecast, capacities, fuels), so wha
 (a price revised more than 7 days back, the weather archive). The check
 reports and notes the run; it does not stop the forecast. Rule fixed before any result (10 Dec 2026): after 14 delivery
 days with a check, a feature that differs on 3 or more of them is an open defect in docs/ops/runbook.md, and the owner
-decides whether a difference fails the run.
+decides whether a difference fails the run. verdict() applies that rule.
 
 Usage: called by predict_next_day; `python -m src.parity` prints the recent results.
 """
@@ -33,7 +35,9 @@ from src import config as C
 
 log = logging.getLogger("parity")
 LIVE_NAME, OUT_NAME = "live_features.csv", "parity.csv"       # in C.REPORTS, resolved at call time
-KEEP_DAYS = 60
+KEEP_DAYS = 3
+NO_DIFFERENCE = "(none)"
+RULE_DAYS, RULE_HITS = 14, 3                                # the rule above, fixed on 10 Dec 2026
 ABS_TOL = 0.01          # EUR/MWh, MW, degrees: below this is rounding
 REL_TOL = 1e-4
 COLUMNS = ["delivery_day", "feature", "hours", "hours_differ", "max_abs_diff", "live_mean", "rebuilt_mean", "checked_at_utc"]
@@ -60,7 +64,7 @@ def record(f: pd.DataFrame, features: list[str], day: pd.Timestamp, seen_at: pd.
         old = old[(old["delivery_day"].astype(str) != str(d.date())) & (old["delivery_day"].astype(str) > cutoff)]
     new = rows.reset_index()
     new["timestamp_utc"] = new["timestamp_utc"].astype(str)
-    pd.concat([x for x in (old, new) if len(x)], ignore_index=True).to_csv(out, index=False)
+    pd.concat([x for x in (old, new) if len(x)], ignore_index=True).to_csv(out, index=False, float_format="%.7g")
     return {"hours": len(rows), "features": rows.shape[1] - 2}
 
 
@@ -121,6 +125,14 @@ def compare(live: pd.DataFrame, rebuilt: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["feature", "hours", "hours_differ", "max_abs_diff", "live_mean", "rebuilt_mean"])
 
 
+def verdict(p: pd.DataFrame) -> dict[str, object]:
+    """The rule: over the first RULE_DAYS checked days, a feature that differs on RULE_HITS or more is an open defect."""
+    days = sorted(p["delivery_day"].astype(str).unique())
+    first = p[p["delivery_day"].astype(str).isin(days[:RULE_DAYS]) & (p["feature"] != NO_DIFFERENCE)]
+    hits = first.groupby("feature")["delivery_day"].nunique()
+    return {"days_checked": len(days), "defects": sorted(hits[hits >= RULE_HITS].index), "decided": len(days) >= RULE_DAYS}
+
+
 def check(h: pd.DataFrame, day: pd.Timestamp, live_path: Path | None = None, out: Path | None = None,
           vintages: pd.DataFrame | None = None) -> dict[str, object]:
     """Rebuild the logged live features of `day` and write the features that differ to reports/parity.csv."""
@@ -129,17 +141,25 @@ def check(h: pd.DataFrame, day: pd.Timestamp, live_path: Path | None = None, out
     if live.empty:
         return {"checked": False, "reason": f"no live features recorded for {_naive(day).date()}"}
     res = compare(live, rebuild(h, day, live.attrs["seen_at_utc"], vintages))
-    bad = res[res["hours_differ"] > 0].assign(delivery_day=str(_naive(day).date()), checked_at_utc=str(clock.now()))
+    stamp = {"delivery_day": str(_naive(day).date()), "checked_at_utc": str(clock.now())}
+    bad = res[res["hours_differ"] > 0].assign(**stamp)
+    none = pd.DataFrame([{"feature": NO_DIFFERENCE, "hours": int(res["hours"].max()), "hours_differ": 0, "max_abs_diff": 0.0,
+                          "live_mean": np.nan, "rebuilt_mean": np.nan} | stamp])
     old = pd.read_csv(out) if out.exists() else pd.DataFrame(columns=COLUMNS)
     keep = old[old["delivery_day"].astype(str) != str(_naive(day).date())]
-    frames = [x for x in (keep, bad[COLUMNS]) if len(x)]
-    (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=COLUMNS)).to_csv(out, index=False)
+    log_ = pd.concat([x for x in (keep, (bad if len(bad) else none)[COLUMNS]) if len(x)], ignore_index=True)
+    log_.to_csv(out, index=False)
     for r in bad.head(10).to_dict("records"):
         log.warning("parity %s: %d of %d hours differ (largest %.3f; live mean %s, rebuilt %s)", r["feature"],
                     r["hours_differ"], r["hours"], r["max_abs_diff"], r["live_mean"], r["rebuilt_mean"])
-    return {"checked": True, "features": len(res), "differ": int(len(bad)), "differ_names": bad["feature"].tolist()[:10]}
+    return {"checked": True, "features": len(res), "differ": int(len(bad)), "differ_names": bad["feature"].tolist()[:10]} \
+        | verdict(log_)
 
 
 if __name__ == "__main__":
     res = C.REPORTS / OUT_NAME
-    print(pd.read_csv(res).tail(40).to_string() if res.exists() else "no parity results yet")
+    if res.exists():
+        table = pd.read_csv(res)
+        print(table.tail(40).to_string(), verdict(table), sep="\n")
+    else:
+        print("no parity results yet")
