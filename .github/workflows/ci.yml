@@ -100,6 +100,12 @@ jobs:
       - name: Every interface string has a Bulgarian entry
         run: python3 scripts/check_i18n.py . check
       - run: npm ci
+      # Known vulnerabilities: what visitors get must have none that are high or critical; the build and lint tools only warn,
+      # because they never leave the developer's machine or the runner. The weekly run checks this without any change.
+      - name: Vulnerabilities in what the site ships
+        run: npm audit --omit=dev --audit-level=high
+      - name: Vulnerabilities in the build and lint tools (warning only)
+        run: npm audit || echo "::warning::npm audit reports vulnerabilities in the web tools; run 'npm audit fix' in web/ (docs/ops/quality.md)"
       - run: npx eslint .
       - name: Build (type-checks every page against the committed JSON payloads)
         run: npx next build
