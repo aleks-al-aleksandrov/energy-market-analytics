@@ -41,8 +41,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       done: ${{ steps.check.outputs.done }}
+      fresh: ${{ steps.check.outputs.fresh }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}      # the branch tip at run time, not the commit the schedule fired on
       - id: check
@@ -54,20 +55,22 @@ jobs:
       contents: write    # publish the forecast commit and the pipeline-state release assets
       issues: write      # morning brief, live alarm and failure issues
       actions: write     # start a retrain run when the models are more than a week old (src/model_age.py)
-    # skip when tomorrow's live forecast is already out, except for the Monday retrain and forced or retraining manual runs
-    if: needs.guard.outputs.done != 'true' || github.event.schedule == '0 3 * * 1' || inputs.force || inputs.retrain
+    # skip when tomorrow's live forecast is already out, except for forced or retraining manual runs and the Monday retrain
+    # (unless the catch-up run has already retrained this week: a late Monday schedule must not train the same models twice)
+    if: needs.guard.outputs.done != 'true' || (github.event.schedule == '0 3 * * 1' && needs.guard.outputs.fresh != 'true') || inputs.force || inputs.retrain
     runs-on: ubuntu-latest
     timeout-minutes: 360          # a cold start (download + full retrain) needs hours on a hosted runner; later runs take minutes
     env:
+      RETRAIN: ${{ (github.event.schedule == '0 3 * * 1' && needs.guard.outputs.fresh != 'true') || inputs.retrain }}
       ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
       OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}   # optional: daily TTF history keeps growing
       HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}     # optional dead man's switch (docs/ops/quality.md); unset = no ping
       UV_VERSION: "0.13.13"                                # the installer, the same as ci.yml (tests/test_toolchain.py)
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"                           # .python-version (tests/test_toolchain.py)
       - name: Git identity for the bot's commits
@@ -118,10 +121,31 @@ jobs:
         with:
           path: data/raw
           key: ema-data-${{ github.run_id }}
+      # A7c: keep the back-test the retrain is about to replace, and whether the code changed since it was published
+      - name: Keep the old back-test for the drift check
+        id: drift_prep
+        if: env.RETRAIN == 'true' || hashFiles('models/final_models.joblib') == ''
+        continue-on-error: true
+        run: |
+          [ -e reports/predictions.csv ] && cp reports/predictions.csv "$RUNNER_TEMP/predictions_before.csv"
+          git fetch -q --shallow-since="$(date -u -d '120 days ago' +%F)" origin "$GITHUB_REF_NAME" || true
+          prev=$(git log -1 --format=%H -- reports/predictions.csv 2>/dev/null || true)
+          # a commit at the shallow boundary shows every file as new: then the answer is unknown, not "changed"
+          if [ -n "$prev" ] && ! grep -qs "$prev" "$(git rev-parse --git-dir)/shallow"; then
+            if git diff --quiet "$prev" HEAD -- src requirements-lock.txt; then changed=false; else changed=true; fi
+          else
+            changed=unknown
+          fi
+          echo "code_changed=$changed" >> "$GITHUB_OUTPUT"
       - name: Retrain (weekly, on demand, or when no model exists)
         id: retrain
-        if: github.event.schedule == '0 3 * * 1' || inputs.retrain || hashFiles('models/final_models.joblib') == ''
+        if: env.RETRAIN == 'true' || hashFiles('models/final_models.joblib') == ''
         run: python -m src.run_all --skip-ingest --plus
+      - name: How far the retrain moved the past back-test (report only)
+        if: steps.retrain.conclusion == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m src.backtest_drift --before "$RUNNER_TEMP/predictions_before.csv" --code-changed "${{ steps.drift_prep.outputs.code_changed || 'unknown' }}"
       # A model is cached or uploaded only after its checksum is in git: every later run verifies the restored files
       # against reports/state_checksums.json before unpickling them (src/registry.py, ADR-0003 #22).
       - name: Record the new models' checksums in git
@@ -155,21 +179,29 @@ jobs:
         timeout-minutes: 15
         run: python -m src.export_api
       - name: Re-check whether outage history is testable (weekly)
-        if: github.event.schedule == '0 3 * * 1' || inputs.retrain
+        if: env.RETRAIN == 'true'
         continue-on-error: true
         timeout-minutes: 90
         run: python -m src.retest_optional
       - name: Publish forecast
         id: publish
         # a waiting run has nothing to publish, except the reports of a retrain
-        if: steps.forecast.outputs.waiting != 'true' || github.event.schedule == '0 3 * * 1' || inputs.retrain
+        if: steps.forecast.outputs.waiting != 'true' || env.RETRAIN == 'true'
         run: |
           git add -f reports/forecast_next_day.csv reports/ttf_snapshots.csv reports/forecast_log.csv reports/live_track_record.csv reports/outage_pit.csv reports/mc_summary.json reports/retest_status.json reports/conformal_offsets.json
           if [ -d reports/vintage ]; then git add -f reports/vintage; fi     # B1: the other inputs as seen, one Parquet file per day
-          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/input_vintage.csv reports/scorecard.csv reports/live_battery.csv reports/entsog_vintage.csv reports/shadow_log.csv reports/shadow_scores.csv reports/shadow_summary.json reports/run_manifest.json reports/run_log.csv reports/state_checksums.json reports/slo.json reports/source_quality.csv reports/feature_skew.csv reports/api; do [ -e "$f" ] && git add -f "$f"; done
+          for f in reports/band_log.csv reports/band_scores.csv reports/market_recent.csv reports/member_log.csv reports/ensemble_live.json reports/forecast_next_day_15min.csv reports/forecast_log_15min.csv reports/live_detail.csv reports/live_alarm.json reports/input_vintage.csv reports/scorecard.csv reports/live_battery.csv reports/entsog_vintage.csv reports/shadow_log.csv reports/shadow_scores.csv reports/shadow_summary.json reports/shadow_log_adr0004.csv reports/shadow_scores_adr0004.csv reports/shadow_summary_adr0004.json reports/run_manifest.json reports/run_log.csv reports/state_checksums.json reports/slo.json reports/source_quality.csv reports/feature_skew.csv reports/backtest_drift.csv reports/live_features.csv reports/parity.csv reports/data_validation.csv reports/api; do [ -e "$f" ] && git add -f "$f"; done
           # After a retrain the dashboard's other inputs changed too (metrics, SHAP, battery study ...): publish all of reports/,
           # so a hosted copy that reads the repository shows current numbers. Weekly only, to keep the repository small.
-          if [ "${{ github.event.schedule }}" = "0 3 * * 1" ] || [ "${{ inputs.retrain }}" = "true" ]; then git add -f reports; fi
+          if [ "$RETRAIN" = "true" ]; then
+            git add -f reports
+            # A7b: the figures and samples (SHAP, weather and error samples) cost about 1 MB a week in git and change only a
+            # little: they are published in the first week of each month and held back in the other weeks
+            # (docs/research/2026-12-a7-repository-growth.md). Held paths: tests/test_a7.py.
+            if [ "$(date -u +%-d)" -gt 7 ]; then
+              for held in reports/figures 'reports/*_sample.csv' reports/res_error_vs_price_error.csv; do git reset -q -- "$held" 2>/dev/null || true; done
+            fi
+          fi
           git commit -m "Next-day forecast $(date -u +%Y-%m-%d)" || echo "no change"
           bash scripts/push_with_retry.sh
       # A6: when the Monday schedule did not run, the models age past a week; ask for a retrain run now. After publishing on

@@ -15,7 +15,7 @@ where each check sits: [architecture.md](architecture.md).
 | 10:40 | Watchdog: opens "No live forecast for D" if tomorrow has none; closes it once it exists |
 | 11:30 | Reliability deadline (98 % of the last 30 days, `reports/slo.json`) |
 | 12:00 | Gate closure of the day-ahead auction; a forecast made later never counts as live |
-| Monday 03:00 UTC | Weekly retrain; if GitHub skips it, the next daily run starts one after publishing (`src/model_age.py`) |
+| Monday 03:00 UTC | Weekly retrain; if GitHub skips it, the next daily run starts one after publishing (`src/model_age.py`), and a schedule that then starts late does not retrain again (`src/schedule_guard.py`) |
 
 `python -m src.steps` prints the latest run's steps; the job summary and the failure issue show the same table.
 
@@ -24,6 +24,7 @@ where each check sits: [architecture.md](architecture.md).
 | Situation | How you see it | What to do |
 |---|---|---|
 | No run started by 10:40 | Watchdog issue "No live forecast for D yet" | `gh workflow run next_day_forecast.yml --ref main`. If GitHub is down, the Windows Task Scheduler fallback in external-trigger.md |
+| Every run fails within seconds, with no steps and no log | Annotation on the run: "The job was not started because recent account payments have failed or your spending limit needs to be increased" (21 Dec 2026) | Owner: GitHub → Settings → Billing & plans: fix the payment or raise the Actions budget. Then `gh workflow run next_day_forecast.yml --ref main`. The watchdog and the Task Scheduler fallback cannot help: they need GitHub's runners too. Only the dead man's switch (quality.md, step 2) reports this |
 | A run published nothing | Manifest fact `waiting`, step output `waiting=true` | Normal before the last chance (the load forecast was not out). To publish at once anyway: add `-f force=true` |
 | Backup forecast published | `model_used = naive` or `lightgbm`; a warning on the dashboard and in the morning brief | The manifest's `load models` or `source quality gates` step says why. Model problem: retrain (`-f retrain=true`). Data problem: the next run retries |
 | `IntegrityError` on a model file | Failed `load models` step | On the runner: retrain. Locally: `git pull` then `python -m src.sync_state`, or `python -m src.registry --trust <path>` for a file you made |

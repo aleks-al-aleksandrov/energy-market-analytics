@@ -4,6 +4,6 @@ wind_forecast,0.08267401804638733,stable
 solar_forecast,0.9159031636654903,significant shift
 residual_load_forecast,0.15281505262811207,moderate shift
 price_lag24,3.120998450123605,significant shift
-price_RO_lag24,3.280891670950055,significant shift
+price_RO_lag24,3.3479947500558405,significant shift
 fuel_gas_eur_mwh,6.486160988939793,significant shift
 fuel_brent_usd,7.596505332635674,significant shift

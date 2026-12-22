@@ -5,18 +5,24 @@ GitHub starts scheduled workflows late, sometimes by many hours: in late Novembe
 delivery day got no forecast at all. The workflow therefore has several earlier schedules; this check lets every run after
 the first successful one stop at once. Standard library only, so it runs before any dependency is installed.
 
-Prints `done=true` or `done=false` and appends the same line to $GITHUB_OUTPUT when that is set.
+It also answers whether the weekly retrain has already happened: `fresh=true` when the published forecast comes from models
+trained through yesterday or the day before. On 14 Dec 2026 GitHub started the Monday 03:00 UTC retrain at 18:52, ten hours
+after the catch-up run (src/model_age.py) had retrained, and spent 47 minutes training the same models again.
+
+Prints `done=...` and `fresh=...` and appends the same lines to $GITHUB_OUTPUT when that is set.
 """
 from __future__ import annotations
 
 import csv
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 LOG = Path(os.environ.get("EMA_HOME") or Path(__file__).resolve().parents[1]) / "reports" / "forecast_log.csv"
+NEXT_DAY = LOG.with_name("forecast_next_day.csv")
 GATE_TZ = ZoneInfo("Europe/Brussels")
+FRESH_DAYS = 2             # a retrain trains through yesterday; two days allows a late run that starts after midnight
 
 
 def delivery_day(now: datetime | None = None) -> str:
@@ -33,14 +39,28 @@ def live_forecast_exists(day: str, log: Path = LOG) -> bool:
     return len(rows) >= 23                     # a full day (23 hours on the spring DST day)
 
 
+def models_fresh(now: datetime | None = None, path: Path = NEXT_DAY) -> bool:
+    """Were the models behind the published forecast trained within the last FRESH_DAYS days? Unknown counts as no."""
+    if not path.exists():
+        return False
+    trained = set()
+    with path.open(newline="", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            try:
+                trained.add(date.fromisoformat((r.get("model_trained_until") or "")[:10]))
+            except ValueError:             # a backup forecast has no training date
+                continue
+    today = (now or datetime.now(UTC)).astimezone(GATE_TZ).date()
+    return bool(trained) and today - max(trained) <= timedelta(days=FRESH_DAYS)
+
+
 def main() -> None:
     day = delivery_day()
-    done = live_forecast_exists(day)
-    line = f"done={'true' if done else 'false'}"
-    print(f"{line}  (delivery day {day})")
+    lines = [f"done={'true' if live_forecast_exists(day) else 'false'}", f"fresh={'true' if models_fresh() else 'false'}"]
+    print("  ".join(lines) + f"  (delivery day {day})")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-            fh.write(line + "\n")
+            fh.write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

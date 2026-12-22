@@ -15,6 +15,7 @@ from sklearn.metrics import average_precision_score, precision_recall_curve
 from src import battery as B
 from src import config as C
 from src import monitor as M
+from src import predictions_io
 from src import weather_study as W
 from src.evaluate import error_by, mae, pinball, summarise, test_months, walk_forward
 from src.features import FEATURE_GROUPS, TARGET, default_excluded_groups, feature_columns
@@ -211,7 +212,7 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     sub = p.dropna(subset=["actual"] + models)
     error_by(sub, models, "hour").to_csv(C.REPORTS / "error_by_hour.csv")
     error_by(sub, models, "month").to_csv(C.REPORTS / "error_by_month.csv")
-    p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+    predictions_io.write(p)
 
     mc = pd.read_csv(C.REPORTS / "metrics_cv.csv").set_index("model")
     mh = pd.read_csv(C.REPORTS / "metrics_holdout.csv").set_index("model")
@@ -229,7 +230,7 @@ def main(f: pd.DataFrame, p: pd.DataFrame) -> None:
     # ------------------------------------------------------------------ classifiers
     log.info("spike / negative-price classifiers ...")
     run_classifiers(f, p, feats, months, hold_set)
-    p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+    predictions_io.write(p)
 
     # ------------------------------------------------------------------ final models (train on all pre-holdout + holdout)
     log.info("final models, SHAP, PDP ...")
@@ -403,7 +404,7 @@ if __name__ == "__main__":
     elif "--classifiers-only" in sys.argv:       # refresh just the event classifiers (about 3 minutes)
         cv_, hold_ = test_months(f)
         run_classifiers(f, p, feature_columns(), cv_ + hold_, {str(m) for m in hold_})
-        p.to_csv(C.REPORTS / "predictions.csv", index_label="timestamp_utc")
+        predictions_io.write(p)
     else:
         main(f, p)
 

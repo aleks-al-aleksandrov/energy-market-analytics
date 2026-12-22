@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import signature as S
 import streamlit as st
 import theme as T
 from plotly.subplots import make_subplots
@@ -32,13 +33,14 @@ if nd is not None and len(nd):
     nd_txt = (f"Tomorrow ({pd.Timestamp(nd['delivery_day'].iloc[0]):%d %b}) the model expects a base price of <b>€{nd['forecast_eur_mwh'].mean():.0f}/MWh</b> "
               f"(80% band €{nd['p10_eur_mwh'].mean():.0f}–{nd['p90_eur_mwh'].mean():.0f}).")
 with top:
-    T.header("Models", "Day-ahead price forecast",
+    T.header("Today", "Day-ahead price forecast",
              "Every forecast uses only what is known at gate closure (12:00 CET on D-1). The back-test is walk-forward: each month is predicted by a model trained on earlier data only.",
              ["Gate-closure information set", "Weekly retrain · 4-model ensemble", "Last 3 months = final holdout", "Bands: adaptive conformal"],
              headline=(nd_txt + rec_txt).strip())
 
 T.confidence_banner()                                            # one line when the live check says watch / re-test
-T.toc([("next-day", "Next day"), ("explorer", "Back-test explorer"), ("failures", "Where it fails"), ("live", "Live track record")])
+T.toc([("next-day", "Next day"), ("tomorrow", "Ask the market"), ("explorer", "Back-test explorer"), ("failures", "Where it fails"),
+       ("live", "Live track record")])
 
 # --- next-day forecast -------------------------------------------------------------------------------------------------------------------
 if nd is not None and len(nd):
@@ -151,6 +153,7 @@ if nd is not None and len(nd):
                    "price surge is the known weakness: trees cannot extrapolate above the price levels seen in training.", "warning")
 else:
     T.missing("Next-day forecast (python -m src.predict_next_day)")
+S.tomorrow_hero(st.container(), banner=False)                   # the clock, the ribbon and plain questions (moved from the Overview)
 
 # --- back-test explorer ----------------------------------------------------------------------------------------------------------------------
 if p is None:

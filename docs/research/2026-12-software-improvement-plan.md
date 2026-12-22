@@ -114,8 +114,9 @@ The live skill is not a target: it is measured, and model changes go through ADR
 | A4 | **ENTSO-E resilience.** (a) A weekly canary (CI already runs weekly) that calls every ENTSO-E query the run uses and checks shape and freshness, so an API change shows up before a forecast depends on it. (b) Write down, per input, what the run publishes without it (the backup chain exists; the per-input behaviour is not documented). (c) Look for a second source of the Bulgarian day-ahead price. No free official IBEX API was found, so ask IBEX, or check whether Nord Pool's data services cover Bulgaria. | M | High |
 | A5 | **An external dead man's switch (owner step).** The run pings `HEALTHCHECK_URL` when that secret exists. It does not exist yet: the step was skipped on 9 Dec. A healthchecks.io check (period 1 day, grace 2 h) is the only alarm that fires when GitHub runs nothing at all. | S | Medium |
 | A6 | **The Monday retrain off GitHub's schedule.** Give it an external trigger too, or let the first daily run retrain when the models are more than 7 days old, so the week's first forecast does not depend on when GitHub starts the job. | S | Medium |
-| A7 | **Stop growing the repository with daily logs.** Keep in git the files the dashboard reads. Move high-churn history (run log, member log, band log, shadow log) to Parquet in the `pipeline-state` release or a data branch, with a small loader. This gives faster clones and deploys. | M | Medium |
+| A7 | **Stop the weekly retrain from re-committing the whole back-test.** Measured on 10 Dec (`docs/research/2026-12-a7-repository-growth.md`): the daily logs add about 20 KB a day; the Monday retrain adds about 4 MB a week, mostly `reports/predictions.csv` at full float precision. Proposed: round it on write (A7a), a fixed commit list for the scheduled retrain (A7b), a back-test drift line in the run log (A7c). Done on 10 Dec with the owner's go-ahead (branch `feat/a7-growth`). | S | Medium |
 | A8 | **A time budget per step** in the manifest, with a warning when a step takes three times its median (the ingest varied from 137 to 385 s in the last three runs): an early sign of a degrading source. | S | Low |
+| A9 | **Keep CI from starving the live forecast** (added 22 Dec, after GitHub stopped every job on 21 Dec for billing and the forecast for 23 Dec was missed). Done: CI runs only the jobs a change can break (`src/ci_scope.py`), the end-to-end tests are faster, and a late Monday schedule no longer retrains twice (`src/schedule_guard.py`). Owner: the payment or budget, and the dead man's switch (`docs/ops/quality.md`), the only alert that does not itself depend on GitHub. Found but left alone: the live run refits 86 wind and solar models every day (`src/res_proxy.py`, about 48 s); a cache would save that time but adds a way for the published forecast to be wrong. | S | High |
 
 ### B. Data quality and live/back-test parity
 
@@ -289,17 +290,19 @@ A7 a smaller repository · F4/F5 the module split and translations · H1–H3 al
 |---|---|---|
 | 1 | All ten items | — |
 | 1b | J1–J15, J17, J18, J24 | — |
-| 2 | A4 (a) weekly ENTSO-E canary in CI, (b) per-input table in the runbook · A6 · D1 · D2 · C7 · E2 · F1 (26 modules typed) · F3 (a ratchet test, not a rewrite) · F7 · G2 · G3 · **B2 on its own branch `feat/b2-parity`** | **B1**: storing every revision of the weather forecast (about 20 columns × 24 h × several runs a day) would add about 50 MB a year to a committed CSV; needs a decision on the storage format (Parquet in the state cache, or a daily snapshot). A4 (c) is research only |
-| 3 | F5 (translations both ways, 22 dead entries removed) · J16 · J19 · J20 · H1 (alerts in the brief) · H2 (feed schema and docs) · H3 · plus a fix found by CI: the dashboard now runs on `app/requirements.txt` alone, with a test | C1–C6 need one ADR-0004 registration with the owner (they add shadow models to the daily run). E5 waits for C2/C3. J21, J22, J25 wait for questions 1 and 2. F4 (module split) is best done after this PR merges, to avoid conflicts. A7 changes what the daily workflow commits: not unattended |
+| 2 | A4 (a) weekly ENTSO-E canary in CI, (b) per-input table in the runbook · A6 · D1 · D2 · C7 · E2 · F1 (26 modules typed) · F3 (a ratchet test, not a rewrite) · F7 · G2 · G3 · **B1 and B2 on their own branch `feat/b2-parity`** | A4 (c) is research only. **B1 and B2 are on `feat/b2-parity`** (not in PR #52): measured first, a year of weather vintages is about 3 MB as per-day Parquet (25 MB as CSV; 12 weather columns), so B1 stores the other inputs that way |
+| 3 | F5 (translations both ways, 22 dead entries removed) · J16 · J19 · J20 · H1 (alerts in the brief) · H2 (feed schema and docs) · H3 · plus a fix found by CI: the dashboard now runs on `app/requirements.txt` alone, with a test | C1–C6 need one ADR-0004 registration with the owner (they add shadow models to the daily run). E5 waits for C2/C3. J21, J22, J25 wait for questions 1 and 2. F4: `app/theme.py` is split on its own branch `feat/f4-theme-split` (on top of this PR; the other four large modules are not split yet). C1 and C3 are registered (owner's go, 10 Dec; `docs/experiments/2026-12-shadow-adr0004.md`): the band's CV arm ran (score 105.1 vs 106.0, DM p 0.21: not adopted, goes to the shadow) and both run as shadows from the first daily run after merge, on branch `feat/c1-c3-shadow`; decision at 60 counted days. C2, C4 and C5 were left out by the owner. A7 changes what the daily workflow commits: not unattended |
 
 Decisions taken without the owner, with the reason:
 - **F3**: the 13 broad `except Exception` stay. Each sits at a boundary (a network call, an optional step) where the run must go on; narrowing them unattended could turn a tolerated failure into a failed daily run. A test now stops new ones.
 - **A6**: the retrain starts *after* publishing, never before, so a missed Monday never delays the forecast.
 - **J7**: every page uses Sofia-time delivery periods ("17–18"); Beat the Model moved from CET to match.
+- **B1** stores the other inputs as one Parquet file per delivery day in git (`reports/vintage/`), append-only, within the rule that generated data stays in git until `.git` passes 500 MB (a fresh clone was 34 MB on 10 Dec, growing about 0.9 MB a day; see A7).
 - **B2** is report only. A difference never stops the forecast until 14 days have been checked; the owner decides then. It is on a separate branch because it adds two steps to the daily run.
 - **J20**: a charge or sell block is now two *consecutive* hours (before, any two hours). It matches how a 1 MW / 2 MWh battery runs and makes two large sliders possible; the settlement is unchanged.
 - **H1** adds no new channel: alerts lead the existing brief. A separate push message is the owner's decision.
 - **H2** promises that v1 keeps being written for 60 days after a breaking change is announced.
+- **F4 (10 Dec, branch `feat/f4-modules`)**: modules are split only where there is a seam. The fuel and gas downloads left `src/ingest.py` for `src/ingest_fuels.py` (their own sources, key and retrying GET; `src/ingest.py` re-exports them), 463 → 331 lines. `src/ml_plus.py` is not split: its `main()` is the training run, one pass over shared state with no fast test, and moving it unattended risks the production models for little gain. The Battery and Forecast pages stay single scripts (sections that share the simulated days). Instead a ratchet test (`tests/test_module_size.py`) caps each large module at about its size today and every new module at 450 lines. `app/theme.py` was split after the J21 header merged (12 Dec, branch `feat/f4-theme-split-2`): 893 → 561 lines, with charts, tables, hours and trust signals in `theme_charts.py`, `theme_tables.py`, `theme_hours.py` and `theme_trust.py`. `theme.py` re-exports every name, so pages still call `T.<name>`; a check confirmed all 84 top-level names resolve. Its cap is now 580.
 - **E2 budgets** (20 s to the first content block, 45 s until the page is done) are about 5–10× the local times, so a shared CI runner does not fail them by chance.
 
 ## 5. Not recommended
@@ -315,6 +318,15 @@ Decisions taken without the owner, with the reason:
 ---
 
 ## 6. Questions for the owner
+
+**J21 (and the J22 bottom bar) on branch `feat/j21-sections`:** five sections (Today, Market, Model, Battery, About) in the header, the section's pages as a row of tabs, the "All pages" menu grouped by section, and on phones a bottom tab bar. Every page keeps its URL, so old links need no redirect. Tomorrow's forecast has one home: the Forecast page, now in Today, with the clock and "Ask the market" moved there from the Overview; Home keeps three summary numbers and links to it, the Trader Brief keeps its decision chart and links to it for the hourly detail. J22 on phones: two KPI cards per row, the headline before the intro, at most two meta chips.
+
+**Answered on 10 Dec 2026:**
+1. Only the owner today; other people later. So navigation must work for a first-time visitor: J21 and J22 go ahead, J21 first.
+2. Streamlit only; no other hosting. The UI and navigation must be impressive and clear for everyone. **J25 is dropped**; `web/` stays as it is, not deployed.
+3. Private (invited viewers) until the results are good. **I1 waits.**
+4. Pooled model as a shadow now, with the hour-and-side band, in one registration (`docs/experiments/2026-12-shadow-adr0004.md`).
+
 
 1. **Who uses the app, and for what, each day?** This orders J21 (five sections), J22 (the phone) and E8 (the morning start).
 2. **Which front end is the main one:** Streamlit, the Next.js site, or both with separate roles? The proposal (J25): Next.js is the public product, Streamlit the internal analysis tool, both coloured from one shared file.

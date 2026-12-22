@@ -52,7 +52,12 @@ class Registration:
 DEC_2026 = Registration("shadow-forecasts", "docs/experiments/2026-12-shadow-forecasts.md",
                         pairs={"mix": "production", "gas_lgbm": "lgbm"},
                         routes={"mix": ("surge",), "gas_lgbm": ("point", "surge")}, decision_days=60, holm=False)
-REGISTRATIONS = [DEC_2026]
+# ADR-0004, first registration under it (docs/experiments/2026-12-shadow-adr0004.md); run by src/shadow_adr0004.py, which
+# logs to its own file so the December registration's log and models are untouched. band_hs is judged on the band route.
+ADR0004_1 = Registration("shadow-adr0004", "docs/experiments/2026-12-shadow-adr0004.md",
+                         pairs={"pool3": "lgbm", "band_hs": "production band"},
+                         routes={"pool3": ("point", "surge"), "band_hs": ("band",)}, decision_days=60, holm=True)
+REGISTRATIONS = [DEC_2026, ADR0004_1]
 DECISION_DAYS = DEC_2026.decision_days
 PAIRS = DEC_2026.pairs
 LOG_COLUMNS = ["timestamp_utc", "delivery_day", "production", "lgbm", "mix", "mix_p", "mix_s", "gas_lgbm",
@@ -113,9 +118,11 @@ def predict(m: dict, X: pd.DataFrame, production: pd.Series, lgbm: pd.Series) ->
 
 
 # ------------------------------------------------------------------ log
-def append(rows: pd.DataFrame, day: pd.Timestamp, generated_at: pd.Timestamp, path=None) -> pd.DataFrame:
+def append(rows: pd.DataFrame, day: pd.Timestamp, generated_at: pd.Timestamp, path=None,
+           columns: list[str] | None = None) -> pd.DataFrame:
     """Add one day's shadow forecasts; the first live forecast of an hour is never replaced (same rule as forecast_log)."""
     path = path or LOG
+    columns = columns or LOG_COLUMNS
     r = rows.copy()
     r.index.name = "timestamp_utc"
     r = r.reset_index()
@@ -124,7 +131,7 @@ def append(rows: pd.DataFrame, day: pd.Timestamp, generated_at: pd.Timestamp, pa
     from src import clock
     r["generated_at_utc"] = generated_at.tz_convert("UTC")
     r["is_live"] = r["generated_at_utc"] < clock.gate_closure(day)
-    r = r[LOG_COLUMNS]
+    r = r[columns]
     if path.exists():
         old = pd.read_csv(path, parse_dates=["timestamp_utc", "generated_at_utc"])
         old["timestamp_utc"] = pd.to_datetime(old["timestamp_utc"], utc=True)

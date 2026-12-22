@@ -74,7 +74,7 @@ st.markdown(
 with st.container(key="herocta"):
     c1, c2, c3, _ = st.columns([1.1, 1.1, 1.1, 2.2])
     with c1:
-        T.link("views/0_Trader_Brief.py", "See tomorrow", icon=":material/bolt:")
+        T.link("views/3_Forecast.py", "See tomorrow", icon=":material/bolt:")
     with c2:
         T.link("overview.py", "Explore the market", icon=":material/monitoring:")
     with c3:
@@ -133,7 +133,7 @@ for col, (icon, title, text) in zip((t1, t2, t3, t4), (
         ("◐", "Light or dark", "Open Settings at the top right to switch theme or language; the link keeps your choice."),
         ("▦", "Every chart has a table", "Open Table view under any chart for the numbers and a CSV download."),
         ("▶", "Press play", "The Overview animates how the daily price shape changed month by month."),
-        ("?", "Ask the market", "On the Overview, pick a question and tomorrow’s forecast answers it in plain words."))):
+        ("?", "Ask the market", "On the Forecast page, pick a question and tomorrow’s forecast answers it in plain words."))):
     col.markdown(f"<div class='tip'><span class='tip-i' aria-hidden='true'>{icon}</span><b>{tr(title)}</b><p>{tr(text)}</p></div>", unsafe_allow_html=True)
 
 _thr = T.prices_through()

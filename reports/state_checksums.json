@@ -3,6 +3,24 @@
   "files": {
     "models/final_models.joblib": [
       {
+        "bytes": 10065538,
+        "note": "forecast bundle, trained until 2026-12-20",
+        "recorded_utc": "2026-12-21T09:19:33+00:00",
+        "sha256": "69b88b88362e005726675abfbd0d9feb20e0a2a3704f1c98cdf2d89e3c1a4ed7"
+      },
+      {
+        "bytes": 10064034,
+        "note": "forecast bundle, trained until 2026-12-13",
+        "recorded_utc": "2026-12-14T19:16:29+00:00",
+        "sha256": "4b2a6ece1e165cc18e5049cb88a4e498664e228bc00c78db03d8f9a0459c3edc"
+      },
+      {
+        "bytes": 10064034,
+        "note": "forecast bundle, trained until 2026-12-13",
+        "recorded_utc": "2026-12-14T09:11:55+00:00",
+        "sha256": "0f25a45669746655cb2498962804d472b82703381fefbaab2eda00acd99ab164"
+      },
+      {
         "bytes": 10064834,
         "note": "forecast bundle, trained until 2026-12-06",
         "recorded_utc": "2026-12-07T13:21:01+00:00",
@@ -30,6 +48,18 @@
     ],
     "models/quarter_shape.joblib": [
       {
+        "bytes": 1134791,
+        "note": "quarter-hour shape model",
+        "recorded_utc": "2026-12-21T09:19:35+00:00",
+        "sha256": "76aeba3d2b211eae222d681c32cbad001e44f7a36a9806c0eb63527a581750b2"
+      },
+      {
+        "bytes": 1135143,
+        "note": "quarter-hour shape model",
+        "recorded_utc": "2026-12-14T19:16:30+00:00",
+        "sha256": "1a24f61b3427de8a1bd556abd5117fde93f871afa902afc146d32e073b0b0423"
+      },
+      {
         "bytes": 1135555,
         "note": "quarter-hour shape model",
         "recorded_utc": "2026-12-07T13:21:02+00:00",
@@ -45,6 +75,18 @@
     ],
     "models/shadow_models.joblib": [
       {
+        "bytes": 4563890,
+        "note": "shadow models, trained until 2026-12-20",
+        "recorded_utc": "2026-12-21T09:47:42+00:00",
+        "sha256": "d6f93123ff8db5fc3ebc51b35699d4ac2166913887057c0a0f43c2d143ae9a9d"
+      },
+      {
+        "bytes": 4562773,
+        "note": "shadow models, trained until 2026-12-13",
+        "recorded_utc": "2026-12-14T09:35:51+00:00",
+        "sha256": "11fbb3363212b16139c80b300644d6eff47c06ddc7ce9ef525b1ee8591c633e7"
+      },
+      {
         "bytes": 4551643,
         "note": "shadow models, trained until 2026-12-06",
         "recorded_utc": "2026-12-08T08:49:34+00:00",
@@ -55,6 +97,26 @@
         "note": "shadow models, trained until 2026-12-02",
         "recorded_utc": "2026-12-06T05:52:36+00:00",
         "sha256": "288e77352876361c143e29a03ae8708c0ef3695fe337b3623673fcd9cf8358bc"
+      }
+    ],
+    "models/shadow_pool3.joblib": [
+      {
+        "bytes": 1719845,
+        "note": "pool3 shadow (ADR-0004), trained until 2026-12-20",
+        "recorded_utc": "2026-12-21T09:47:54+00:00",
+        "sha256": "2ccc1da04bae60b0892d2cff2a179084d7dfa38bb712475f3cbd9662d24537e6"
+      },
+      {
+        "bytes": 1719228,
+        "note": "pool3 shadow (ADR-0004), trained until 2026-12-13",
+        "recorded_utc": "2026-12-14T09:36:01+00:00",
+        "sha256": "e2c3e460bb36ee50e9e7bf43d1b10fa5d380c84d3d3a9bd588a1dd7088a7ac7a"
+      },
+      {
+        "bytes": 1719836,
+        "note": "pool3 shadow (ADR-0004), trained until 2026-12-06",
+        "recorded_utc": "2026-12-12T08:47:52+00:00",
+        "sha256": "4ee71afaf8183037f34514ee0ce51ffe752f55fbe6a549a81cba6d08df459d0e"
       }
     ]
   }

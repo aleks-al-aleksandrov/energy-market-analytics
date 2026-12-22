@@ -28,7 +28,7 @@ div[data-testid="stTabs"] button[aria-selected="true"] { color: var(--text); }
 [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary:hover * { color: var(--text); }
 .stButton button, [data-testid="stDownloadButton"] button, [data-testid="stBaseButton-secondary"] { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important; }
 .stButton button:hover, [data-testid="stDownloadButton"] button:hover { border-color: var(--accent-ui) !important; }
-[data-testid="stBaseButton-primary"] { background: var(--accent-ui) !important; color: #fff !important; border-color: var(--accent-ui) !important; }
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] { background: var(--accent-ui) !important; color: #fff !important; border-color: var(--accent-ui) !important; }
 [data-testid="stAlert"] { background: var(--surface); color: var(--text); border: 1px solid var(--border-soft); }
 [data-testid="stPageLink"] a { color: var(--text); }
 [data-testid="stPopoverBody"] { background: var(--surface) !important; border: 1px solid var(--border) !important; color: var(--text); box-shadow: 0 18px 44px rgba(26,18,3,.18); }
@@ -57,3 +57,5 @@ code { background: var(--surface-2); color: var(--text); }
 [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] { background-image: linear-gradient(to left, rgba(253,252,250,0), #FDFCFA 60%) !important; color: var(--text-2); }
 [data-testid="stTabs"] [data-testid="stTabsScrollRight"], [data-testid="stTabs"] [data-testid="stTabsScrollLeft"], [data-testid="stTabs"] [data-testid="stTabsScrollRight"] *, [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] * { background-color: transparent !important; box-shadow: none !important; }
 [data-testid="stTabs"] [data-testid="stTabsScrollRight"] svg, [data-testid="stTabs"] [data-testid="stTabsScrollLeft"] svg { fill: var(--text-2) !important; color: var(--text-2) !important; }
+/* links inside takeaways and banners: Streamlit's link blue is 2.8:1 on the light surface; ink + underline reads at AA */
+.takeaway a { color: var(--text) !important; text-decoration: underline; text-underline-offset: 2px; }

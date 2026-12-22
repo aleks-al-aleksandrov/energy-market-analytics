@@ -336,6 +336,8 @@ def main(argv: list[str] | None = None) -> pd.DataFrame | None:
         run.step("ENTSOG gas flows", _call, "entsog", "update", timeout_s=600)          # + revision log, not a model input
     if model_used != "naive" and X is not None:                                          # never published
         run.step("shadow forecasts", _call, "shadow", "run_daily", f, X, out, bundle, naive_day, timeout_s=900)
+        run.step("shadow forecasts (ADR-0004)", _call, "shadow_adr0004", "run_daily", h, X, out, bundle, naive_day,
+                 timeout_s=900)                                    # pooled training + hour-and-side band, never published
     if not a.no_refresh:
         run.step("outage snapshot", _call, "outages", "record_point_in_time", day, timeout_s=300)   # leak-free history
 
