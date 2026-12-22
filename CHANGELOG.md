@@ -4,6 +4,16 @@ What changed, newest first, with the reason and the measured effect of each chan
 [docs/adr/](docs/adr/), pre-registered studies in [docs/experiments/](docs/experiments/), and the plan these changes come
 from in [docs/research/2026-12-software-improvement-plan.md](docs/research/2026-12-software-improvement-plan.md).
 
+## December 2026: the outage of 21 December
+
+- **What happened.** From 09:10 UTC on 21 Dec GitHub refused to start any job (account payment or spending limit), so there is
+  no live forecast for 23 Dec. The code was not at fault, but our own CI had used most of the month's Actions minutes, and the
+  watchdog, which runs on the same service, could not report it.
+- **CI runs what a change can break** (`src/ci_scope.py`), after lint passes; a newer push cancels the older run; a merge re-runs
+  lint and the fast tests only. Dependencies, CI itself, unknown paths, the weekly run and manual runs still run everything.
+- **One retrain a week.** A Monday schedule that GitHub starts hours late no longer repeats the catch-up retrain
+  (`src/schedule_guard.py`); on 14 Dec the repeat took 47 minutes.
+
 ## December 2026: phase 1 of the improvement plan
 
 - **Ops issues close themselves** (`src/ops_issues.py`). The watchdog checks only from 10:30 to 12:00 Brussels time, so a
