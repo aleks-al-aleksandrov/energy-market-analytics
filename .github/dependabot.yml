@@ -14,6 +14,11 @@ updates:
     open-pull-requests-limit: 3
     groups:
       web: { patterns: ["*"], update-types: ["minor", "patch"] }
+    ignore:
+      # the types must match the Node version the site runs on (22, ci.yml), not the newest Node
+      - { dependency-name: "@types/node", update-types: ["version-update:semver-major"] }
+      # eslint 10: three plugins of eslint-config-next (react, import, jsx-a11y) accept eslint 9 at most (22 Dec 2026)
+      - { dependency-name: "eslint", update-types: ["version-update:semver-major"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

@@ -76,6 +76,11 @@ that run (GitHub emails the owner). The web app and the Actions pins still get w
 A vulnerability with no fixed release yet can be accepted in `scripts/audit_deps.py`: one alert, a reason, and a last day after
 which CI fails again by itself. Use it only when the project cannot reach the vulnerable code.
 
+The web app is audited by npm in CI's `web` job: a high or critical alert in what the site ships fails it, one in the build and
+lint tools only warns. To fix alerts, run `npm audit fix --package-lock-only --before=<a week ago>` in `web/`: a release that is
+only hours old is where a tampered package would still be undiscovered. Compare the lock file afterwards: npm on Windows can drop
+the `@emnapi` entries under `@tailwindcss/oxide-wasm32-wasi`; put them back.
+
 ## Size of the repository (ADR-0003 #7)
 
 Measured on 5 Dec 2026: `.git` 70 MB (32 MB packed), `reports/` 25 MB in 134 files. The weekly rewrite of
