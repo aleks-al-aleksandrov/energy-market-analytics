@@ -223,6 +223,43 @@ def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrow
     pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
 
 
+PARITY_CHECK = """
+import json
+import pandas as pd
+from src import parity
+from src.clean import build_hourly
+h, _, _ = build_hourly(end=pd.Timestamp('2026-12-09', tz='UTC'))
+print(json.dumps(parity.check(h, pd.Timestamp('{day}'))))
+"""
+
+
+@pytest.mark.slow
+def test_the_live_features_match_the_back_test_path(home):
+    # B2: the run records the features it fed the model; rebuilt from the as-of record they are the same, hour by hour
+    _run(home, "src.predict_next_day", "--no-refresh")
+    live = pd.read_csv(home / "reports/live_features.csv")
+    assert len(live) == 24 and set(live["delivery_day"]) == {DAY}
+    other = pd.read_parquet(home / f"reports/vintage/{DAY}.parquet")              # B1: the other inputs as the run saw them
+    assert other["series"].str.startswith("wfc_").any() and other["seen_at_utc"].nunique() == 1
+    r = _run(home, code=PARITY_CHECK.format(day=DAY), now="2026-12-08T10:30:00Z")
+    res = json.loads(r.stdout.strip().splitlines()[-1])
+    assert res["checked"] and res["features"] > 20, res
+    assert res["differ"] == 0, (res, pd.read_csv(home / "reports/parity.csv").to_string())
+
+
+@pytest.mark.slow
+def test_every_file_the_daily_run_writes_is_published(home):
+    # the runner starts from the repository: a report the workflow does not commit is gone the next day, without an error (B2)
+    before = {p for p in (home / "reports").rglob("*") if p.is_file()}
+    _run(home, "src.predict_next_day", "--no-refresh", now="2026-12-07T08:00:00Z")
+    _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now="2026-12-08T08:00:00Z")
+    workflow = (ROOT / ".github/workflows/next_day_forecast.yml").read_text(encoding="utf-8")
+    written = {p.relative_to(home).as_posix() for p in (home / "reports").rglob("*") if p.is_file() and p not in before}
+    assert {"reports/live_features.csv", "reports/parity.csv", "reports/shadow_log_adr0004.csv"} <= written      # the extras ran
+    missing = {p for p in written if p not in workflow and p.rsplit("/", 1)[0] not in ("reports/vintage", "reports/api")}
+    assert not missing, f"written by the daily run but never committed: {sorted(missing)}"
+
+
 @pytest.mark.slow                 # a full run with the extra steps (before the time budget)
 def test_the_adr0004_shadow_logs_both_candidates_and_never_changes_the_forecast(home):
     _run(home, "src.predict_next_day", "--no-refresh", now="2026-12-07T08:00:00Z")
