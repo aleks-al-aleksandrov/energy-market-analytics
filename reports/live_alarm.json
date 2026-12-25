@@ -11,19 +11,19 @@
     "coverage_retest": 0.71,
     "coverage_watch": 0.75
   },
-  "status": "watch",
-  "reason": "band coverage 73% below 75%",
-  "skill": 0.1795,
+  "status": "ok",
+  "reason": "within expectations",
+  "skill": 0.1882,
   "skill_ci95": [
-    -0.0018,
-    0.3571
+    0.0037,
+    0.3678
   ],
-  "coverage": 0.732,
-  "from": "2026-11-18",
-  "to": "2026-12-24",
+  "coverage": 0.7597,
+  "from": "2026-11-19",
+  "to": "2026-12-25",
   "band": {
     "days": 30,
-    "interval_score": 311.46,
-    "interval_score_naive": 427.44
+    "interval_score": 302.57,
+    "interval_score_naive": 423.89
   }
 }
