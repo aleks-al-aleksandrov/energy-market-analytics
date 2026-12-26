@@ -13,17 +13,17 @@
   },
   "status": "ok",
   "reason": "within expectations",
-  "skill": 0.1882,
+  "skill": 0.1835,
   "skill_ci95": [
-    0.0037,
-    0.3678
+    0.0031,
+    0.3539
   ],
-  "coverage": 0.7597,
-  "from": "2026-11-19",
-  "to": "2026-12-25",
+  "coverage": 0.7542,
+  "from": "2026-11-20",
+  "to": "2026-12-26",
   "band": {
     "days": 30,
-    "interval_score": 302.57,
-    "interval_score_naive": 423.89
+    "interval_score": 301.13,
+    "interval_score_naive": 427.12
   }
 }
