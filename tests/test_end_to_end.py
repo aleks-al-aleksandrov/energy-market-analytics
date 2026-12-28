@@ -23,8 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DAY = "2026-12-08"
 NOW = "2026-12-07T10:30:00Z"
 # BG's wind and solar forecasts start here, everything else in 2023: every run refits a wind and a solar model per month of
-# their history (src/res_proxy.py), and four years of it (86 fits) was 90 % of a test's time; what the tests check is the same.
-FIRST_WIND_SOLAR = pd.Timestamp("2025-02-28 22:00", tz="UTC")
+# their history after the first six (src/res_proxy.py), which was most of a test's time. Eleven months leave five of each, the
+# delivery month and the October clock change among them; the monthly refit itself is tested in tests/test_res_proxy.py.
+FIRST_WIND_SOLAR = pd.Timestamp("2026-01-31 23:00", tz="UTC")     # 1 February, Brussels time
 LAST_PRICE = pd.Timestamp("2026-12-07 23:00", tz="UTC")       # prices published through the end of D-1 (Brussels)
 LAST_FORECAST = pd.Timestamp("2026-12-08 23:00", tz="UTC")    # TSO and weather forecasts cover D
 
@@ -223,36 +224,21 @@ def test_a_run_after_gate_closure_forecasts_the_next_auction_and_leaves_tomorrow
     pd.testing.assert_frame_equal(pd.read_csv(home / "reports/forecast_next_day.csv"), before)
 
 
-PARITY_CHECK = """
-import json
-import pandas as pd
-from src import parity
-from src.clean import build_hourly
-h, _, _ = build_hourly(end=pd.Timestamp('2026-12-09', tz='UTC'))
-print(json.dumps(parity.check(h, pd.Timestamp('{day}'))))
-"""
-
-
-@pytest.mark.slow
-def test_the_live_features_match_the_back_test_path(home):
-    # B2: the run records the features it fed the model; rebuilt from the as-of record they are the same, hour by hour
-    _run(home, "src.predict_next_day", "--no-refresh")
-    live = pd.read_csv(home / "reports/live_features.csv")
-    assert len(live) == 24 and set(live["delivery_day"]) == {DAY}
+@pytest.mark.slow                 # two full forecast runs
+def test_the_next_days_run_checks_the_live_features_and_every_report_is_published(home):
+    before = {p for p in (home / "reports").rglob("*") if p.is_file()}
+    _run(home, "src.predict_next_day", "--no-refresh")                                                    # D: records its inputs
     other = pd.read_parquet(home / f"reports/vintage/{DAY}.parquet")              # B1: the other inputs as the run saw them
     assert other["series"].str.startswith("wfc_").any() and other["seen_at_utc"].nunique() == 1
-    r = _run(home, code=PARITY_CHECK.format(day=DAY), now="2026-12-08T10:30:00Z")
-    res = json.loads(r.stdout.strip().splitlines()[-1])
-    assert res["checked"] and res["features"] > 20, res
-    assert res["differ"] == 0, (res, pd.read_csv(home / "reports/parity.csv").to_string())
-
-
-@pytest.mark.slow
-def test_every_file_the_daily_run_writes_is_published(home):
-    # the runner starts from the repository: a report the workflow does not commit is gone the next day, without an error (B2)
-    before = {p for p in (home / "reports").rglob("*") if p.is_file()}
-    _run(home, "src.predict_next_day", "--no-refresh", now="2026-12-07T08:00:00Z")
-    _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now="2026-12-08T08:00:00Z")
+    _run(home, "src.predict_next_day", "--no-refresh", "--no-wait", now="2026-12-08T08:00:00Z")           # D+1: checks D
+    # B2: rebuilt from the as-of record, the features the first run fed the model are the same, hour by hour
+    live = pd.read_csv(home / "reports/live_features.csv")
+    assert (live["delivery_day"] == DAY).sum() == 24 and live.shape[1] > 20
+    assert _steps(home)["live/back-test parity"]["status"] == "ok", _steps(home)["live/back-test parity"]
+    facts, parity = _manifest(home)["parts"][-1]["facts"], pd.read_csv(home / "reports/parity.csv")
+    assert (facts["parity_differ"], facts["parity_days"]) == (0, 1), parity.to_string()
+    assert parity[["delivery_day", "feature", "hours"]].values.tolist() == [[DAY, "(none)", 24]]
+    # the runner starts from the repository: a report the workflow does not commit is gone the next day, without an error
     workflow = (ROOT / ".github/workflows/next_day_forecast.yml").read_text(encoding="utf-8")
     written = {p.relative_to(home).as_posix() for p in (home / "reports").rglob("*") if p.is_file() and p not in before}
     assert {"reports/live_features.csv", "reports/parity.csv", "reports/shadow_log_adr0004.csv"} <= written      # the extras ran
