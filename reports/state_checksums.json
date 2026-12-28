@@ -87,6 +87,12 @@
     ],
     "models/shadow_models.joblib": [
       {
+        "bytes": 4575219,
+        "note": "shadow models, trained until 2026-12-27",
+        "recorded_utc": "2026-12-28T09:23:43+00:00",
+        "sha256": "573f6bc58c8b1d434c678e1a40d64044a9c3deff533fe348c236e0befff9c69d"
+      },
+      {
         "bytes": 4563890,
         "note": "shadow models, trained until 2026-12-20",
         "recorded_utc": "2026-12-21T09:47:42+00:00",
@@ -112,6 +118,12 @@
       }
     ],
     "models/shadow_pool3.joblib": [
+      {
+        "bytes": 1719048,
+        "note": "pool3 shadow (ADR-0004), trained until 2026-12-27",
+        "recorded_utc": "2026-12-28T09:23:49+00:00",
+        "sha256": "63749c445cf25ae14701740124f331b8f7c2f581e4b451326ac7459f69e2516a"
+      },
       {
         "bytes": 1719845,
         "note": "pool3 shadow (ADR-0004), trained until 2026-12-20",

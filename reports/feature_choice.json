@@ -1,11 +1,11 @@
 {
   "months": "2025-09..2026-08",
-  "cv_mae_base": 20.934767935471303,
+  "cv_mae_base": 20.915511582755613,
   "rule": "greedy: adopt a group iff CV MAE (last 12 CV months) improves on the groups adopted so far",
   "use_capacity": false,
-  "cv_mae_without_capacity": 20.934767935471303,
-  "cv_mae_with_capacity": 21.235936404462073,
+  "cv_mae_without_capacity": 20.915511582755613,
+  "cv_mae_with_capacity": 21.361714586956882,
   "use_fuels": false,
-  "cv_mae_without_fuels": 20.934767935471303,
-  "cv_mae_with_fuels": 20.984416364697886
+  "cv_mae_without_fuels": 20.915511582755613,
+  "cv_mae_with_fuels": 21.05710561955578
 }
